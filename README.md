@@ -88,3 +88,7 @@ Firebase'in ücretsiz **Spark** planı yeterlidir:
 - Panel kapalıyken cihaz ayda yaklaşık 0,3 GB veri kullanır.
 - Panel açıkken saatte yaklaşık 20 MB kullanılır.
 - Ücretsiz sınır ayda 10 GB'dır.
+
+## Lisans
+
+[MIT](LICENSE) © Geleceğin Mühendisleri - HAVAv2 Project Team
