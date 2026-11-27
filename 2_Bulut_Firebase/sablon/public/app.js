@@ -1,0 +1,248 @@
+// Hava Monitörü - bulut paneli
+// Giriş -> cihaz listesi -> cihaz paneli. Panel, cihazın kendi yerel panelidir:
+// şablon buradan, değerler ve tüm API çağrıları Firebase "tünel"i üzerinden cihazdan gelir.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, connectAuthEmulator }
+  from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getDatabase, ref, onValue, push, set, remove, serverTimestamp, connectDatabaseEmulator }
+  from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+
+const CFG = window.HAVA_CONFIG || {};
+const app = initializeApp(CFG.firebase);
+const auth = getAuth(app);
+const db = getDatabase(app);
+if (CFG.emulator) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectDatabaseEmulator(db, '127.0.0.1', 9000);
+}
+
+const $ = (id) => document.getElementById(id);
+const VIEWS = ['vLoading', 'vLogin', 'vList', 'vPanel'];
+function show(v) { VIEWS.forEach((x) => $(x).classList.toggle('hidden', x !== v)); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+let offset = 0;
+onValue(ref(db, '.info/serverTimeOffset'), (s) => { offset = s.val() || 0; });
+const now = () => Date.now() + offset;
+const ONLINE_MS = 90000;
+
+// ------------------------------------------------------------------ giriş
+const AUTH_ERR = {
+  'auth/invalid-credential': 'E-posta veya şifre yanlış.',
+  'auth/invalid-login-credentials': 'E-posta veya şifre yanlış.',
+  'auth/wrong-password': 'E-posta veya şifre yanlış.',
+  'auth/user-not-found': 'E-posta veya şifre yanlış.',
+  'auth/invalid-email': 'E-posta adresi geçersiz.',
+  'auth/too-many-requests': 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.',
+  'auth/network-request-failed': 'İnternet bağlantısı yok.',
+};
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('loginErr').textContent = '';
+  $('loginBtn').disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, $('email').value.trim(), $('pass').value);
+  } catch (err) {
+    $('loginErr').textContent = AUTH_ERR[err.code] || ('Giriş yapılamadı (' + (err.code || err.message) + ')');
+  } finally {
+    $('loginBtn').disabled = false;
+  }
+});
+$('outBtn').addEventListener('click', () => { closePanel(); signOut(auth); });
+$('backBtn').addEventListener('click', () => { closePanel(); showList(); });
+
+let listUnsub = null;
+onAuthStateChanged(auth, (u) => {
+  $('outBtn').classList.toggle('hidden', !u);
+  if (!u) {
+    if (listUnsub) { listUnsub(); listUnsub = null; }
+    closePanel();
+    $('barTitle').textContent = 'Hava Monitörü';
+    $('barSub').textContent = 'Bulut paneli';
+    show('vLogin');
+    return;
+  }
+  $('barSub').textContent = u.email;
+  const want = new URLSearchParams(location.search).get('cihaz');
+  showList(want);
+});
+
+// ------------------------------------------------------------------ cihaz listesi
+let devices = {};
+function showList(autoOpen) {
+  show('vList');
+  $('backBtn').classList.add('hidden');
+  $('conn').classList.add('hidden');
+  $('barTitle').textContent = 'Hava Monitörü';
+  history.replaceState(null, '', location.pathname);
+  if (listUnsub) return;
+  listUnsub = onValue(ref(db, 'cihazlar'), (s) => {
+    devices = s.val() || {};
+    renderList();
+    if (autoOpen && devices[autoOpen]) { const id = autoOpen; autoOpen = null; openDevice(id); }
+  }, (err) => {
+    $('listInfo').textContent = 'Liste okunamadı: ' + (err.code || err.message);
+  });
+}
+
+function ago(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return s + ' sn önce';
+  if (s < 3600) return Math.round(s / 60) + ' dk önce';
+  if (s < 86400) return Math.round(s / 3600) + ' saat önce';
+  return Math.round(s / 86400) + ' gün önce';
+}
+
+function renderList() {
+  const ids = Object.keys(devices).sort((a, b) => (devices[a].ad || a).localeCompare(devices[b].ad || b));
+  $('noDevs').classList.toggle('hidden', ids.length > 0);
+  $('listInfo').textContent = ids.length ? ids.length + ' cihaz' : '';
+  $('devs').innerHTML = ids.map((id) => {
+    const d = devices[id] || {};
+    const on = d.son && now() - d.son < ONLINE_MS;
+    const durum = on ? (d.durum || '') : 'çevrim dışı';
+    return '<div class="card dev ' + (on ? 'on ' : '') + esc(d.durum) + '" data-id="' + esc(id) + '">' +
+      '<div class="top"><span class="dot"></span><b>' + esc(d.ad || id) + '</b><span class="st">' + esc(durum) + '</span></div>' +
+      '<div class="vals">' +
+        '<div><span>' + (d.sicaklik != null ? esc(d.sicaklik) + '°C' : '--') + '</span>Sıcaklık</div>' +
+        '<div><span>' + (d.nem != null ? '%' + esc(d.nem) : '--') + '</span>Nem</div>' +
+        '<div><span>' + (d.di != null ? esc(d.di) : '--') + '</span>Tehlike</div>' +
+      '</div>' +
+      '<div class="meta">Son görülme: ' + (d.son ? ago(now() - d.son) : '-') + ' · v' + esc(d.fw || '?') + '</div></div>';
+  }).join('');
+  $('devs').querySelectorAll('.dev').forEach((el) => el.addEventListener('click', () => openDevice(el.dataset.id)));
+}
+setInterval(() => { if (!$('vList').classList.contains('hidden')) renderList(); }, 10000);
+
+// ------------------------------------------------------------------ tünel
+let curId = null;
+let stats = { ok: 0, fail: 0, lastMs: 0 };
+const inflight = new Map();
+
+function tunnel(id, m, p, b, ct, timeoutMs) {
+  m = (m || 'GET').toUpperCase();
+  const k = m + ' ' + p;
+  if (m === 'GET' && inflight.has(k)) return inflight.get(k);
+  const pr = new Promise((resolve, reject) => {
+    const qref = push(ref(db, 'tunel/' + id + '/q'));
+    const rref = ref(db, 'tunel/' + id + '/r/' + qref.key);
+    const t0 = performance.now();
+    let done = false;
+    let unsub = () => {};
+    const finish = (ok, val) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      unsub();
+      if (ok) { stats.ok++; stats.lastMs = performance.now() - t0; remove(rref).catch(() => {}); resolve(val); }
+      else { stats.fail++; remove(qref).catch(() => {}); reject(val); }
+      updateConn();
+    };
+    const timer = setTimeout(() => finish(false, new Error('Cihaz yanıt vermedi')), timeoutMs || 20000);
+    unsub = onValue(rref, (s) => { const v = s.val(); if (v) finish(true, v); }, (err) => finish(false, err));
+    set(qref, { m, p, b: b || '', ct: ct || '', ts: serverTimestamp() }).catch((err) => finish(false, err));
+  });
+  if (m === 'GET') {
+    inflight.set(k, pr);
+    const clear = () => inflight.delete(k);
+    pr.then(clear, clear);
+  }
+  return pr;
+}
+
+function updateConn() {
+  const c = $('conn');
+  if (!curId) return;
+  c.classList.remove('hidden');
+  const recentFail = stats.fail > 0 && stats.fail >= stats.ok;
+  c.classList.toggle('ok', !recentFail && stats.ok > 0);
+  c.classList.toggle('bad', recentFail);
+  $('connTxt').textContent = recentFail ? 'cihaz yanıt vermiyor' :
+    (stats.ok ? 'bağlı · ' + (stats.lastMs / 1000).toFixed(1) + ' sn' : 'bağlanıyor');
+  if (stats.ok + stats.fail > 20) { stats.ok = Math.round(stats.ok / 2); stats.fail = Math.round(stats.fail / 2); }
+}
+
+// iframe içindeki panel (shim.js) bu fonksiyonları kullanır
+window.HAVA_TUNNEL = (m, p, b, ct) => {
+  if (!curId) return Promise.reject(new Error('cihaz seçili değil'));
+  return tunnel(curId, m, p, b, ct);
+};
+window.HAVA_NOTICE = (msg, isErr) => note(msg, isErr);
+window.HAVA_REBOOTING = () => {
+  note('Kaydedildi. Cihaz yeniden başlıyor; ısınma ve kalibrasyon yaklaşık 1 dakika sürer. Panel hazır olunca kendiliğinden yenilenecek.');
+  const id = curId;
+  const startedAt = now();
+  const iv = setInterval(() => {
+    const d = devices[id];
+    if (curId !== id) { clearInterval(iv); return; }
+    if (d && d.son && d.son > startedAt + 5000) { clearInterval(iv); openDevice(id); }
+  }, 3000);
+  setTimeout(() => clearInterval(iv), 300000);
+};
+
+let noteTimer = null;
+function note(msg, isErr) {
+  const n = $('note');
+  n.className = 'note' + (isErr ? ' err' : '');
+  n.innerHTML = '<span>' + esc(msg) + '</span><button aria-label="Kapat">×</button>';
+  n.querySelector('button').onclick = () => n.classList.add('hidden');
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => n.classList.add('hidden'), 12000);
+}
+
+// ------------------------------------------------------------------ cihaz paneli
+let tplCache = null;
+async function template() {
+  if (tplCache) return tplCache;
+  const [h, c] = await Promise.all([
+    fetch('panel/dash.html', { cache: 'no-cache' }).then((r) => r.text()),
+    fetch('panel/app.css', { cache: 'no-cache' }).then((r) => r.text()),
+  ]);
+  tplCache = { h, c };
+  return tplCache;
+}
+
+async function openDevice(id) {
+  curId = id;
+  stats = { ok: 0, fail: 0, lastMs: 0 };
+  const d = devices[id] || {};
+  show('vPanel');
+  $('note').classList.add('hidden');
+  $('frame').classList.add('hidden');
+  $('frame').removeAttribute('srcdoc');
+  $('panelLoad').classList.remove('hidden');
+  $('backBtn').classList.remove('hidden');
+  $('barTitle').textContent = d.ad || id;
+  history.replaceState(null, '', '?cihaz=' + encodeURIComponent(id));
+  const on = d.son && now() - d.son < ONLINE_MS;
+  $('panelLoadTxt').textContent = on ? 'Cihaza bağlanılıyor…' :
+    'Cihaz şu an çevrim dışı görünüyor (son görülme: ' + (d.son ? ago(now() - d.son) : '-') + '). Yine de bağlanmaya çalışılıyor…';
+  updateConn();
+  try {
+    const [tpl, r] = await Promise.all([template(), tunnel(id, 'GET', '/api/bulut-cfg', '', '', 30000)]);
+    if (curId !== id) return;
+    if (r.c !== 200) throw new Error('Cihaz ayarları okunamadı (' + r.c + ')');
+    const vals = JSON.parse(r.b);
+    let html = tpl.h.replace(/\{\{([A-Z0-9]+)\}\}/g, (m, k) => (k === 'CSS' ? tpl.c : (k in vals ? esc(vals[k]) : '')));
+    html = html.replace('<head>', '<head><script src="' + location.origin + '/shim.js"><\/script>');
+    $('frame').srcdoc = html;
+    $('frame').classList.remove('hidden');
+    $('panelLoad').classList.add('hidden');
+  } catch (err) {
+    if (curId !== id) return;
+    $('panelLoadTxt').innerHTML = esc('Cihaza ulaşılamadı: ' + (err.message || err)) +
+      '<br><br><button class="btn" id="retryBtn">Tekrar dene</button>';
+    $('retryBtn').onclick = () => openDevice(id);
+  }
+}
+
+function closePanel() {
+  curId = null;
+  $('frame').removeAttribute('srcdoc');
+  $('frame').classList.add('hidden');
+  $('conn').classList.add('hidden');
+}
+
+show('vLoading');

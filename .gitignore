@@ -1,68 +1,24 @@
-# Prerequisites
-*.d
+# ---- Gizli bilgiler (ASLA depoya eklenmez) ----
+1_ESP32_Firmware/HavaMonitor/bulut_ayar.h
+2_Bulut_Firebase/bulut_ayarlar.json
+CIHAZ_BILGILERI.txt
+GONDERILECEK_Cihaz_Yazilimi/
+GONDERILECEK_Cihaz_Yazilimi.zip
+4_Android_APK/kaynak/keystore/
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Linker files
-*.ilk
-
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
+# ---- Üretilen dosyalar ----
+2_Bulut_Firebase/yayin/
+2_Bulut_Firebase/araclar/
+4_Android_APK/kaynak/build/
 *.exe
-*.out
-*.app
+*.apk
+*.bin
+*.idsig
+.firebase/
+firebase-debug.log
+database-debug.log
 
-# Build directories
-[Bb]uild/
-[Bb]uild-*/
-cmake-build-*/
-
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
-
-# Temporary files
-*.tmp
-*.log
-*.bak
-*.swp
-
-# vcpkg
-vcpkg_installed/
-
-# debug information files
-*.dwo
-
-# test output & cache
-Testing/
-.cache/
+# ---- Sistem ----
+Thumbs.db
+desktop.ini
+.DS_Store

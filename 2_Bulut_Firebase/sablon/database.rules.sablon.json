@@ -1,0 +1,16 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "cihazlar": {
+      ".read": "__IZIN__",
+      "$id": { ".write": "__IZIN__" }
+    },
+    "tunel": {
+      "$id": {
+        ".read": "__IZIN__",
+        ".write": "__IZIN__"
+      }
+    }
+  }
+}

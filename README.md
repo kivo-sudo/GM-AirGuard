@@ -1,72 +1,90 @@
+# Hava Monitörü
 
-# HAVA v2 — Internet Control & Air Quality Monitoring System
+ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazın kendi web paneli var; Google Firebase üzerinden **internetten** de izlenip yönetilebilir. Windows ve Android uygulamaları da bulunur.
 
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Platform: ESP32](https://img.shields.io/badge/Platform-ESP32-blue.svg)
-![Arduino IDE](https://img.shields.io/badge/Built%20with-Arduino%20IDE-00979D.svg)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.4.0-38E8FF)
 
-An ESP32-based smart air quality, gas leak and environmental monitoring system featuring a 20x4 I2C LCD, multi-sensor fusion, a responsive local web dashboard, and dual-mode (WiFi + BLE) OTA firmware updates.
+## Özellikler
 
-Developed by **Geleceğin Mühendisleri – HAVAv2 Project Team**.
+- **Sensörler:** MQ-2 gaz, DHT11 sıcaklık/nem, IR ve LDR ışık sensörleri; birleşik **tehlike endeksi** (0–100)
+- **Uyarı:** 20x4 LCD, trafik ışığı LED'leri, buzzer
+- **Yerel web paneli:** canlı grafikler (5 dk – 1 yıl), ayarlar, LCD düzenleyici, kalibrasyon
+- **İnternetten erişim:** Firebase üzerinden şifreli giriş; yerel panelin birebir aynısı
+- **Kablosuz güncelleme:** CiftPulsar OTA (Wi-Fi + BLE)
+- **Uygulamalar:** Windows (`.exe`) ve Android (`.apk`); yerel ağda cihazı otomatik bulur, dışarıdayken bulut paneline bağlanır
 
----
+## Mimari
 
-## Key Features
+```
+ ESP32 cihaz ──(HTTPS)──▶ Firebase Realtime Database ◀──(HTTPS)── Telefon / Bilgisayar
+   │  /cihazlar/<id>  : 30 sn'de bir durum                         https://<proje>.web.app
+   │  /tunel/<id>/q   : panelin istekleri (ör. GET /api/status)
+   └─ /tunel/<id>/r   : cihazın yanıtları
+```
 
-- **Multi-Sensor Fusion & Danger Index (DI):** Combines the MQ-2 gas sensor, DHT11 temperature/humidity sensor, IR photodiode (flame flicker detection) and LDR ambient light sensor (with flashlight false-trigger filtering) into a predictive 0–100 Danger Index.
-- **20x4 I2C LCD Interface:** Classic, Compact and Custom token-based layouts with automatic alarm alerts.
-- **Modern Web Dashboard:** Real-time telemetry, multi-range historical charts (from a 5-second live ring buffer up to 365-day LittleFS backups), a WiFi setup wizard and a custom LCD editor.
-- **Dual-Mode OTA Updates:** Wireless firmware updates over WiFi HTTP (`/update`) and Bluetooth Low Energy (CiftPulsar OTA).
-- **Cross-Platform Clients:** Companion Windows and Android applications, available on the [Releases](../../releases) page.
+Ev modemi dışarıdan bağlantıya izin vermediği için cihaz Firebase'e **kendisi bağlanır**. Bulut paneli, cihazın yerel panel şablonunu kullanır; API çağrıları Firebase üzerinden cihaza iletilir (bir tür tünel). Böylece yerel ve bulut paneli için ayrı kod gerekmez.
 
----
+**Güvenlik:** Veritabanı kuralları yalnızca izin verilen hesaplara okuma/yazma izni verir. Fabrika ayarı, `.bin` yükleme, Wi-Fi tarama ve bulut ayarları gibi riskli işlemler buluttan engellenir; cihaz tarafında da ayrıca izin listesi vardır.
 
-## Hardware & Pinout (ESP32 Dev Module)
+## Klasör yapısı
 
-| Component | ESP32 Pin | Power | Notes |
-| :--- | :--- | :--- | :--- |
-| 20x4 I2C LCD | SDA → GPIO21, SCL → GPIO22 | 5V (VIN) | 5V needed for proper contrast. I2C address `0x27` or `0x3F` |
-| MQ-2 Gas Sensor | AO → GPIO36, DO → GPIO0 | 5V | AO through a voltage divider (10kΩ top, 20kΩ to GND) to keep it below 3.3V |
-| DHT11 Temp/Humidity | GPIO4 | 3.3V | |
-| IR Photodiode | GPIO37 | 3.3V | Analog flame / IR level |
-| LDR Light Sensor | GPIO38 | 3.3V | Ambient light and spike detection |
-| Status LEDs | GPIO13 (Green), GPIO14 (Yellow), GPIO15 (Red) | — | Each with a 220Ω series resistor |
-| Buzzer | GPIO12 | — | Audible warnings and alarms |
+| Klasör | İçerik |
+|---|---|
+| [`1_ESP32_Firmware/HavaMonitor`](1_ESP32_Firmware/HavaMonitor) | Arduino firmware'i (`HavaMonitor.ino`, `bulut.ino`, `webpages.h`) |
+| [`2_Bulut_Firebase`](2_Bulut_Firebase) | Bulut paneli (`sablon/`), kurulum (`KURULUM.bat`) ve kullanıcı yönetimi (`KULLANICI.bat`) |
+| [`3_Windows_EXE/kaynak`](3_Windows_EXE/kaynak) | Windows uygulaması (C#, ek bağımlılık yok) |
+| [`4_Android_APK/kaynak`](4_Android_APK/kaynak) | Android uygulaması (Java, Gradle'sız derleme) |
+| [`KURULUM_REHBERI.html`](KURULUM_REHBERI.html) | Adım adım Türkçe kurulum rehberi |
 
-> **Note:** All ESP32 GPIOs are 3.3V logic. Never feed a 5V signal directly into an ESP32 input pin.
+## Hızlı başlangıç
 
----
+### 1. Firmware
 
-## Quick Start
+- **Arduino IDE** → kart: **ESP32 Dev Module**
+- **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. Firmware yaklaşık 1,4 MB; varsayılan bölüm yetmez.
+- **Kütüphaneler:** LiquidCrystal I2C · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
 
-1. **Flash the firmware**
-   - Place `esp32_20x4_lcd.ino` and `webpages.h` **in the same folder** (the sketch uses `#include "webpages.h"`).
-   - Open the `.ino` file in Arduino IDE, select **ESP32 Dev Module** as the board, and upload.
-2. **Initial setup**
-   - On first boot, connect to the `GasMon-Setup` WiFi hotspot (default password: `12345678`).
-   - Open `http://192.168.4.1` in your browser.
-3. **Configure & run**
-   - Complete the 6-step setup wizard: connect to your WiFi network, calibrate sensor baselines and open the live dashboard.
+> **Not:** CiftPulsarOTA kütüphanesi ESP32 Arduino çekirdeğinin 3.3 ve 4.0 sürümleriyle derlenmiyor (`collectHeaders` imzası değişti). Daha eski bir 3.x çekirdek kullanın.
 
-> **Security tip:** Change the default hotspot password before deploying the device.
+### 2. Bulut (Firebase)
 
----
+1. [Firebase konsolunda](https://console.firebase.google.com) bir proje oluşturun.
+2. **Authentication → E-posta/Şifre**'yi etkinleştirin.
+3. **Realtime Database**'i oluşturun (kilitli mod).
+4. `2_Bulut_Firebase/KURULUM.bat` dosyasını çalıştırın. Betik:
+   - paneli yayınlar,
+   - güvenlik kurallarını yükler,
+   - cihaz hesabını oluşturur,
+   - bulut bilgilerini firmware'e yazar (`bulut_ayar.h`, gizli).
 
-## Downloads (Android & Windows)
+Panele başka kişi eklemek veya birini çıkarmak için `2_Bulut_Firebase/KULLANICI.bat` dosyasını çalıştırın.
 
-Pre-compiled `.apk` (Android) and `.exe` (Windows) packages are available on the [Releases](../../releases) page.
+### 3. Uygulamalar
 
----
+```powershell
+# Windows (.NET Framework 4 csc ile; indirme gerekmez)
+3_Windows_EXE\kaynak\build.ps1
+# Android (JDK 17 + Android SDK build-tools 34)
+4_Android_APK\kaynak\build.ps1
+```
 
-## Team
+Derlenmiş `.exe` ve `.apk` dosyaları Releases bölümünde yayınlanır.
 
-This project is developed and maintained by **Geleceğin Mühendisleri – HAVAv2 Project Team**.
+## Gizli dosyalar
 
----
+Şu dosyalar `.gitignore` ile depo dışında tutulur ve **asla paylaşılmamalıdır**:
 
-## License
+- `bulut_ayar.h`
+- `bulut_ayarlar.json`
+- `CIHAZ_BILGILERI.txt`
+- Android imza anahtarı (`keystore/`)
 
-This project is licensed under the [MIT License](LICENSE).
-A Turkish translation (for information only) is available in [LICENSE.tr.md](LICENSE.tr.md).
+`bulut_ayar.h` için şablon: [`bulut_ayar.ornek.h`](1_ESP32_Firmware/HavaMonitor/bulut_ayar.ornek.h). Dosya yoksa firmware yine derlenir; bulut bilgileri cihazın `/bulut` sayfasından girilir.
 
-Copyright (c) 2026 Geleceğin Mühendisleri – HAVAv2 Project Team
+## Maliyet
+
+Firebase'in ücretsiz **Spark** planı yeterlidir:
+
+- Panel kapalıyken cihaz ayda yaklaşık 0,3 GB veri kullanır.
+- Panel açıkken saatte yaklaşık 20 MB kullanılır.
+- Ücretsiz sınır ayda 10 GB'dır.

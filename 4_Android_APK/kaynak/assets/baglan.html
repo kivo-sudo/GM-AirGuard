@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hava Monitörü</title>
+<style>
+:root{--bg:#0b1220;--card:#141e32;--line:#22304d;--fg:#e2e8f0;--mut:#94a3b8;--acc:#38e8ff;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:22px 18px 40px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.logo svg{width:24px;height:24px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round}
+h1{font-size:20px;margin:0}
+.sub{color:var(--mut);margin:0 0 20px;font-size:13.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 10px;font-weight:600}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#msg{color:var(--mut);font-size:13.5px;min-height:20px}
+#msg.err{color:var(--bad)}
+.dev{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;background:#0f1828;cursor:pointer}
+.dev:active{border-color:var(--acc)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 10px currentColor;color:var(--ok)}
+.dot.WARN{background:var(--warn);color:var(--warn)}.dot.ALARM{background:var(--bad);color:var(--bad)}
+.dev b{display:block;font-size:15px}
+.dev small{color:var(--mut);font-size:12.5px}
+.dev .go{margin-left:auto;color:var(--acc);font-weight:600;font-size:14px}
+.empty{color:var(--mut);font-size:13.5px;padding:6px 0}
+button{appearance:none;border:1px solid var(--acc);background:transparent;color:var(--fg);font:600 14.5px system-ui,sans-serif;border-radius:12px;padding:12px 16px;width:100%}
+button.pri{background:var(--acc);color:var(--bg)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;background:#0f1828;border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:12px;font-size:15px}
+input:focus{outline:none;border-color:var(--acc)}
+.row button{width:auto}
+.hint{color:var(--mut);font-size:12.5px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="brand">
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h8"/></svg></div>
+  <div><h1>Hava Monitörü</h1></div>
+</div>
+<p class="sub">Telefonunuz cihazla aynı Wi-Fi ağında olmalı.</p>
+
+<div class="card">
+  <h2>Cihazlar</h2>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="msg">Hazır.</div>
+  <div id="list"></div>
+  <div style="margin-top:12px"><button class="pri" id="scanBtn" onclick="startScan()">Ağı tara</button></div>
+</div>
+
+<div class="card">
+  <h2>Elle bağlan</h2>
+  <div class="row">
+    <input id="ip" placeholder="ör. 192.168.1.50" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button onclick="manual()">Bağlan</button>
+  </div>
+  <div class="hint">Kurulum modunda (GasMon-Setup ağına bağlıyken) adres: 192.168.4.1. IP adresi cihazın LCD ekranında da görünür.</div>
+</div>
+
+<div class="card">
+  <h2>İnternetten (bulut)</h2>
+  <div class="row">
+    <input id="cloud" placeholder="ör. hava-ev.web.app" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="pri" onclick="cloud()">Aç</button>
+  </div>
+  <div class="hint">Evden uzaktayken kullanın. Adres, kurulumda oluşan CIHAZ_BILGILERI.txt dosyasında yazar.</div>
+</div>
+
+<script>
+var seen={};
+function $(id){return document.getElementById(id)}
+function msg(t,err){var m=$('msg');m.textContent=t;m.className=err?'err':''}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function addDev(host,j){
+  if(seen[host])return;seen[host]=1;
+  var d=document.createElement('div');d.className='dev';
+  d.innerHTML='<span class="dot '+esc(j.status)+'"></span><div><b>'+esc(j.name||'Cihaz')+'</b><small>'+esc(host)+' · v'+esc(j.fw)+' · '+esc(j.durum||j.status||'')+'</small></div><span class="go">Aç ›</span>';
+  d.onclick=function(){Hava.open(host)};
+  $('list').appendChild(d);
+}
+function onFound(host,txt){try{addDev(host,JSON.parse(txt))}catch(e){}}
+function onProgress(n,t){$('prog').style.width=Math.round(n*100/t)+'%';msg('Ağ taranıyor… '+n+'/'+t)}
+function onScanDone(found,nets){
+  $('scanBtn').disabled=false;$('prog').style.width='100%';
+  if(found>0)msg(found+' cihaz bulundu. Açmak için dokunun.');
+  else if(nets===0)msg('Wi-Fi bağlantısı bulunamadı. Wi-Fi\'yi açıp tekrar deneyin.',true);
+  else if(Hava.cloudUrl())msg('Yerel ağda cihaz yok. Evden uzaktaysanız aşağıdaki "İnternetten (bulut)" bölümünü kullanın.',true);
+  else msg('Cihaz bulunamadı. Aynı ağda olduğunuzdan emin olun veya IP\'yi elle girin.',true);
+}
+function cloud(){
+  var u=$('cloud').value.trim();if(!u)return;
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  msg('Bulut paneli açılıyor…');Hava.openUrl(u);
+}
+$('cloud').addEventListener('keydown',function(e){if(e.key==='Enter')cloud()});
+function startScan(){$('scanBtn').disabled=true;$('prog').style.width='0';msg('Ağ taranıyor…');Hava.scan()}
+var pendingAuto=false;
+function onProbe(host,txt){
+  if(txt){var j;try{j=JSON.parse(txt)}catch(e){}if(j){addDev(host,j);msg('Bağlanılıyor: '+host);Hava.open(host);return}}
+  msg('Bu adreste cihaz yanıt vermedi: '+host,true);
+  if(pendingAuto){pendingAuto=false;startScan()}
+}
+function clean(h){return h.trim().replace(/^https?:\/\//i,'').replace(/\/.*$/,'')}
+function manual(){var h=clean($('ip').value);if(!h)return;pendingAuto=false;msg('Bağlanılıyor: '+h+' …');Hava.probeHost(h)}
+$('ip').addEventListener('keydown',function(e){if(e.key==='Enter')manual()});
+
+(function init(){
+  var q=new URLSearchParams(location.search);
+  var last=Hava.lastHost();
+  if(last)$('ip').value=last;
+  $('cloud').value=Hava.cloudUrl()||'';
+  if(q.get('msg'))msg(q.get('msg'),true);
+  if(q.get('manual'))return;
+  if(!Hava.shouldAuto())return;
+  if(last){pendingAuto=true;msg('Son cihaz deneniyor: '+last+' …');Hava.probeHost(last)}
+  else startScan();
+})();
+</script>
+</body>
+</html>

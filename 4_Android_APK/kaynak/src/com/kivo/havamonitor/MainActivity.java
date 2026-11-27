@@ -1,0 +1,348 @@
+package com.kivo.havamonitor;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Hava Monitörü - Android istemcisi.
+ * Yerel ağdaki ESP32 hava kalitesi cihazını bulur (assets/baglan.html) ve
+ * cihazın kendi web panelini tam ekran WebView içinde açar.
+ */
+public class MainActivity extends Activity {
+
+    private static final String PICKER = "file:///android_asset/baglan.html";
+    private static final int FILE_REQ = 41;
+
+    private WebView web;
+    private SharedPreferences prefs;
+    private ValueCallback<Uri[]> fileCb;
+    private volatile String deviceHost;
+    private volatile boolean scanning;
+    private boolean autoTried;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences("hava", MODE_PRIVATE);
+
+        Window w = getWindow();
+        w.setStatusBarColor(Color.parseColor("#0B1220"));
+        w.setNavigationBarColor(Color.parseColor("#0B1220"));
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#0B1220"));
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setBuiltInZoomControls(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+
+        web.addJavascriptInterface(new Bridge(), "Hava");
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                return handleUrl(req.getUrl());
+            }
+
+            @SuppressWarnings("deprecation")
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                return handleUrl(Uri.parse(url));
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                if (Build.VERSION.SDK_INT >= 23 && req.isForMainFrame()
+                        && !req.getUrl().toString().startsWith("file:")) {
+                    showPicker("Cihaza ulaşılamadı: " + req.getUrl().getHost());
+                }
+            }
+
+            @SuppressWarnings("deprecation")
+            @Override
+            public void onReceivedError(WebView v, int code, String desc, String failingUrl) {
+                if (Build.VERSION.SDK_INT < 23 && failingUrl != null && !failingUrl.startsWith("file:")) {
+                    showPicker("Cihaza ulaşılamadı: " + Uri.parse(failingUrl).getHost());
+                }
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Dosya seç"), FILE_REQ);
+                } catch (ActivityNotFoundException e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+
+        setContentView(web);
+        if (savedInstanceState != null) {
+            deviceHost = prefs.getString("host", null);
+            autoTried = true;
+            web.restoreState(savedInstanceState);
+        }
+        else web.loadUrl(PICKER);
+    }
+
+    /** Cihaz dışındaki bağlantılar (ör. OTA portalı) harici tarayıcıda açılır. */
+    private boolean handleUrl(Uri u) {
+        String scheme = u.getScheme();
+        if ("file".equals(scheme)) return false;
+        String host = u.getHost();
+        if (deviceHost != null && host != null && hostOnly(deviceHost).equalsIgnoreCase(host)) return false;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, u));
+        } catch (Exception ignored) { }
+        return true;
+    }
+
+    private static String hostOnly(String h) {
+        int c = h.indexOf(':');
+        return c > 0 ? h.substring(0, c) : h;
+    }
+
+    private void showPicker(final String msg) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                deviceHost = null;
+                String url = PICKER + "?manual=1";
+                if (msg != null) url += "&msg=" + Uri.encode(msg);
+                web.loadUrl(url);
+            }
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == FILE_REQ && fileCb != null) {
+            Uri[] r = null;
+            if (res == RESULT_OK && data != null && data.getData() != null) r = new Uri[]{data.getData()};
+            fileCb.onReceiveValue(r);
+            fileCb = null;
+            return;
+        }
+        super.onActivityResult(req, res, data);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
+    }
+
+    @Override
+    public void onBackPressed() {
+        String cur = web.getUrl();
+        boolean onDevice = cur != null && !cur.startsWith("file:");
+        if (onDevice) {
+            if (web.canGoBack()) {
+                String prev = web.copyBackForwardList().getItemAtIndex(
+                        web.copyBackForwardList().getCurrentIndex() - 1).getUrl();
+                if (prev != null && !prev.startsWith("file:")) { web.goBack(); return; }
+            }
+            showPicker(null);
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void js(final String code) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() { web.evaluateJavascript(code, null); }
+        });
+    }
+
+    /** /api/status yanıtı cihaza aitse JSON metnini döndürür, değilse null. */
+    static String probe(String host, int timeout) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL("http://" + host + "/api/status").openConnection();
+            c.setConnectTimeout(timeout);
+            c.setReadTimeout(timeout + 1500);
+            c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return null;
+            BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+            String j = sb.toString();
+            if (!j.contains("\"mdns\"") || !j.contains("\"fw\"")) return null;
+            new JSONObject(j); // geçerli JSON mu
+            return j;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    static List<String> localPrefixes() {
+        List<String> out = new ArrayList<>();
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                    if (!(a instanceof Inet4Address)) continue;
+                    byte[] b = a.getAddress();
+                    int b0 = b[0] & 255, b1 = b[1] & 255, b2 = b[2] & 255;
+                    boolean priv = b0 == 10 || (b0 == 172 && b1 >= 16 && b1 <= 31) || (b0 == 192 && b1 == 168);
+                    if (!priv) continue;
+                    String p = b0 + "." + b1 + "." + b2 + ".";
+                    if (!out.contains(p)) out.add(p);
+                }
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    class Bridge {
+        @JavascriptInterface
+        public String lastHost() {
+            return prefs.getString("host", "");
+        }
+
+        @JavascriptInterface
+        public boolean shouldAuto() {
+            if (autoTried) return false;
+            autoTried = true;
+            return true;
+        }
+
+        @JavascriptInterface
+        public void probeHost(final String host) {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    String j = probe(host, 3000);
+                    js("onProbe(" + JSONObject.quote(host) + "," + (j == null ? "null" : JSONObject.quote(j)) + ")");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void scan() {
+            if (scanning) return;
+            scanning = true;
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    final List<String> prefixes = localPrefixes();
+                    final List<String> hosts = new ArrayList<>();
+                    String last = prefs.getString("host", "");
+                    if (last.length() > 0) hosts.add(last);
+                    for (String h : new String[]{"192.168.4.1", "hava-n2111-01.local", "gasmon.local"})
+                        if (!hosts.contains(h)) hosts.add(h);
+                    for (String p : prefixes)
+                        for (int i = 1; i < 255; i++) { String h = p + i; if (!hosts.contains(h)) hosts.add(h); }
+
+                    final int total = hosts.size();
+                    final AtomicInteger done = new AtomicInteger();
+                    final AtomicInteger found = new AtomicInteger();
+                    ExecutorService pool = Executors.newFixedThreadPool(48);
+                    for (final String h : hosts) {
+                        pool.execute(new Runnable() {
+                            @Override public void run() {
+                                String j = probe(h, h.endsWith(".local") ? 2500 : 900);
+                                if (j != null) {
+                                    found.incrementAndGet();
+                                    js("onFound(" + JSONObject.quote(h) + "," + JSONObject.quote(j) + ")");
+                                }
+                                int n = done.incrementAndGet();
+                                if (n % 8 == 0 || n == total) js("onProgress(" + n + "," + total + ")");
+                            }
+                        });
+                    }
+                    pool.shutdown();
+                    try { pool.awaitTermination(60, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+                    scanning = false;
+                    js("onScanDone(" + found.get() + "," + prefixes.size() + ")");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public String cloudUrl() {
+            return prefs.getString("bulut", "");
+        }
+
+        /** Bulut (Firebase) panelini açar; o sitenin içindeki gezinme uygulamada kalır. */
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            final Uri u = Uri.parse(url);
+            if (u.getHost() == null || !("https".equals(u.getScheme()) || "http".equals(u.getScheme()))) return;
+            prefs.edit().putString("bulut", url).apply();
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    deviceHost = u.getHost();
+                    web.loadUrl(url);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void open(final String host) {
+            prefs.edit().putString("host", host).apply();
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    deviceHost = host;
+                    web.loadUrl("http://" + host + "/");
+                }
+            });
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            web.setVisibility(View.GONE);
+            web.destroy();
+        }
+        super.onDestroy();
+    }
+}
