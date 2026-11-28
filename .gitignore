@@ -14,6 +14,9 @@ GONDERILECEK_Cihaz_Yazilimi.zip
 *.apk
 *.bin
 *.idsig
+# Hazır uygulamalar depoda doğrudan indirilebilir olsun
+!3_Windows_EXE/HavaMonitor.exe
+!4_Android_APK/HavaMonitor.apk
 .firebase/
 firebase-debug.log
 database-debug.log
