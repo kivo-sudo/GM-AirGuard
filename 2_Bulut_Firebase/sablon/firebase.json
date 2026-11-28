@@ -3,6 +3,10 @@
   "hosting": {
     "public": "public",
     "ignore": ["firebase.json", "**/.*"],
+    "redirects": [
+      { "source": "/apk", "destination": "https://github.com/kivo-sudo/HAVA-internet-control-system/releases/latest/download/HavaMonitor.apk", "type": 302 },
+      { "source": "/exe", "destination": "https://github.com/kivo-sudo/HAVA-internet-control-system/releases/latest/download/HavaMonitor.exe", "type": 302 }
+    ],
     "headers": [
       { "source": "**/*.@(html|js|css)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
     ]
