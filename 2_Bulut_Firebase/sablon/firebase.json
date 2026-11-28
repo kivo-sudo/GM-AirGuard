@@ -4,8 +4,8 @@
     "public": "public",
     "ignore": ["firebase.json", "**/.*"],
     "redirects": [
-      { "source": "/apk", "destination": "https://github.com/kivo-sudo/HAVA-internet-control-system/releases/latest/download/HavaMonitor.apk", "type": 302 },
-      { "source": "/exe", "destination": "https://github.com/kivo-sudo/HAVA-internet-control-system/releases/latest/download/HavaMonitor.exe", "type": 302 }
+      { "source": "/apk", "destination": "https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/4_Android_APK/HavaMonitor.apk", "type": 302 },
+      { "source": "/exe", "destination": "https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/3_Windows_EXE/HavaMonitor.exe", "type": 302 }
     ],
     "headers": [
       { "source": "**/*.@(html|js|css)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
