@@ -31,22 +31,37 @@ function Listele {
     foreach ($u in $ek) { Bilgi "  $i. $($u.email)"; $i++ }
 }
 
+# Google kimlik servisine istek; hata olursa Google'ın hata kodunu döndürür
+function KimlikIstek([string]$islem, [string]$govde) {
+    $wc = New-Object Net.WebClient
+    $wc.Headers['Content-Type'] = 'application/json'
+    $wc.Encoding = [Text.Encoding]::UTF8
+    try {
+        $r = $wc.UploadString("https://identitytoolkit.googleapis.com/v1/accounts:${islem}?key=$($k.apiKey)", $govde) | ConvertFrom-Json
+        return @{ uid = $r.localId; hata = $null }
+    } catch [Net.WebException] {
+        $hata = $_.Exception.Message
+        if ($_.Exception.Response) {
+            $sr = New-Object IO.StreamReader($_.Exception.Response.GetResponseStream())
+            $txt = $sr.ReadToEnd()
+            try { $hata = ($txt | ConvertFrom-Json).error.message } catch { $hata = $txt }
+        }
+        return @{ uid = $null; hata = "$hata" }
+    }
+}
+
 function Hesap([string]$email, [string]$sifre) {
     $govde = @{ email = $email; password = $sifre; returnSecureToken = $true } | ConvertTo-Json
-    try {
-        return (Invoke-RestMethod -Method Post -ContentType 'application/json' -Body $govde `
-            -Uri "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$($k.apiKey)").localId
-    } catch {
-        $msg = ''; try { $msg = (($_.ErrorDetails.Message | ConvertFrom-Json).error.message) } catch { $msg = $_.Exception.Message }
-        if ($msg -notmatch 'EMAIL_EXISTS') {
-            if ($msg -match 'WEAK_PASSWORD') { throw 'Şifre en az 6 karakter olmalı.' }
-            throw "Hesap oluşturulamadı: $msg"
-        }
-    }
-    try {
-        return (Invoke-RestMethod -Method Post -ContentType 'application/json' -Body $govde `
-            -Uri "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$($k.apiKey)").localId
-    } catch { throw "$email zaten kayıtlı ama şifre farklı. O hesabın mevcut şifresini girin." }
+    $r = KimlikIstek 'signUp' $govde
+    if ($r.uid) { return $r.uid }
+    if ($r.hata -match 'WEAK_PASSWORD') { throw 'Şifre en az 6 karakter olmalı.' }
+    if ($r.hata -notmatch 'EMAIL_EXISTS') { throw "Hesap oluşturulamadı: $($r.hata)" }
+    # Hesap zaten var: şifreyle doğrula
+    $r = KimlikIstek 'signInWithPassword' $govde
+    if ($r.uid) { return $r.uid }
+    if ($r.hata -match 'INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD') { throw "$email zaten kayıtlı ama şifre yanlış. Bu hesabın panele girerken kullandığı şifreyi yazın." }
+    if ($r.hata -match 'USER_DISABLED') { throw "$email hesabı Firebase konsolunda devre dışı bırakılmış." }
+    throw "Hesap doğrulanamadı: $($r.hata)"
 }
 
 function SifreSor {
