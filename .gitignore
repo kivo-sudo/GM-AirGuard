@@ -4,22 +4,24 @@
 CIHAZ_BILGILERI.txt
 GONDERILECEK_Cihaz_Yazilimi/
 GONDERILECEK_Cihaz_Yazilimi.zip
-4_Android_APK/kaynak/keystore/
+4_Android_Kaynak_Kod/keystore/
 
 # ---- Üretilen dosyalar ----
 2_Bulut_Firebase/yayin/
 2_Bulut_Firebase/araclar/
-4_Android_APK/kaynak/build/
+4_Android_Kaynak_Kod/build/
+3_Windows_Kaynak_Kod/cikti/
 *.exe
 *.apk
 *.bin
 *.idsig
-# Hazır uygulamalar depoda doğrudan indirilebilir olsun
-!3_Windows_EXE/HavaMonitor.exe
-!4_Android_APK/HavaMonitor.apk
 .firebase/
 firebase-debug.log
 database-debug.log
+
+# ---- İndirilebilir hazır uygulamalar (bilerek depoda) ----
+!0_Android_Indir/HavaMonitor-Android.apk
+!0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe
 
 # ---- Sistem ----
 Thumbs.db

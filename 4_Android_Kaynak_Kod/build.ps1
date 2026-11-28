@@ -1,4 +1,4 @@
-# Hava Monitörü Android APK derleme betiği (Gradle'sız: aapt2 + javac + d8 + apksigner)
+﻿# Hava Monitörü Android APK derleme betiği (Gradle'sız: aapt2 + javac + d8 + apksigner)
 # Gerekli: C:\Users\karah\android-build altında JDK 17 ve Android SDK (build-tools 34, android-34)
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -7,7 +7,7 @@ $env:JAVA_HOME = (Get-ChildItem "$tools\jdk" -Directory | Select-Object -First 1
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $bt = "$tools\sdk\build-tools\34.0.0"
 $jar = "$tools\sdk\platforms\android-34\android.jar"
-$out = Split-Path -Parent $here   # 4_Android_APK
+$out = Join-Path (Split-Path -Parent $here) '0_Android_Indir'
 $b = Join-Path $here 'build'
 $versionCode = 2; $versionName = '1.1.0'
 
@@ -41,7 +41,7 @@ if (-not (Test-Path $ks)) {
         -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Hava Monitoru, O=Kivo, C=TR"
 }
 $pw = (Get-Content $pwFile -Raw).Trim()
-Invoke-Tool "$bt\apksigner.bat" sign --ks $ks --ks-pass "pass:$pw" --ks-key-alias hava --out "$out\HavaMonitor.apk" "$b\aligned.apk"
-Invoke-Tool "$bt\apksigner.bat" verify "$out\HavaMonitor.apk"
-Remove-Item "$out\HavaMonitor.apk.idsig" -ErrorAction SilentlyContinue
-Get-Item "$out\HavaMonitor.apk" | Select-Object FullName, Length
+Invoke-Tool "$bt\apksigner.bat" sign --ks $ks --ks-pass "pass:$pw" --ks-key-alias hava --out "$out\HavaMonitor-Android.apk" "$b\aligned.apk"
+Invoke-Tool "$bt\apksigner.bat" verify "$out\HavaMonitor-Android.apk"
+Remove-Item "$out\HavaMonitor-Android.apk.idsig" -ErrorAction SilentlyContinue
+Get-Item "$out\HavaMonitor-Android.apk" | Select-Object FullName, Length

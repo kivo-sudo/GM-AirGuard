@@ -4,6 +4,14 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 
 ![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.4.0-38E8FF)
 
+## ⬇️ Uygulamayı indir
+
+| | Dosya | Kurulum |
+|---|---|---|
+| 📱 **Android** | [**HavaMonitor-Android.apk**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk) | [Adım adım](0_Android_Indir) |
+| 💻 **Windows** | [**HavaMonitor-Windows-Kurulum.exe**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe) | [Adım adım](0_Windows_Indir) |
+| 🌐 **Tarayıcı / iPhone** | [hava-monitor.web.app](https://hava-monitor.web.app) | Kurulum gerekmez |
+
 ## Özellikler
 
 - **Sensörler:** MQ-2 gaz, DHT11 sıcaklık/nem, IR ve LDR ışık sensörleri; birleşik **tehlike endeksi** (0–100)
@@ -30,10 +38,12 @@ Ev modemi dışarıdan bağlantıya izin vermediği için cihaz Firebase'e **ken
 
 | Klasör | İçerik |
 |---|---|
+| [`0_Android_Indir`](0_Android_Indir) | **Hazır Android uygulaması (APK)** |
+| [`0_Windows_Indir`](0_Windows_Indir) | **Hazır Windows kurulum sihirbazı** |
 | [`1_ESP32_Firmware/HavaMonitor`](1_ESP32_Firmware/HavaMonitor) | Arduino firmware'i (`HavaMonitor.ino`, `bulut.ino`, `webpages.h`) |
 | [`2_Bulut_Firebase`](2_Bulut_Firebase) | Bulut paneli (`sablon/`), kurulum (`KURULUM.bat`) ve kullanıcı yönetimi (`KULLANICI.bat`) |
-| [`3_Windows_EXE/kaynak`](3_Windows_EXE/kaynak) | Windows uygulaması (C#, ek bağımlılık yok) |
-| [`4_Android_APK/kaynak`](4_Android_APK/kaynak) | Android uygulaması (Java, Gradle'sız derleme) |
+| [`3_Windows_Kaynak_Kod`](3_Windows_Kaynak_Kod) | Windows uygulaması ve kurulum sihirbazının kaynak kodu (C#) |
+| [`4_Android_Kaynak_Kod`](4_Android_Kaynak_Kod) | Android uygulamasının kaynak kodu (Java, Gradle'sız derleme) |
 | [`KURULUM_REHBERI.html`](KURULUM_REHBERI.html) | Adım adım Türkçe kurulum rehberi |
 
 ## Hızlı başlangıç
@@ -59,16 +69,16 @@ Ev modemi dışarıdan bağlantıya izin vermediği için cihaz Firebase'e **ken
 
 Panele başka kişi eklemek veya birini çıkarmak için `2_Bulut_Firebase/KULLANICI.bat` dosyasını çalıştırın.
 
-### 3. Uygulamalar
+### 3. Uygulamaları derlemek (geliştiriciler için)
 
 ```powershell
-# Windows (.NET Framework 4 csc ile; indirme gerekmez)
-3_Windows_EXE\kaynak\build.ps1
+# Windows: uygulama + kurulum sihirbazı (.NET Framework 4 csc; indirme gerekmez)
+3_Windows_Kaynak_Kod\build.ps1
 # Android (JDK 17 + Android SDK build-tools 34)
-4_Android_APK\kaynak\build.ps1
+4_Android_Kaynak_Kod\build.ps1
 ```
 
-Derlenmiş `.exe` ve `.apk` dosyaları Releases bölümünde yayınlanır.
+Çıktılar doğrudan `0_Windows_Indir` ve `0_Android_Indir` klasörlerine yazılır.
 
 ## Gizli dosyalar
 

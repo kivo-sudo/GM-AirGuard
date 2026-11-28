@@ -1,8 +1,11 @@
-# Hava Monitörü Windows EXE derleme betiği (.NET Framework 4.x csc, indirme gerekmez)
+﻿# Hava Monitörü Windows derleme betiği (.NET Framework 4.x csc, indirme gerekmez)
+#   1) cikti\HavaMonitor.exe                         - uygulama (taşınabilir)
+#   2) ..\0_Windows_Indir\HavaMonitor-Windows-Kurulum.exe - kurulum sihirbazı (uygulamayı içinde taşır)
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$out = Split-Path -Parent $here   # 3_Windows_EXE
-New-Item -ItemType Directory -Force $out | Out-Null
+$out = Join-Path $here 'cikti'
+$indir = Join-Path (Split-Path -Parent $here) '0_Windows_Indir'
+New-Item -ItemType Directory -Force $out, $indir | Out-Null
 
 # Simge (icon.ico) yoksa üret
 $ico = Join-Path $here 'icon.ico'
@@ -47,5 +50,11 @@ $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
     /resource:"$(Join-Path $here 'github.png'),github.png" `
     /out:"$out\HavaMonitor.exe" (Join-Path $here 'HavaMonitor.cs')
-if ($LASTEXITCODE -ne 0) { throw "Derleme başarısız" }
-Get-Item "$out\HavaMonitor.exe" | Select-Object FullName, Length
+if ($LASTEXITCODE -ne 0) { throw "Uygulama derlenemedi" }
+
+& $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:"$ico" `
+    /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
+    /resource:"$out\HavaMonitor.exe,HavaMonitor.exe" `
+    /out:"$indir\HavaMonitor-Windows-Kurulum.exe" (Join-Path $here 'Kurulum.cs')
+if ($LASTEXITCODE -ne 0) { throw "Kurulum derlenemedi" }
+Get-Item "$out\HavaMonitor.exe", "$indir\HavaMonitor-Windows-Kurulum.exe" | Select-Object FullName, Length
