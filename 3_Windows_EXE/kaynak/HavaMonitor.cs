@@ -202,7 +202,7 @@ namespace HavaMonitor
             Shown += delegate { AutoStart(); };
         }
 
-        const string GITHUB_URL = "https://github.com/kivo-sudo";
+        const string GITHUB_URL = "https://github.com/kivo-sudo/HAVA-internet-control-system";
 
         Control GithubKarti()
         {
