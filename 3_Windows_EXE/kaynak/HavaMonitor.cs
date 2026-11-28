@@ -141,8 +141,8 @@ namespace HavaMonitor
         {
             Text = "Hava Monitörü";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
-            ClientSize = new Size(560, 476);
-            MinimumSize = new Size(480, 430);
+            ClientSize = new Size(560, 528);
+            MinimumSize = new Size(480, 482);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Bg; ForeColor = Fg;
             Font = new Font("Segoe UI", 10f);
@@ -195,7 +195,48 @@ namespace HavaMonitor
 
             Controls.AddRange(new Control[] { title, sub, lst, bar, lblStatus, btnScan, btnOpen, lblIp, txtIp, btnManual, lblCloud, txtCloud, btnCloud });
 
+            // Sol üst: Geleceğin Mühendisleri GitHub bağlantısı
+            foreach (Control c in Controls) c.Top += 52;
+            Controls.Add(GithubKarti());
+
             Shown += delegate { AutoStart(); };
+        }
+
+        const string GITHUB_URL = "https://github.com/kivo-sudo";
+
+        Control GithubKarti()
+        {
+            var kart = new Panel { Location = new Point(20, 12), Size = new Size(372, 40), BackColor = Card, Cursor = Cursors.Hand };
+            kart.Paint += (s, e) =>
+            {
+                using (var p = new Pen(Color.FromArgb(48, 64, 96)))
+                    e.Graphics.DrawRectangle(p, 0, 0, kart.Width - 1, kart.Height - 1);
+            };
+            var ikon = new PictureBox { Location = new Point(10, 8), Size = new Size(24, 24), SizeMode = PictureBoxSizeMode.Zoom, Cursor = Cursors.Hand };
+            try
+            {
+                var st = typeof(MainForm).Assembly.GetManifestResourceStream("github.png");
+                if (st != null) ikon.Image = Image.FromStream(st);
+            }
+            catch { }
+            var yazi = new Label
+            {
+                Text = "Geleceğin Mühendisleri'nin GitHub adresini\nziyaret edebilirsiniz",
+                Location = new Point(42, 3), Size = new Size(326, 34), ForeColor = Fg,
+                Font = new Font("Segoe UI", 8.75f), TextAlign = ContentAlignment.MiddleLeft, Cursor = Cursors.Hand
+            };
+            EventHandler ac = delegate
+            {
+                try { Process.Start(new ProcessStartInfo(GITHUB_URL) { UseShellExecute = true }); }
+                catch (Exception ex) { SetStatus("GitHub açılamadı: " + ex.Message); }
+            };
+            kart.Click += ac; ikon.Click += ac; yazi.Click += ac;
+            EventHandler isikla = delegate { kart.BackColor = Color.FromArgb(28, 42, 68); };
+            EventHandler sondur = delegate { if (!kart.ClientRectangle.Contains(kart.PointToClient(Cursor.Position))) kart.BackColor = Card; };
+            foreach (Control c in new Control[] { kart, ikon, yazi }) { c.MouseEnter += isikla; c.MouseLeave += sondur; }
+            kart.Controls.Add(ikon); kart.Controls.Add(yazi);
+            new ToolTip().SetToolTip(yazi, GITHUB_URL);
+            return kart;
         }
 
         void Style(Button b, string text, bool primary)

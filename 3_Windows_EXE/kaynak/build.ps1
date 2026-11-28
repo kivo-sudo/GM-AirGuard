@@ -45,6 +45,7 @@ if (-not (Test-Path $ico)) {
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:"$ico" `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
+    /resource:"$(Join-Path $here 'github.png'),github.png" `
     /out:"$out\HavaMonitor.exe" (Join-Path $here 'HavaMonitor.cs')
 if ($LASTEXITCODE -ne 0) { throw "Derleme başarısız" }
 Get-Item "$out\HavaMonitor.exe" | Select-Object FullName, Length
