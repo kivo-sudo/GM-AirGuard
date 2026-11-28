@@ -83,7 +83,16 @@ function showList(autoOpen) {
     renderList();
     if (autoOpen && devices[autoOpen]) { const id = autoOpen; autoOpen = null; openDevice(id); }
   }, (err) => {
-    $('listInfo').textContent = 'Liste okunamadı: ' + (err.code || err.message);
+    listUnsub = null;
+    $('devs').innerHTML = '';
+    const yetkiYok = /permission/i.test((err.code || '') + ' ' + (err.message || ''));
+    $('noDevs').innerHTML = yetkiYok
+      ? '<h2>Bu hesabın erişim izni yok</h2><p class="mut"><b>' + esc(auth.currentUser && auth.currentUser.email) +
+        '</b> hesabı cihazları görmeye yetkili değil. Hesap sahibi bilgisayarındaki <b>KULLANICI.bat</b> ile bu hesabı eklemeli ' +
+        'ya da kurulumda belirlenen hesapla giriş yapın.</p>'
+      : '<h2>Cihaz listesi okunamadı</h2><p class="mut">' + esc(err.code || err.message) + '</p>';
+    $('noDevs').classList.remove('hidden');
+    $('listInfo').textContent = '';
   });
 }
 
