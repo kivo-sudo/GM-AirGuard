@@ -1,24 +1,28 @@
-# 📱 Android uygulamasını indir
+**🇬🇧 English** | [🇹🇷 Türkçe](README.tr.md)
+
+# 📱 Download the Android app
 
 ### ⬇️ [HavaMonitor-Android.apk](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk)
 
-Yukarıdaki bağlantıya dokunun; APK telefonunuza hemen iner.
+Tap the link above and the APK downloads straight to your phone.
 
-## Kurulum (1 dakika)
+## Installation (1 minute)
 
-1. İndirme bitince bildirimden veya **Dosyalar → İndirilenler**'den **HavaMonitor-Android.apk** dosyasını açın.
-2. "Bilinmeyen uygulamalar" uyarısı çıkarsa **Ayarlar**'a dokunun, **Bu kaynaktan izin ver**'i açın ve geri dönün.
-3. **Yükle**'ye dokunun. Google Play Protect uyarı verirse **Yine de yükle**'yi seçin.
-4. Uygulamayı açın.
-   - Evde, cihazla aynı Wi-Fi'deyseniz cihaz otomatik bulunur.
-   - Dışarıdaysanız **İnternetten (bulut)** bölümüne `hava-monitor.web.app` yazın.
+1. When the download finishes, open **HavaMonitor-Android.apk** from the notification or from **Files → Downloads**.
+2. If you see an "unknown apps" warning, tap **Settings**, turn on **Allow from this source**, then go back.
+3. Tap **Install**. If Google Play Protect shows a warning, choose **Install anyway**.
+4. Open the app.
+   - At home, on the same Wi-Fi as the device, it finds the device automatically.
+   - Away from home, type `hava-monitor.web.app` in the **İnternetten (bulut)** section.
 
 | | |
 |---|---|
-| Gerekli sürüm | Android 5.0 ve üzeri |
-| Boyut | ~25 KB |
-| İzinler | Yalnızca internet ve Wi-Fi durumu |
+| Requires | Android 5.0 or later |
+| Size | ~25 KB |
+| Permissions | Internet and Wi-Fi state only |
 
-> iPhone/iPad APK kuramaz. iOS kullanıcıları Safari'de **https://hava-monitor.web.app** adresini açıp **Paylaş → Ana Ekrana Ekle** yapabilir.
+> The app's interface is in Turkish.
+>
+> iPhone/iPad cannot install APKs. iOS users can open **https://hava-monitor.web.app** in Safari, tap **Share**, then **Add to Home Screen**.
 
-Kaynak kod: [`4_Android_Kaynak_Kod`](../4_Android_Kaynak_Kod)
+Source code: [`4_Android_Kaynak_Kod`](../4_Android_Kaynak_Kod)

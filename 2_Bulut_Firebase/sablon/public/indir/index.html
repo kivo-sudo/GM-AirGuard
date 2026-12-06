@@ -1,22 +1,27 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05080f">
-<title>Hava Monitörü · Uygulamayı indir</title>
-<meta name="description" content="Hava Monitörü Android ve Windows uygulamasını ücretsiz indirin.">
+<title>Hava Monitörü · Download</title>
+<meta name="description" content="Download the Hava Monitörü air quality app for Android and Windows. Free.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2338e8ff'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23041820' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
 :root{--bg:#05080f;--card:#0d1424;--line:#1e2a44;--fg:#e2e8f0;--mut:#94a3b8;--acc:#38e8ff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:560px;margin:0 auto;padding:28px 18px 48px}
-.brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.brand{display:flex;align-items:center;gap:12px}
 .logo{width:46px;height:46px;border-radius:13px;background:var(--acc);display:grid;place-items:center;flex:none}
 .logo svg{width:26px;height:26px;stroke:#041820;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 h1{font-size:24px;margin:0;line-height:1.2}
-.lead{color:var(--mut);margin:6px 0 24px}
+.lang{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.lang button{appearance:none;border:0;background:transparent;color:var(--mut);font:600 13px system-ui,sans-serif;padding:7px 11px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--card);color:var(--fg)}
+.lead{color:var(--mut);margin:6px 0 4px}
+.by{color:var(--mut);font-size:13px;margin:0 0 22px}
 .dl{display:flex;align-items:center;gap:14px;width:100%;padding:18px;border-radius:16px;text-decoration:none;color:#041820;background:var(--acc);font-weight:700;font-size:18px;margin-bottom:12px}
 .dl svg{width:28px;height:28px;flex:none}
 .dl small{display:block;font-weight:500;font-size:13px;opacity:.75}
@@ -27,47 +32,101 @@ h1{font-size:24px;margin:0;line-height:1.2}
 ol{margin:0;padding-left:20px;color:var(--mut)}
 li{margin:5px 0}
 li b{color:var(--fg)}
+.note{color:var(--mut);font-size:13.5px;margin:14px 0 0}
 .links{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px;font-size:14px}
 .links a{color:var(--acc)}
 </style>
 </head>
 <body>
 <main>
-  <div class="brand">
-    <span class="logo"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
-    <h1>Hava Monitörü</h1>
+  <div class="top">
+    <div class="brand">
+      <span class="logo"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
+      <h1>Hava Monitörü</h1>
+    </div>
+    <div class="lang" role="group" aria-label="Language / Dil">
+      <button type="button" data-set="en">EN</button>
+      <button type="button" data-set="tr">TR</button>
+    </div>
   </div>
-  <p class="lead">Hava kalitesi, sıcaklık ve nemi telefonunuzdan izleyin. Ücretsiz.</p>
+  <p class="lead" data-i="lead"></p>
+  <p class="by" data-i="by"></p>
 
   <a class="dl" href="https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk">
     <svg viewBox="0 0 24 24" fill="#041820"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.2c-1.78 0-3.47.38-4.92.94L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
-    <span>Android uygulamasını indir<small>APK · Android 5.0 ve üzeri</small></span>
+    <span><span data-i="apk"></span><small data-i="apkSub"></small></span>
   </a>
   <a class="dl alt" href="https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe">
     <svg viewBox="0 0 24 24"><path d="M3 5.1l7.4-1v7.2H3zm8.3-1.2L21 2.5v8.8h-9.7zM3 12.6h7.4v7.3L3 18.9zm8.3 0H21v8.9l-9.7-1.4z"/></svg>
-    <span>Windows kurulumunu indir<small>Kurulum sihirbazı · Windows 10 / 11</small></span>
+    <span><span data-i="exe"></span><small data-i="exeSub"></small></span>
   </a>
 
   <div class="card">
-    <h2>Android'e kurulum</h2>
-    <ol>
-      <li>Yukarıdaki düğmeye dokunun, indirme bitince <b>Aç</b>'a basın.</li>
-      <li>“Bilinmeyen uygulamalar” uyarısı çıkarsa <b>Ayarlar</b>'a girip <b>bu kaynaktan izin ver</b>'i açın, geri dönün.</li>
-      <li><b>Yükle</b>'ye dokunun. Play Protect uyarısında <b>Yine de yükle</b>'yi seçin.</li>
-    </ol>
+    <h2 data-i="aTitle"></h2>
+    <ol><li data-i="a1"></li><li data-i="a2"></li><li data-i="a3"></li></ol>
   </div>
   <div class="card">
-    <h2>Windows'a kurulum</h2>
-    <ol>
-      <li>İndirilen <b>HavaMonitor-Windows-Kurulum.exe</b> dosyasına çift tıklayın.</li>
-      <li>“Windows bilgisayarınızı korudu” çıkarsa <b>Ek bilgi → Yine de çalıştır</b>.</li><li><b>Kur</b>'a basın. Uygulama Başlat menüsüne ve masaüstüne eklenir.</li>
-    </ol>
+    <h2 data-i="wTitle"></h2>
+    <ol><li data-i="w1"></li><li data-i="w2"></li><li data-i="w3"></li></ol>
   </div>
+  <p class="note" data-i="ios"></p>
 
   <div class="links">
-    <a href="/">Bulut paneline giriş</a>
-    <a href="https://github.com/kivo-sudo/HAVA-internet-control-system">Geleceğin Mühendisleri · GitHub</a>
+    <a href="/" data-i="panel"></a>
+    <a href="https://github.com/kivo-sudo/HAVA-internet-control-system" data-i="gh"></a>
   </div>
 </main>
+<script>
+var T = {
+  en: {
+    title: 'Hava Monitörü · Download',
+    lead: 'Monitor air quality, temperature and humidity from your phone or computer. Free.',
+    by: 'Developed by the student group “Geleceğin Mühendisleri” (Engineers of the Future).',
+    apk: 'Download the Android app', apkSub: 'APK · Android 5.0 or later',
+    exe: 'Download the Windows installer', exeSub: 'Setup wizard · Windows 10 / 11',
+    aTitle: 'Installing on Android',
+    a1: 'Tap the button above and open the file when the download finishes.',
+    a2: 'If an “unknown apps” warning appears, go to <b>Settings</b>, turn on <b>Allow from this source</b>, then go back.',
+    a3: 'Tap <b>Install</b>. If Play Protect warns you, choose <b>Install anyway</b>.',
+    wTitle: 'Installing on Windows',
+    w1: 'Double-click the downloaded <b>HavaMonitor-Windows-Kurulum.exe</b>.',
+    w2: 'If “Windows protected your PC” appears, click <b>More info → Run anyway</b>.',
+    w3: 'Click <b>Kur</b> (Install). The app is added to the Start menu and the desktop.',
+    ios: 'iPhone / iPad: open <b>hava-monitor.web.app</b> in Safari, then tap Share → Add to Home Screen. The apps’ interface is in Turkish.',
+    panel: 'Sign in to the cloud dashboard', gh: 'Geleceğin Mühendisleri · GitHub'
+  },
+  tr: {
+    title: 'Hava Monitörü · Uygulamayı indir',
+    lead: 'Hava kalitesi, sıcaklık ve nemi telefonunuzdan veya bilgisayarınızdan izleyin. Ücretsiz.',
+    by: 'Geleceğin Mühendisleri adlı öğrenci grubu tarafından yapılmıştır.',
+    apk: 'Android uygulamasını indir', apkSub: 'APK · Android 5.0 ve üzeri',
+    exe: 'Windows kurulumunu indir', exeSub: 'Kurulum sihirbazı · Windows 10 / 11',
+    aTitle: "Android'e kurulum",
+    a1: "Yukarıdaki düğmeye dokunun, indirme bitince dosyayı açın.",
+    a2: "“Bilinmeyen uygulamalar” uyarısı çıkarsa <b>Ayarlar</b>'a girip <b>Bu kaynaktan izin ver</b>'i açın, geri dönün.",
+    a3: "<b>Yükle</b>'ye dokunun. Play Protect uyarısında <b>Yine de yükle</b>'yi seçin.",
+    wTitle: "Windows'a kurulum",
+    w1: 'İndirilen <b>HavaMonitor-Windows-Kurulum.exe</b> dosyasına çift tıklayın.',
+    w2: '“Windows bilgisayarınızı korudu” çıkarsa <b>Ek bilgi → Yine de çalıştır</b>.',
+    w3: "<b>Kur</b>'a basın. Uygulama Başlat menüsüne ve masaüstüne eklenir.",
+    ios: "iPhone / iPad: Safari'de <b>hava-monitor.web.app</b> adresini açıp Paylaş → Ana Ekrana Ekle'ye dokunun.",
+    panel: 'Bulut paneline giriş', gh: 'Geleceğin Mühendisleri · GitHub'
+  }
+};
+function dil(l) {
+  var t = T[l] || T.en;
+  document.documentElement.lang = l;
+  document.title = t.title;
+  document.querySelectorAll('[data-i]').forEach(function (el) { el.innerHTML = t[el.getAttribute('data-i')]; });
+  document.querySelectorAll('[data-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-set') === l)); });
+  try { localStorage.setItem('hava-dil', l); } catch (e) {}
+}
+document.querySelectorAll('[data-set]').forEach(function (b) {
+  b.addEventListener('click', function () { dil(b.getAttribute('data-set')); });
+});
+var kayit = null; try { kayit = localStorage.getItem('hava-dil'); } catch (e) {}
+var tarayici = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+dil(kayit || (/^tr/i.test(tarayici) ? 'tr' : 'en'));
+</script>
 </body>
 </html>

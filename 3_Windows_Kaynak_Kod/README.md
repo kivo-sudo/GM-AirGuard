@@ -1,28 +1,30 @@
-# Windows uygulaması – kaynak kod
+**🇬🇧 English** | [🇹🇷 Türkçe](README.tr.md)
 
-> Uygulamayı kullanmak için: [**0_Windows_Indir**](../0_Windows_Indir)
+# Windows app – source code
 
-| Dosya | Açıklama |
+> To use the app, go to [**0_Windows_Indir**](../0_Windows_Indir).
+
+| File | Description |
 |---|---|
-| `HavaMonitor.cs` | Uygulama (WinForms). Cihazı yerel ağda bulur, yerel paneli veya bulut panelini açar. |
-| `Kurulum.cs` | Kurulum sihirbazı. Uygulamayı içinde taşır; kurar, kısayol oluşturur, kaldırma kaydı ekler. |
-| `build.ps1` | Derleme betiği. |
-| `icon.ico`, `github.png` | Simgeler. |
+| `HavaMonitor.cs` | The app (WinForms). It finds the device on the local network and opens the local or cloud dashboard. |
+| `Kurulum.cs` | The setup wizard. It carries the app inside it, installs it, creates shortcuts and adds an uninstall entry. |
+| `build.ps1` | Build script. |
+| `icon.ico`, `github.png` | Icons. |
 
-## Derleme
+## Building
 
 ```powershell
 .\build.ps1
 ```
 
-.NET Framework 4 derleyicisi (`csc.exe`) Windows'ta hazır gelir; ek bir indirme gerekmez. Betik şu dosyaları üretir:
+The .NET Framework 4 compiler (`csc.exe`) ships with Windows, so nothing needs to be downloaded. The script produces:
 
-- `cikti\HavaMonitor.exe`: taşınabilir uygulama.
-- `..\0_Windows_Indir\HavaMonitor-Windows-Kurulum.exe`: kurulum sihirbazı.
+- `cikti\HavaMonitor.exe`: the portable app.
+- `..\0_Windows_Indir\HavaMonitor-Windows-Kurulum.exe`: the setup wizard.
 
-## Kurulum sihirbazı parametreleri
+## Setup wizard options
 
-| Komut | Etki |
+| Command | Effect |
 |---|---|
-| `HavaMonitor-Windows-Kurulum.exe /sessiz` | Soru sormadan kurar. |
-| `Kaldir.exe /kaldir` | Kaldırır. Kaldırma, "Ayarlar → Uygulamalar"dan da yapılabilir. |
+| `HavaMonitor-Windows-Kurulum.exe /sessiz` | Installs without asking any questions. |
+| `Kaldir.exe /kaldir` | Uninstalls. You can also uninstall from **Settings → Apps**. |

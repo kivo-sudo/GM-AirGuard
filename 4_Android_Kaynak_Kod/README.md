@@ -1,23 +1,25 @@
-# Android uygulaması – kaynak kod
+**🇬🇧 English** | [🇹🇷 Türkçe](README.tr.md)
 
-> Uygulamayı kullanmak için: [**0_Android_Indir**](../0_Android_Indir)
+# Android app – source code
 
-| Yol | Açıklama |
+> To use the app, go to [**0_Android_Indir**](../0_Android_Indir).
+
+| Path | Description |
 |---|---|
-| `src/.../MainActivity.java` | WebView tabanlı uygulama: ağ taraması, yerel panel, bulut paneli |
-| `assets/baglan.html` | Başlangıç (cihaz seçme) ekranı |
-| `res/` | Simge ve metinler |
-| `AndroidManifest.xml` | İzinler: internet, ağ/Wi-Fi durumu |
-| `build.ps1` | Gradle'sız derleme: aapt2 → javac → d8 → zipalign → apksigner |
+| `src/.../MainActivity.java` | WebView-based app: network scan, local dashboard, cloud dashboard |
+| `assets/baglan.html` | Start screen (device picker) |
+| `res/` | Icons and strings |
+| `AndroidManifest.xml` | Permissions: internet, network and Wi-Fi state |
+| `build.ps1` | Build without Gradle: aapt2 → javac → d8 → zipalign → apksigner |
 
-## Derleme
+## Building
 
-Gerekenler: JDK 17 ve Android SDK (build-tools 34, platform android-34). Betikte bunların yeri `C:\Users\<kullanıcı>\android-build` olarak geçer.
+You need JDK 17 and the Android SDK (build-tools 34, platform android-34). The script expects them in `C:\Users\<user>\android-build`.
 
 ```powershell
 .\build.ps1
 ```
 
-Betik APK'yı `..\0_Android_Indir\HavaMonitor-Android.apk` olarak üretir.
+The script writes the APK to `..\0_Android_Indir\HavaMonitor-Android.apk`.
 
-İmza anahtarı (`keystore/`) gizlidir ve depoya eklenmez. Güncellemelerin eski sürümün üstüne kurulabilmesi için hep aynı anahtar kullanılmalıdır.
+The signing key (`keystore/`) is private and is not in the repository. Always sign with the same key, otherwise updates cannot be installed over the previous version.

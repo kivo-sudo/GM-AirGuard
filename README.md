@@ -1,104 +1,113 @@
-# Hava Monitörü
+**🇬🇧 English** | [🇹🇷 Türkçe](README.tr.md)
 
-ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazın kendi web paneli var; Google Firebase üzerinden **internetten** de izlenip yönetilebilir. Windows ve Android uygulamaları da bulunur.
+# Hava Monitörü (Air Monitor)
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.4.0-38E8FF)
+An ESP32-based device that monitors air quality, temperature, humidity and light. It has its own web dashboard and can also be monitored and controlled **over the internet** through Google Firebase. Windows and Android apps are included.
 
-## ⬇️ Uygulamayı indir
+*Developed by the student group "Geleceğin Mühendisleri" (Engineers of the Future).*
 
-| | Dosya | Kurulum |
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.4.0-38E8FF)
+
+## ⬇️ Download the app
+
+| | File | Installation |
 |---|---|---|
-| 📱 **Android** | [**HavaMonitor-Android.apk**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk) | [Adım adım](0_Android_Indir) |
-| 💻 **Windows** | [**HavaMonitor-Windows-Kurulum.exe**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe) | [Adım adım](0_Windows_Indir) |
-| 🌐 **Tarayıcı / iPhone** | [hava-monitor.web.app](https://hava-monitor.web.app) | Kurulum gerekmez |
+| 📱 **Android** | [**HavaMonitor-Android.apk**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk) | [Step by step](0_Android_Indir) |
+| 💻 **Windows** | [**HavaMonitor-Windows-Kurulum.exe**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe) | [Step by step](0_Windows_Indir) |
+| 🌐 **Browser / iPhone** | [hava-monitor.web.app](https://hava-monitor.web.app) | No installation needed |
 
-## Özellikler
+> The apps' interface is currently in Turkish.
 
-- **Sensörler:** MQ-2 gaz, DHT11 sıcaklık/nem, IR ve LDR ışık sensörleri; birleşik **tehlike endeksi** (0–100)
-- **Uyarı:** 20x4 LCD, trafik ışığı LED'leri, buzzer
-- **Yerel web paneli:** canlı grafikler (5 dk – 1 yıl), ayarlar, LCD düzenleyici, kalibrasyon
-- **İnternetten erişim:** Firebase üzerinden şifreli giriş; yerel panelin birebir aynısı
-- **Kablosuz güncelleme:** CiftPulsar OTA (Wi-Fi + BLE)
-- **Uygulamalar:** Windows (`.exe`) ve Android (`.apk`); yerel ağda cihazı otomatik bulur, dışarıdayken bulut paneline bağlanır
+## Features
 
-## Mimari
+- **Sensors:** MQ-2 gas, DHT11 temperature/humidity, IR and LDR light sensors, combined into a single **danger index** (0–100).
+- **Alerts:** 20x4 LCD, traffic-light LEDs and a buzzer.
+- **Local web dashboard:** live charts (5 min – 1 year), settings, LCD layout editor and calibration.
+- **Internet access:** password-protected login through Firebase. The cloud dashboard is identical to the local one.
+- **Wireless updates:** CiftPulsar OTA (Wi-Fi + BLE).
+- **Apps:** Windows (`.exe`) and Android (`.apk`). They find the device automatically on the local network and use the cloud dashboard when you are away from home.
+
+## Architecture
 
 ```
- ESP32 cihaz ──(HTTPS)──▶ Firebase Realtime Database ◀──(HTTPS)── Telefon / Bilgisayar
-   │  /cihazlar/<id>  : 30 sn'de bir durum                         https://<proje>.web.app
-   │  /tunel/<id>/q   : panelin istekleri (ör. GET /api/status)
-   └─ /tunel/<id>/r   : cihazın yanıtları
+ ESP32 device ──(HTTPS)──▶ Firebase Realtime Database ◀──(HTTPS)── Phone / Computer
+   │  /cihazlar/<id>  : status every 30 s                         https://<project>.web.app
+   │  /tunel/<id>/q   : dashboard requests (e.g. GET /api/status)
+   └─ /tunel/<id>/r   : device responses
 ```
 
-Ev modemi dışarıdan bağlantıya izin vermediği için cihaz Firebase'e **kendisi bağlanır**. Bulut paneli, cihazın yerel panel şablonunu kullanır; API çağrıları Firebase üzerinden cihaza iletilir (bir tür tünel). Böylece yerel ve bulut paneli için ayrı kod gerekmez.
+Home routers block incoming connections, so the device **connects out** to Firebase by itself. The cloud dashboard reuses the device's own dashboard template. Its API calls are relayed to the device through Firebase, acting as a tunnel, so the local and cloud dashboards share the same code.
 
-**Güvenlik:** Veritabanı kuralları yalnızca izin verilen hesaplara okuma/yazma izni verir. Fabrika ayarı, `.bin` yükleme, Wi-Fi tarama ve bulut ayarları gibi riskli işlemler buluttan engellenir; cihaz tarafında da ayrıca izin listesi vardır.
+**Security:**
+- Database rules allow reads and writes only from approved accounts.
+- Risky actions are blocked from the cloud: factory reset, `.bin` upload, Wi-Fi scan and cloud settings.
+- The device also keeps its own allow-list of permitted actions.
 
-## Klasör yapısı
+## Repository layout
 
-| Klasör | İçerik |
+| Folder | Contents |
 |---|---|
-| [`0_Android_Indir`](0_Android_Indir) | **Hazır Android uygulaması (APK)** |
-| [`0_Windows_Indir`](0_Windows_Indir) | **Hazır Windows kurulum sihirbazı** |
-| [`1_ESP32_Firmware/HavaMonitor`](1_ESP32_Firmware/HavaMonitor) | Arduino firmware'i (`HavaMonitor.ino`, `bulut.ino`, `webpages.h`) |
-| [`2_Bulut_Firebase`](2_Bulut_Firebase) | Bulut paneli (`sablon/`), kurulum (`KURULUM.bat`) ve kullanıcı yönetimi (`KULLANICI.bat`) |
-| [`3_Windows_Kaynak_Kod`](3_Windows_Kaynak_Kod) | Windows uygulaması ve kurulum sihirbazının kaynak kodu (C#) |
-| [`4_Android_Kaynak_Kod`](4_Android_Kaynak_Kod) | Android uygulamasının kaynak kodu (Java, Gradle'sız derleme) |
-| [`KURULUM_REHBERI.html`](KURULUM_REHBERI.html) | Adım adım Türkçe kurulum rehberi |
+| [`0_Android_Indir`](0_Android_Indir) | **Ready-to-install Android app (APK)** |
+| [`0_Windows_Indir`](0_Windows_Indir) | **Ready-to-run Windows setup wizard** |
+| [`1_ESP32_Firmware/HavaMonitor`](1_ESP32_Firmware/HavaMonitor) | Arduino firmware (`HavaMonitor.ino`, `bulut.ino`, `webpages.h`) |
+| [`2_Bulut_Firebase`](2_Bulut_Firebase) | Cloud dashboard (`sablon/`), setup (`KURULUM.bat`) and user management (`KULLANICI.bat`) |
+| [`3_Windows_Kaynak_Kod`](3_Windows_Kaynak_Kod) | Source code of the Windows app and its setup wizard (C#) |
+| [`4_Android_Kaynak_Kod`](4_Android_Kaynak_Kod) | Source code of the Android app (Java, built without Gradle) |
+| [`KURULUM_REHBERI.html`](KURULUM_REHBERI.html) | Step-by-step installation guide (Turkish) |
 
-## Hızlı başlangıç
+## Quick start
 
 ### 1. Firmware
 
-- **Arduino IDE** → kart: **ESP32 Dev Module**
-- **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. Firmware yaklaşık 1,4 MB; varsayılan bölüm yetmez.
-- **Kütüphaneler:** LiquidCrystal I2C · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
+- **Arduino IDE** → board: **ESP32 Dev Module**
+- **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. The firmware is about 1.4 MB, so the default partition is too small.
+- **Libraries:** LiquidCrystal I2C · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
 
-> **Not:** CiftPulsarOTA kütüphanesi ESP32 Arduino çekirdeğinin 3.3 ve 4.0 sürümleriyle derlenmiyor (`collectHeaders` imzası değişti). Daha eski bir 3.x çekirdek kullanın.
+> **Note:** The CiftPulsarOTA library does not compile with ESP32 Arduino core 3.3 or 4.0 because the `collectHeaders` signature changed. Use an older 3.x core.
 
-### 2. Bulut (Firebase)
+### 2. Cloud (Firebase)
 
-1. [Firebase konsolunda](https://console.firebase.google.com) bir proje oluşturun.
-2. **Authentication → E-posta/Şifre**'yi etkinleştirin.
-3. **Realtime Database**'i oluşturun (kilitli mod).
-4. `2_Bulut_Firebase/KURULUM.bat` dosyasını çalıştırın. Betik:
-   - paneli yayınlar,
-   - güvenlik kurallarını yükler,
-   - cihaz hesabını oluşturur,
-   - bulut bilgilerini firmware'e yazar (`bulut_ayar.h`, gizli).
+1. Create a project in the [Firebase console](https://console.firebase.google.com).
+2. Enable **Authentication → Email/Password**.
+3. Create a **Realtime Database** in locked mode.
+4. Run `2_Bulut_Firebase/KURULUM.bat`. The script:
+   - publishes the dashboard,
+   - uploads the security rules,
+   - creates the device account,
+   - writes the cloud credentials into the firmware (`bulut_ayar.h`, kept private).
 
-Panele başka kişi eklemek veya birini çıkarmak için `2_Bulut_Firebase/KULLANICI.bat` dosyasını çalıştırın.
+To add or remove dashboard users, run `2_Bulut_Firebase/KULLANICI.bat`.
 
-### 3. Uygulamaları derlemek (geliştiriciler için)
+### 3. Building the apps (for developers)
 
 ```powershell
-# Windows: uygulama + kurulum sihirbazı (.NET Framework 4 csc; indirme gerekmez)
+# Windows: app + setup wizard (.NET Framework 4 csc; nothing to download)
 3_Windows_Kaynak_Kod\build.ps1
 # Android (JDK 17 + Android SDK build-tools 34)
 4_Android_Kaynak_Kod\build.ps1
 ```
 
-Çıktılar doğrudan `0_Windows_Indir` ve `0_Android_Indir` klasörlerine yazılır.
+Build outputs are written directly to the `0_Windows_Indir` and `0_Android_Indir` folders.
 
-## Gizli dosyalar
+## Private files
 
-Şu dosyalar `.gitignore` ile depo dışında tutulur ve **asla paylaşılmamalıdır**:
+These files are excluded with `.gitignore` and **must never be shared**:
 
 - `bulut_ayar.h`
 - `bulut_ayarlar.json`
 - `CIHAZ_BILGILERI.txt`
-- Android imza anahtarı (`keystore/`)
+- the Android signing key (`keystore/`)
 
-`bulut_ayar.h` için şablon: [`bulut_ayar.ornek.h`](1_ESP32_Firmware/HavaMonitor/bulut_ayar.ornek.h). Dosya yoksa firmware yine derlenir; bulut bilgileri cihazın `/bulut` sayfasından girilir.
+A template for `bulut_ayar.h` is provided: [`bulut_ayar.ornek.h`](1_ESP32_Firmware/HavaMonitor/bulut_ayar.ornek.h). The firmware still compiles without it; in that case the cloud credentials are entered on the device's `/bulut` page.
 
-## Maliyet
+## Cost
 
-Firebase'in ücretsiz **Spark** planı yeterlidir:
+The free Firebase **Spark** plan is enough:
 
-- Panel kapalıyken cihaz ayda yaklaşık 0,3 GB veri kullanır.
-- Panel açıkken saatte yaklaşık 20 MB kullanılır.
-- Ücretsiz sınır ayda 10 GB'dır.
+- With the dashboard closed, the device uses about 0.3 GB per month.
+- With the dashboard open, it uses about 20 MB per hour.
+- The free limit is 10 GB per month.
 
-## Lisans
+## License
 
 [MIT](LICENSE) © Geleceğin Mühendisleri - HAVAv2 Project Team

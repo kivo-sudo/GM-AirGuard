@@ -1,28 +1,32 @@
-# 💻 Windows uygulamasını indir
+**🇬🇧 English** | [🇹🇷 Türkçe](README.tr.md)
+
+# 💻 Download the Windows app
 
 ### ⬇️ [HavaMonitor-Windows-Kurulum.exe](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe)
 
-Yukarıdaki bağlantıya tıklayın; kurulum dosyası hemen iner.
+Click the link above to download the setup file.
 
-## Kurulum (1 dakika)
+## Installation (1 minute)
 
-1. İndirilen **HavaMonitor-Windows-Kurulum.exe** dosyasına çift tıklayın.
-2. "Windows bilgisayarınızı korudu" uyarısı çıkarsa **Ek bilgi → Yine de çalıştır**'a tıklayın.
-3. **Kur**'a basın, ardından **Bitir**. Uygulama açılır.
+1. Double-click the downloaded **HavaMonitor-Windows-Kurulum.exe**.
+2. If you see "Windows protected your PC", click **More info**, then **Run anyway**. The app is not code-signed yet, which is why Windows shows this warning.
+3. Click **Kur** (Install), then **Bitir** (Finish). The app opens.
 
-Kurulum sihirbazı:
-- Uygulamayı **Başlat menüsüne** ve isterseniz **masaüstüne** ekler.
-- **Yönetici izni istemez.**
-- Önceki sürüm kuruluysa üstüne günceller. Ayarlarınız korunur.
+The setup wizard:
+- adds the app to the **Start menu** and, if you choose, to the **desktop**;
+- does **not require administrator rights**;
+- updates an existing installation in place and keeps your settings.
 
-## Kaldırma
+## Uninstalling
 
-**Ayarlar → Uygulamalar → Hava Monitörü → Kaldır**
+**Settings → Apps → Hava Monitörü → Uninstall**
 
 | | |
 |---|---|
-| Gerekli sürüm | Windows 10 / 11 |
-| Boyut | ~55 KB |
-| Kurulum yeri | `%LOCALAPPDATA%\Programs\Hava Monitoru` |
+| Requires | Windows 10 / 11 |
+| Size | ~55 KB |
+| Installed to | `%LOCALAPPDATA%\Programs\Hava Monitoru` |
 
-Kaynak kod: [`3_Windows_Kaynak_Kod`](../3_Windows_Kaynak_Kod)
+> The app's interface is in Turkish.
+
+Source code: [`3_Windows_Kaynak_Kod`](../3_Windows_Kaynak_Kod)
