@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hava Monitörü – Kurulum Rehberi</title>
 <style>
-:root{--bg:#f7f8fa;--fg:#1a2233;--mut:#5b6478;--line:#dfe3ea;--acc:#0e7490;--card:#fff;--warn:#fff7e0;--warnb:#f0d58a}
-@media (prefers-color-scheme:dark){:root{--bg:#0b111c;--fg:#e2e8f0;--mut:#94a3b8;--line:#1e2a44;--acc:#38e8ff;--card:#0f1828;--warn:#2a2108;--warnb:#5a4610}}
+:root{--bg:#f3f4f6;--fg:#101318;--mut:#565e6d;--line:rgba(15,23,42,.12);--acc:#0d9488;--card:#fff;--warn:#fef3c7;--warnb:#f59e0b}
+@media (prefers-color-scheme:dark){:root{--bg:#090a0c;--fg:#f2f4f7;--mut:#8e96a6;--line:rgba(255,255,255,.1);--acc:#2dd4bf;--card:#111317;--warn:#261d08;--warnb:#854d0e}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:780px;margin:0 auto;padding:32px 20px 80px}
@@ -40,7 +40,7 @@ a{color:var(--acc)}
 <h2>Klasörde ne var?</h2>
 <table>
 <tr><th>Klasör</th><th>İçerik</th></tr>
-<tr><td><code>1_ESP32_Firmware\HavaMonitor</code></td><td>Cihaz yazılımı (v1.4.0). <code>HavaMonitor.ino</code> açılır; <code>bulut.ino</code> ve <code>webpages.h</code> otomatik gelir.</td></tr>
+<tr><td><code>1_ESP32_Firmware\HavaMonitor</code></td><td>Cihaz yazılımı (v1.5.0). <code>HavaMonitor.ino</code> açılır; <code>bulut.ino</code> ve <code>webpages.h</code> otomatik gelir.</td></tr>
 <tr><td><code>2_Bulut_Firebase</code></td><td>Bulut paneli ve <code>KURULUM.bat</code> (Firebase kurulumu, tekrar çalıştırılabilir).</td></tr>
 <tr><td><code>0_Windows_Indir</code></td><td><code>HavaMonitor-Windows-Kurulum.exe</code> – Windows kurulum sihirbazı.</td></tr>
 <tr><td><code>0_Android_Indir</code></td><td><code>HavaMonitor-Android.apk</code> – Android uygulaması.</td></tr><tr><td><code>3_Windows_Kaynak_Kod</code> / <code>4_Android_Kaynak_Kod</code></td><td>Uygulamaların kaynak kodları.</td></tr>

@@ -232,7 +232,7 @@ if (Test-Path $paket) { Remove-Item -Recurse -Force $paket }
 New-Item -ItemType Directory -Force $paket | Out-Null
 Copy-Item $fwKlasor (Join-Path $paket 'HavaMonitor') -Recurse
 $oku = @"
-HAVA MONİTÖRÜ v1.4.0 - CİHAZA YÜKLEME
+HAVA MONİTÖRÜ v1.5.0 - CİHAZA YÜKLEME
 =====================================
 1. Arduino IDE'de HavaMonitor\HavaMonitor.ino dosyasını açın.
 2. Araçlar > Kart Yöneticisi: "esp32" (Espressif) paketi

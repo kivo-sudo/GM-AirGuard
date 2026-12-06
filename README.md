@@ -2,7 +2,7 @@
 
 ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazın kendi web paneli var; Google Firebase üzerinden **internetten** de izlenip yönetilebilir. Windows ve Android uygulamaları da bulunur.
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.4.0-38E8FF)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.5.0-2DD4BF)
 
 ## ⬇️ Uygulamayı indir
 

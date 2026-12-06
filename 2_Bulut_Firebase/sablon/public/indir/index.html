@@ -3,32 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05080f">
+<meta name="theme-color" content="#090a0c">
 <title>Hava Monitörü · Uygulamayı indir</title>
 <meta name="description" content="Hava Monitörü Android ve Windows uygulamasını ücretsiz indirin.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2338e8ff'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23041820' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232dd4bf'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23041b17' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
-:root{--bg:#05080f;--card:#0d1424;--line:#1e2a44;--fg:#e2e8f0;--mut:#94a3b8;--acc:#38e8ff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:560px;margin:0 auto;padding:28px 18px 48px}
+:root{--bg:#090a0c;--s1:#111317;--s2:#171a20;--ln:rgba(255,255,255,.1);--fg:#f2f4f7;--mut:#8e96a6;--acc:#2dd4bf;--af:#041b17}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:560px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
-.logo{width:46px;height:46px;border-radius:13px;background:var(--acc);display:grid;place-items:center;flex:none}
-.logo svg{width:26px;height:26px;stroke:#041820;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
-h1{font-size:24px;margin:0;line-height:1.2}
-.lead{color:var(--mut);margin:6px 0 24px}
-.dl{display:flex;align-items:center;gap:14px;width:100%;padding:18px;border-radius:16px;text-decoration:none;color:#041820;background:var(--acc);font-weight:700;font-size:18px;margin-bottom:12px}
-.dl svg{width:28px;height:28px;flex:none}
-.dl small{display:block;font-weight:500;font-size:13px;opacity:.75}
-.dl.alt{background:var(--card);color:var(--fg);border:1px solid var(--line);font-size:16px}
-.dl.alt svg{fill:var(--fg)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:22px}
-.card h2{font-size:15px;margin:0 0 8px}
-ol{margin:0;padding-left:20px;color:var(--mut)}
-li{margin:5px 0}
-li b{color:var(--fg)}
-.links{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px;font-size:14px}
-.links a{color:var(--acc)}
+.logo{width:42px;height:42px;border-radius:11px;background:var(--acc);display:grid;place-items:center;flex:none;color:var(--af)}
+.logo svg{width:23px;height:23px;stroke:currentColor;stroke-width:2.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.2}
+.lead{color:var(--mut);margin:6px 0 22px;font-size:14.5px}
+.dl{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border-radius:14px;text-decoration:none;color:var(--af);background:var(--acc);font-weight:750;font-size:16.5px;margin-bottom:10px;transition:.16s ease}
+.dl:hover{filter:brightness(1.06)}.dl svg{width:26px;height:26px;flex:none}
+.dl small{display:block;font-weight:550;font-size:12.5px;opacity:.78;margin-top:2px}
+.dl.alt{background:var(--s1);color:var(--fg);border:1px solid var(--ln);font-size:15.5px}
+.dl.alt:hover{border-color:var(--acc);background:var(--s2)}.dl.alt svg{fill:var(--fg)}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:16px 18px;margin-top:14px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--acc);margin:0 0 8px;font-weight:800}
+ol{margin:0;padding-left:20px;color:var(--mut);font-size:14px}
+li{margin:5px 0}li b{color:var(--fg)}
+.links{display:flex;flex-wrap:wrap;gap:16px;margin-top:20px;font-size:13.5px}
+.links a{color:var(--acc);text-decoration:none;font-weight:600}.links a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -37,10 +36,10 @@ li b{color:var(--fg)}
     <span class="logo"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
     <h1>Hava Monitörü</h1>
   </div>
-  <p class="lead">Hava kalitesi, sıcaklık ve nemi telefonunuzdan izleyin. Ücretsiz.</p>
+  <p class="lead">Hava kalitesi, sıcaklık ve nemi telefonunuzdan veya bilgisayarınızdan izleyin.</p>
 
   <a class="dl" href="https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk">
-    <svg viewBox="0 0 24 24" fill="#041820"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.2c-1.78 0-3.47.38-4.92.94L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.2c-1.78 0-3.47.38-4.92.94L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
     <span>Android uygulamasını indir<small>APK · Android 5.0 ve üzeri</small></span>
   </a>
   <a class="dl alt" href="https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe">
@@ -60,7 +59,8 @@ li b{color:var(--fg)}
     <h2>Windows'a kurulum</h2>
     <ol>
       <li>İndirilen <b>HavaMonitor-Windows-Kurulum.exe</b> dosyasına çift tıklayın.</li>
-      <li>“Windows bilgisayarınızı korudu” çıkarsa <b>Ek bilgi → Yine de çalıştır</b>.</li><li><b>Kur</b>'a basın. Uygulama Başlat menüsüne ve masaüstüne eklenir.</li>
+      <li>“Windows bilgisayarınızı korudu” çıkarsa <b>Ek bilgi → Yine de çalıştır</b>.</li>
+      <li><b>Kur</b>'a basın. Uygulama Başlat menüsüne ve masaüstüne eklenir.</li>
     </ol>
   </div>
 

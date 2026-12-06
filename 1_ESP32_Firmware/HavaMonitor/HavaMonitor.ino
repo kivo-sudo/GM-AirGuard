@@ -146,7 +146,7 @@ DHT dht(D4, DHTTYPE);
 #define LED_OFF LOW
 
 // ---------- Firmware / constants ----------
-#define FIRMWARE_VERSION "1.4.0"
+#define FIRMWARE_VERSION "1.5.0"
 static const char* DEFAULT_UPDATE_URL = "https://mth.tc/havaguncel";
 static const char* OTA_PORTAL_URL = "https://bcan77.github.io/ciftpulsar-ota/";
 static const char* AP_SSID = "GasMon-Setup";
@@ -799,9 +799,23 @@ void factoryReset() {
 }
 
 // ============================== web handlers (pages live in webpages.h) ==============================
-String htmlDashboard() {
-  String h = String(DASH_HTML);
-  h.replace("{{CSS}}", String(APP_CSS));
+static String copyFlashSlice(const char* p, size_t n) {
+  String s;
+  s.reserve(n + 256);
+  char buf[257];
+  size_t off = 0;
+  while (off < n) {
+    size_t take = n - off;
+    if (take > 256) take = 256;
+    memcpy(buf, p + off, take);
+    buf[take] = '\0';
+    s += buf;
+    off += take;
+  }
+  return s;
+}
+
+static void applyPagePlaceholders(String& h) {
   h.replace("{{DEV}}", escHtml(cfgName));
   h.replace("{{FW}}", String(FIRMWARE_VERSION));
   h.replace("{{BLE}}", escHtml(bleName));
@@ -831,57 +845,52 @@ String htmlDashboard() {
   h.replace("{{MQPORT}}", String(cfgMqttPort));
   h.replace("{{MQUSER}}", escHtml(cfgMqttUser));
   h.replace("{{HADISC}}", cfgHaDisc ? "checked" : "");
-  return h;
 }
 
-String htmlSetup() {
-  String h = String(SETUP_HTML);
-  h.replace("{{CSS}}", String(APP_CSS));
-  h.replace("{{DEV}}", escHtml(cfgName));
-  h.replace("{{FW}}", String(FIRMWARE_VERSION));
-  h.replace("{{BLE}}", escHtml(bleName));
-  h.replace("{{IP}}", mgmtIP());
-  h.replace("{{NAMEV}}", escHtml(cfgName));
-  h.replace("{{SSIDV}}", escHtml(cfgSsid));
-  h.replace("{{WARNV}}", String(cfgWarnDelta));
-  h.replace("{{ALARMV}}", String(cfgAlarmDelta));
-  h.replace("{{WARMUPV}}", String(cfgWarmupSec));
-  h.replace("{{UPDV}}", escHtml(cfgUpdateUrl));
-  h.replace("{{BUZZC}}", buzzerEnabled ? "checked" : "");
-  h.replace("{{UI0S}}", cfgUi == 0 ? "selected" : "");
-  h.replace("{{UI1S}}", cfgUi == 1 ? "selected" : "");
-  h.replace("{{UI2S}}", cfgUi == 2 ? "selected" : "");
-  h.replace("{{UI0C}}", cfgUi == 0 ? "checked" : "");
-  h.replace("{{UI1C}}", cfgUi == 1 ? "checked" : "");
-  h.replace("{{UI2C}}", cfgUi == 2 ? "checked" : "");
-  h.replace("{{IRWARNV}}", String(cfgIrWarnD));
-  h.replace("{{IRALARMV}}", String(cfgIrAlarmD));
-  h.replace("{{LDRWARNV}}", String(cfgLdrWarnD));
-  h.replace("{{LDRALARMV}}", String(cfgLdrAlarmD));
-  h.replace("{{LCD0}}", escHtml(cfgLcd0));
-  h.replace("{{LCD1}}", escHtml(cfgLcd1));
-  h.replace("{{LCD2}}", escHtml(cfgLcd2));
-  h.replace("{{LCD3}}", escHtml(cfgLcd3));
-  h.replace("{{MQHOST}}", escHtml(cfgMqttHost));
-  h.replace("{{MQPORT}}", String(cfgMqttPort));
-  h.replace("{{MQUSER}}", escHtml(cfgMqttUser));
-  h.replace("{{HADISC}}", cfgHaDisc ? "checked" : "");
-  return h;
+static void sendFlashChunked(const char* p, size_t len) {
+  size_t off = 0;
+  while (off < len) {
+    size_t take = len - off;
+    if (take > 1436) take = 1436;
+    server.sendContent(p + off, take);
+    off += take;
+  }
 }
 
-String htmlOta() {
-  String h = String(OTA_HTML);
-  h.replace("{{CSS}}", String(APP_CSS));
-  h.replace("{{DEV}}", escHtml(cfgName));
-  h.replace("{{FW}}", String(FIRMWARE_VERSION));
-  h.replace("{{BLE}}", escHtml(bleName));
-  h.replace("{{IP}}", mgmtIP());
-  return h;
+// Stream template via chunked transfer so APP_CSS (~24 KB) and <script> (~26 KB)
+// go straight from flash without ever creating a >65,535-byte Arduino String.
+static void sendTemplatePage(const char* tpl) {
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.send(200, "text/html; charset=utf-8", "");
+  const char* cssPos = strstr(tpl, "{{CSS}}");
+  if (cssPos) {
+    String pre = copyFlashSlice(tpl, (size_t)(cssPos - tpl));
+    applyPagePlaceholders(pre);
+    if (pre.length()) server.sendContent(pre);
+    sendFlashChunked(APP_CSS, strlen(APP_CSS));
+    const char* rest = cssPos + 7;
+    const char* scrPos = strstr(rest, "<script>");
+    if (scrPos) {
+      String mid = copyFlashSlice(rest, (size_t)(scrPos - rest));
+      applyPagePlaceholders(mid);
+      if (mid.length()) server.sendContent(mid);
+      sendFlashChunked(scrPos, strlen(scrPos));
+    } else {
+      String tail = copyFlashSlice(rest, strlen(rest));
+      applyPagePlaceholders(tail);
+      if (tail.length()) server.sendContent(tail);
+    }
+  } else {
+    String whole = copyFlashSlice(tpl, strlen(tpl));
+    applyPagePlaceholders(whole);
+    if (whole.length()) server.sendContent(whole);
+  }
+  server.sendContent("");
 }
 
-void handleRoot() { server.send(200, "text/html", cfgDone ? htmlDashboard() : htmlSetup()); }
-void handleSetupPage() { server.send(200, "text/html", htmlSetup()); }
-void handleOtaPage() { server.send(200, "text/html", htmlOta()); }
+void handleRoot() { sendTemplatePage(cfgDone ? DASH_HTML : SETUP_HTML); }
+void handleSetupPage() { sendTemplatePage(SETUP_HTML); }
+void handleOtaPage() { sendTemplatePage(OTA_HTML); }
 
 // Shared form parsing for /save (final, reboots) and /api/setup-save (per-step, no reboot)
 void applyConfigFromRequest() {
@@ -936,17 +945,19 @@ void handleSave() {
   // to check the LCD for the new address (AP drops when STA succeeds).
   server.send(200, "text/html",
     "<!DOCTYPE html><html lang='tr'><head><meta charset='utf-8'>"
-    "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-    "<title>Yeniden baslatiliyor</title>"
-    "<style>body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;text-align:center;padding:40px}"
-    ".spin{width:44px;height:44px;border:4px solid #334155;border-top-color:#22d3ee;border-radius:50%;margin:20px auto;animation:s 1s linear infinite}"
-    "@keyframes s{to{transform:rotate(360deg)}}</style></head><body>"
-    "<h2 id='t'>Kaydedildi. Cihaz yeniden baslatiliyor...</h2><div class='spin'></div>"
-    "<p id='m'>Cihaz kalibre oluyor, sonra ekranda yeni adres gozukecek. Lutfen bekleyin.</p>"
-    "<script>let n=0;let iv=setInterval(async()=>{n++;try{const r=await fetch('/api/status',{cache:'no-store'});"
+    "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
+    "<meta name='theme-color' content='#090a0c'><title>Yeniden başlatılıyor</title>"
+    "<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font:14.5px/1.5 system-ui,-apple-system,sans-serif;background:#090a0c;color:#f2f4f7}"
+    ".c{width:min(420px,100%);background:#111317;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px;text-align:center}"
+    "h2{margin:0 0 8px;font-size:18px;font-weight:750}p{margin:0;color:#8e96a6;font-size:13.5px}"
+    ".spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.12);border-top-color:#2dd4bf;border-radius:50%;margin:18px auto;animation:s .9s linear infinite}"
+    "@keyframes s{to{transform:rotate(360deg)}}</style></head><body><div class='c'>"
+    "<h2 id='t'>Kaydedildi. Cihaz yeniden başlatılıyor…</h2><div class='spin'></div>"
+    "<p id='m'>Cihaz kalibre oluyor, sonra LCD ekranda yeni adres görünecek. Lütfen bekleyin.</p>"
+    "</div><script>let n=0,iv=setInterval(async()=>{n++;try{const r=await fetch('/api/status',{cache:'no-store'});"
     "if(r.ok){clearInterval(iv);document.getElementById('t').textContent='Cihaz geri geldi!';"
-    "document.getElementById('m').innerHTML=\"<a href='/' style='color:#22d3ee'>Panele git</a>\";location.href='/';}}catch(e){}"
-    "if(n>30){clearInterval(iv);document.getElementById('m').textContent='Cihaz yeni WiFi agina gecti. LCD ekrandaki IP adresini tarayiciniza yazin.';}},2000)</script>"
+    "document.getElementById('m').innerHTML=\"<a href='/' style='color:#2dd4bf;font-weight:700'>Panele git</a>\";location.href='/';}}catch(e){}"
+    "if(n>30){clearInterval(iv);document.getElementById('m').textContent='Cihaz yeni WiFi ağına geçti. LCD ekrandaki IP adresini tarayıcınıza yazın.';}},2000)</script>"
     "</body></html>");
   rebootWithNotice(cfgSsid.length() ? ("WiFi:" + cfgSsid).substring(0, 20) : "Ayarlar kaydedildi");
 }
@@ -1228,7 +1239,14 @@ void handleReboot() {
 }
 
 void handleReset() {
-  server.send(200, "text/html", "<html><body style='font-family:sans-serif'>Silindi. Kurulum moduna donuluyor...</body></html>");
+  server.send(200, "text/html",
+    "<!DOCTYPE html><html lang='tr'><head><meta charset='utf-8'>"
+    "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
+    "<meta name='theme-color' content='#090a0c'><title>Fabrika ayarları</title>"
+    "<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font:14.5px/1.5 system-ui,-apple-system,sans-serif;background:#090a0c;color:#f2f4f7}"
+    ".c{width:min(420px,100%);background:#111317;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px;text-align:center}"
+    "h2{margin:0 0 8px;font-size:18px;font-weight:750}p{margin:0;color:#8e96a6;font-size:13.5px}</style></head><body><div class='c'>"
+    "<h2>Fabrika ayarları geri yükleniyor…</h2><p>Kurulum moduna dönülüyor. Kısa süre sonra GasMon-Setup ağına bağlanabilirsiniz.</p></div></body></html>");
   delay(200);
   factoryReset();
   rebootWithNotice("Fabrika ayarlari");

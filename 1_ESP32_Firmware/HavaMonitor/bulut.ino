@@ -358,24 +358,36 @@ void handleBulutPage() {
   bool kayit = server.hasArg("ok");
   unsigned long ago = bulutSonBasari ? (millis() - bulutSonBasari) / 1000 : 0;
   String h = F("<!DOCTYPE html><html lang='tr'><head><meta charset='utf-8'>"
-    "<meta name='viewport' content='width=device-width,initial-scale=1'><title>Bulut bağlantısı</title>"
-    "<style>body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#05080f;color:#e2e8f0;padding:20px}"
-    ".c{max-width:560px;margin:0 auto;background:#0d1424;border:1px solid #1e2a44;border-radius:16px;padding:20px}"
-    "h1{font-size:20px;margin:0 0 4px}p{color:#94a3b8;margin:4px 0 14px}label{display:block;margin:12px 0 4px;color:#94a3b8;font-size:13px}"
-    "input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #1e2a44;background:#070b14;color:#e2e8f0;font-size:14px}"
-    ".b{display:inline-block;margin-top:16px;padding:11px 18px;border-radius:10px;border:1px solid #38e8ff;background:#38e8ff;color:#041820;font-weight:600;text-decoration:none;cursor:pointer;font-size:14px}"
-    ".g{background:transparent;color:#e2e8f0}.r{display:flex;justify-content:space-between;border-bottom:1px solid #1e2a44;padding:8px 0}"
-    ".ok{color:#34d399}.mono{font-family:ui-monospace,monospace}</style></head><body><div class='c'>"
+    "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
+    "<meta name='theme-color' content='#090a0c'><title>Bulut bağlantısı</title>"
+    "<style>:root{--bg:#090a0c;--s1:#111317;--s2:#171a20;--ln:rgba(255,255,255,.12);--txt:#f2f4f7;--mut:#8e96a6;--acc:#2dd4bf;--af:#041b17;--ok:#22c55e}"
+    "*{box-sizing:border-box}body{margin:0;font:14.5px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--txt);padding:max(18px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}"
+    ".c{max-width:560px;margin:0 auto;background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:20px}"
+    "h1{font-size:19px;font-weight:750;letter-spacing:-.015em;margin:0 0 6px}p{color:var(--mut);margin:4px 0 14px;font-size:13.5px}"
+    "label{display:block;margin:12px 0 5px;color:var(--mut);font-size:12px;font-weight:650}"
+    "input[type=text],input[type=password]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--s2);color:var(--txt);font-size:14px;min-height:42px;outline:none}"
+    "input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(45,212,191,.18)}"
+    ".sw{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;color:var(--txt);font-weight:650;margin:14px 0 4px;user-select:none}"
+    ".sw input{position:absolute;opacity:0;width:1px;height:1px}.sw .tr{width:42px;height:24px;border-radius:999px;background:#1e222b;border:1px solid var(--ln);position:relative;transition:.18s;flex:none}"
+    ".sw .tr::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:.18s}"
+    ".sw input:checked+.tr{background:var(--acc);border-color:var(--acc)}.sw input:checked+.tr::after{left:20px;background:var(--af)}"
+    ".act{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--ln)}"
+    ".b{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:10px;border:1px solid transparent;background:var(--acc);color:var(--af);font-weight:750;text-decoration:none;cursor:pointer;font-size:13.5px;font-family:inherit}"
+    ".g{background:var(--s2);color:var(--txt);border-color:var(--ln)}"
+    ".r{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--ln);padding:9px 0;font-size:13.5px}.r:first-of-type{border-top:0}"
+    ".r span:first-child{color:var(--mut)}.r b,.r span:last-child{font-variant-numeric:tabular-nums;text-align:right;word-break:break-word}"
+    ".ok{padding:10px 12px;border-radius:10px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);color:var(--ok);font-size:13px;font-weight:600;margin-bottom:12px}"
+    ".mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}@media(max-width:639px){input[type=text],input[type=password]{font-size:16px}}</style></head><body><div class='c'>"
     "<h1>Bulut bağlantısı</h1><p>Cihazın internetten izlenebilmesi için Firebase bilgileri. "
     "Bu bilgiler kurulum betiğinin oluşturduğu <b>CIHAZ_BILGILERI.txt</b> dosyasında yazar.</p>");
-  if (kayit) h += F("<p class='ok'>Kaydedildi. Bağlantı birkaç saniye içinde kurulur.</p>");
+  if (kayit) h += F("<div class='ok'>Kaydedildi. Bağlantı birkaç saniye içinde kurulur.</div>");
   h += "<div class='r'><span>Durum</span><b>" + escHtml(bulutDurumOku()) + "</b></div>";
   h += "<div class='r'><span>Son başarılı iletişim</span><span>" + String(bulutSonBasari ? (String(ago) + " sn önce") : String("-")) + "</span></div>";
   h += "<div class='r'><span>Cihaz kimliği</span><span class='mono'>" + bulutId + "</span></div>";
   h += F("<form method='POST' action='/bulut'>"
-    "<label><input type='checkbox' name='on' value='1' ");
+    "<label class='sw'><input type='checkbox' name='on' value='1' ");
   h += bulutOn ? "checked" : "";
-  h += F("> Bulut bağlantısı açık</label>"
+  h += F("><span class='tr'></span><span>Bulut bağlantısı açık</span></label>"
     "<label>API anahtarı (apiKey)</label><input type='text' name='key' autocomplete='off' value='");
   h += escHtml(bulutApiKey);
   h += F("'><label>Veritabanı adresi (databaseURL)</label><input type='text' name='db' autocomplete='off' placeholder='https://...firebaseio.com' value='");
@@ -384,7 +396,7 @@ void handleBulutPage() {
   h += escHtml(bulutEmail);
   h += F("'><label>Cihaz şifresi</label><input type='password' name='pass' autocomplete='new-password' placeholder='");
   h += bulutPass.length() ? "(kayıtlı - değiştirmek için yazın)" : "";
-  h += F("'><button class='b' type='submit'>Kaydet</button> <a class='b g' href='/'>Panele dön</a></form></div></body></html>");
+  h += F("'><div class='act'><button class='b' type='submit'>Kaydet</button><a class='b g' href='/'>Panele dön</a></div></form></div></body></html>");
   server.send(200, "text/html", h);
 }
 

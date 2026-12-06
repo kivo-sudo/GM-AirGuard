@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05080f">
+<meta name="theme-color" content="#090a0c" id="metaTheme">
 <title>Hava Monitörü · Bulut</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2338e8ff'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23041820' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232dd4bf'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23041b17' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="stylesheet" href="bulut.css">
 <script src="config.js"></script>
 <script type="module" src="app.js"></script>
@@ -32,7 +32,7 @@
     <label for="email">E-posta</label>
     <input id="email" type="email" autocomplete="username" required>
     <label for="pass">Şifre</label>
-    <input id="pass" type="password" autocomplete="current-password" required>
+    <div class="pw-wrap"><input id="pass" type="password" autocomplete="current-password" required><button type="button" class="pw-btn" id="pwToggle" aria-label="Şifreyi göster">Göster</button></div>
     <button class="btn" type="submit" id="loginBtn">Giriş</button>
     <p class="err" id="loginErr"></p>
     <a class="btn ghost" href="/indir/" style="display:block;text-align:center;text-decoration:none;margin-top:6px">Telefon / Windows uygulamasını indir</a>

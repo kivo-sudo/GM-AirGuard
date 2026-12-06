@@ -1,6 +1,8 @@
 // Cihaz panelini (iframe) buluta bağlayan ara katman.
 // Panelin fetch('/api/...') çağrıları ve form gönderimleri Firebase tüneline yönlendirilir.
 (function () {
+  window.HAVA_CLOUD = true;
+  document.documentElement.classList.add('in-cloud');
   var P = window.parent;
   var ORIGIN = P.location.origin;
   // Güvenlik için yalnızca cihazla aynı ağdayken yapılabilen işlemler

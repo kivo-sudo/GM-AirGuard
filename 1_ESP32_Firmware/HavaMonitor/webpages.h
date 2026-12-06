@@ -6,773 +6,395 @@
 #pragma once
 
 // ============================== shared CSS ==============================
-// "Aurora Glass" theme: layered gradients, frosted cards, soft glow.
-// All legacy class names (.pill .chip .card .tab .banner ...) are kept so the
-// existing JS keeps working; the visual layer is completely new.
+// "Carbon Instrument" (dark) & "Ceramic Lab" (light).
 static const char APP_CSS[] = R"CSS(
-:root{--bg:#05080f;--bg2:#0a101d;--card:#0f172a;--card2:#0b1220;--glass:rgba(255,255,255,.045);--line:rgba(148,180,255,.14);--line2:rgba(148,180,255,.08);--txt:#eef4ff;--mut:#8ea3c7;--acc:#38e8ff;--acc2:#8b5cf6;--acc3:#22c55e;--ok:#34d399;--warn:#fbbf24;--alm:#fb7185;--r:22px;--r2:14px;--sh:0 24px 70px -28px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.06);--tr:.24s cubic-bezier(.2,.8,.2,1);--font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-[data-theme="light"]{--bg:#eef4ff;--bg2:#ffffff;--card:rgba(255,255,255,.86);--card2:rgba(248,251,255,.96);--glass:rgba(2,32,71,.04);--line:rgba(20,60,120,.14);--line2:rgba(20,60,120,.08);--txt:#0b1730;--mut:#5a6b8c;--acc:#0891b2;--acc2:#7c3aed;--acc3:#16a34a;--ok:#059669;--warn:#d97706;--alm:#e11d48;--sh:0 20px 50px -28px rgba(13,27,51,.28),inset 0 1px 0 rgba(255,255,255,.8)}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;color:var(--txt);font-family:var(--font);background:var(--bg);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;transition:background var(--tr),color var(--tr)}
-body::before{content:"";position:fixed;inset:-20%;z-index:-2;background:radial-gradient(1000px 420px at 10% 0%,rgba(56,232,255,.16),transparent 60%),radial-gradient(900px 400px at 92% 0%,rgba(139,92,246,.16),transparent 60%),radial-gradient(800px 600px at 50% 110%,rgba(34,197,94,.09),transparent 60%);animation:drift 24s ease-in-out infinite alternate}
-[data-theme="light"] body::before{background:radial-gradient(1000px 420px at 10% 0%,rgba(8,145,178,.10),transparent 60%),radial-gradient(900px 400px at 92% 0%,rgba(124,58,237,.10),transparent 60%),radial-gradient(800px 600px at 50% 110%,rgba(22,163,74,.06),transparent 60%)}
-body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;background-image:linear-gradient(rgba(148,180,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(148,180,255,.04) 1px,transparent 1px);background-size:52px 52px;mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 72%);-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 72%)}
-@keyframes drift{to{transform:translate3d(2%,1%,0) scale(1.04)}}
-@keyframes rise{from{opacity:0;transform:translateY(12px)}}
-@keyframes blink{50%{opacity:.55}}
-@keyframes pulse{50%{opacity:.35}}
-@keyframes spin{to{transform:rotate(360deg)}}
-/* ---------- topbar ---------- */
-header.topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;background:rgba(5,8,15,.72);backdrop-filter:blur(22px) saturate(1.45);-webkit-backdrop-filter:blur(22px) saturate(1.45);border-bottom:1px solid var(--line)}
-[data-theme="light"] header.topbar{background:rgba(255,255,255,.74)}
-@supports not (backdrop-filter:blur(1px)){header.topbar{background:var(--bg2)}}
-.brand{display:flex;align-items:center;gap:11px;min-width:0}
-.logo{width:38px;height:38px;flex:none;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 0 26px -6px var(--acc);position:relative;overflow:hidden}
-.logo::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.75),transparent 46%);opacity:.7}
-.logo svg{width:20px;height:20px;position:relative;z-index:1;stroke:#04141c;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.brandtxt{display:flex;flex-direction:column;min-width:0;line-height:1.1}
-header.topbar h1{margin:0;font-size:17px;font-weight:850;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
-.brandtxt small{font-size:10px;color:var(--mut);font-weight:750;letter-spacing:.16em;text-transform:uppercase;margin-top:2px}
-.pill{padding:7px 14px;border-radius:999px;font-weight:850;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid transparent;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
-.pill.OK{color:var(--ok);background:rgba(52,211,153,.10);border-color:rgba(52,211,153,.35)}
-.pill.WARN{color:var(--warn);background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.38)}
-.pill.ALARM{color:var(--alm);background:rgba(251,113,133,.13);border-color:rgba(251,113,133,.5);animation:blink 1s infinite;box-shadow:0 0 22px -4px var(--alm)}
-.chip{padding:7px 13px;border-radius:999px;font-weight:850;font-size:11.5px;letter-spacing:.04em;border:1px solid var(--line);color:var(--txt);background:var(--glass);white-space:nowrap}
-.chip.ok{border-color:rgba(52,211,153,.4);color:var(--ok);background:rgba(52,211,153,.08)}
-.chip.warn{border-color:rgba(251,191,36,.42);color:var(--warn);background:rgba(251,191,36,.08)}
-.chip.alm{border-color:rgba(251,113,133,.5);color:var(--alm);background:rgba(251,113,133,.1);animation:blink 1s infinite}
-.livedot{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
-.livedot i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:pulse 1.6s infinite}
-.hmeta{color:var(--mut);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
-.toplinks{display:flex;gap:2px;flex-wrap:wrap;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:4px;background:var(--glass);border:1px solid var(--line2);border-radius:999px}
-.toplinks::-webkit-scrollbar{display:none}
-.toplinks a{color:var(--mut);text-decoration:none;font-size:12.5px;font-weight:750;padding:7px 12px;border-radius:999px;white-space:nowrap;transition:color var(--tr),background var(--tr)}
-.toplinks a:hover{color:var(--txt);background:rgba(255,255,255,.06)}
-[data-theme="light"] .toplinks a:hover{background:rgba(2,32,71,.05)}
-.topact{margin-left:auto;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
-/* ---------- layout ---------- */
-main{max-width:1280px;margin:0 auto;padding:20px 18px 8px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
-.card{background:linear-gradient(165deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0;box-shadow:var(--sh);position:relative;overflow:hidden;animation:rise .5s ease both;transition:transform var(--tr),border-color var(--tr)}
-.card:hover{transform:translateY(-2px);border-color:rgba(148,180,255,.22)}
-[data-theme="light"] .card:hover{border-color:rgba(20,60,120,.2)}
-.card::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);opacity:.55;pointer-events:none}
-.card::after{content:"";position:absolute;width:190px;height:190px;right:-80px;top:-100px;background:radial-gradient(circle,rgba(56,232,255,.14),transparent 68%);pointer-events:none}
-.card h2{margin:0;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.14em;display:flex;align-items:center;gap:8px;font-weight:850}
-.card h2::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
-.cardhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.eyebrow{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.18em;font-weight:850;margin-bottom:4px}
-.cardtitle{font-size:16px;font-weight:850;letter-spacing:-.01em}
-.big{font-size:38px;font-weight:850;margin:4px 0;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line2);font-size:13.5px}
-.row:first-of-type{border-top:0}
-.row span:first-child{color:var(--mut);font-weight:650}
-.row span:last-child{color:var(--txt);font-weight:750;text-align:right;word-break:break-word}
-.mut{color:var(--mut);font-size:12.5px;line-height:1.5}
-.hint{font-size:11.5px;color:var(--mut);line-height:1.5}
-.mono{font-family:var(--mono);font-size:12px;letter-spacing:-.02em}
-.small{font-size:11px}
-/* ---------- hero ---------- */
-.hero{grid-column:1/-1;display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:18px;padding:20px;border-radius:28px;background:radial-gradient(620px 280px at 0% 0%,rgba(56,232,255,.13),transparent 62%),radial-gradient(620px 280px at 100% 100%,rgba(139,92,246,.13),transparent 62%),linear-gradient(160deg,var(--card),var(--card2));border:1px solid var(--line);box-shadow:var(--sh);position:relative;overflow:hidden;animation:rise .5s ease both}
-.hero::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);opacity:.6}
-.hero.st-ok{box-shadow:var(--sh),inset 0 0 90px rgba(52,211,153,.06)}
-.hero.st-warn{box-shadow:var(--sh),inset 0 0 90px rgba(251,191,36,.09)}
-.hero.st-alm{box-shadow:var(--sh),inset 0 0 110px rgba(251,113,133,.14)}
-@media(max-width:820px){.hero{grid-template-columns:1fr;padding:16px;border-radius:24px}}
-.hero-main{min-width:0}
-.di-label{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.18em;font-weight:850}
-.di-wrap{display:flex;gap:16px;align-items:center;margin:8px 0 2px}
-.di-ring{position:relative;width:150px;height:150px;flex:none}
-.di-ring svg{width:150px;height:150px;transform:rotate(-90deg)}
-.di-ring .trk{fill:none;stroke:var(--line);stroke-width:10;opacity:.75}
-.di-ring .val{fill:none;stroke:var(--ok);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1),stroke .3s ease;filter:drop-shadow(0 0 7px currentColor)}
-.di-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.di-big{font-size:44px;font-weight:900;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-.di-word{font-size:12px;font-weight:850;margin-top:4px;text-transform:uppercase;letter-spacing:.06em}
-.di-side{min-width:0;flex:1}
-.statusline{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:850;letter-spacing:-.01em}
-.statusline .sdot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:pulse 1.6s infinite}
-.di-sub{font-size:12px;margin:6px 0 0}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
-.tile{display:flex;gap:10px;align-items:center;background:var(--glass);border:1px solid var(--line2);border-radius:16px;padding:10px 11px;transition:transform var(--tr),border-color var(--tr),background var(--tr);min-width:0}
-.tile:hover{transform:translateY(-2px);border-color:rgba(56,232,255,.35);background:rgba(56,232,255,.05)}
-.tile .ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(56,232,255,.1);color:var(--acc);flex:none;border:1px solid rgba(56,232,255,.16)}
-.tile .ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tile .tv{font-size:14.5px;font-weight:850;letter-spacing:-.01em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .tl{font-size:10px;color:var(--mut);font-weight:800;text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
-@media(max-width:480px){.di-wrap{gap:12px}.di-ring,.di-ring svg{width:124px;height:124px}.di-big{font-size:37px}.tiles{grid-template-columns:1fr}}
+:root{--bg:#090a0c;--s1:#111317;--s2:#171a20;--s3:#1e222b;--line:rgba(255,255,255,.08);--l2:rgba(255,255,255,.15);--txt:#f2f4f7;--mut:#8e96a6;--dim:#5e6675;--acc:#2dd4bf;--ar:45,212,191;--af:#041b17;--ok:#22c55e;--or:34,197,94;--warn:#f59e0b;--wr:245,158,11;--alm:#ef4444;--lr:239,68,68;--sh:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.03);--mn:ui-monospace,Menlo,Consolas,monospace}
+[data-theme="light"]{--bg:#f3f4f6;--s1:#fff;--s2:#f6f7f9;--s3:#eceef2;--line:rgba(15,23,42,.09);--l2:rgba(15,23,42,.16);--txt:#101318;--mut:#565e6d;--dim:#828a99;--acc:#0d9488;--ar:13,148,136;--af:#fff;--ok:#16a34a;--or:22,163,74;--warn:#d97706;--wr:217,119,6;--alm:#dc2626;--lr:220,38,38;--sh:0 1px 3px rgba(15,23,42,.07),0 1px 0 rgba(15,23,42,.03)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth}
+body{margin:0;color:var(--txt);font:14.5px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+@keyframes pulse{50%{opacity:.38}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes rise{from{transform:translateY(5px)}}
+.hidden{display:none!important}.mt6{margin-top:6px}.mt8{margin-top:8px}.mt10{margin-top:10px}.span2{grid-column:1/-1}.step{border:0;padding:0;margin:0}
+.tnum,.row span:last-child,.di-big,.big,.stat b,.cstat b,.chip,.trendpill,.readout,.dot,.tile .tv,.tile .tsub{font-variant-numeric:tabular-nums}
+.logo svg,.ibtn svg,.tile .ico svg,.bnav svg,.dropico svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hero,.card{background:var(--s1);border:1px solid var(--line);box-shadow:var(--sh);animation:rise .25s ease both}
+.tile,.stat,.cstat,.fieldset,.ota-panel,.lay-row,.banner,.readout,details{background:var(--s2);border:1px solid var(--line)}
+.tile,.stat,.lay-row,details,canvas{border-radius:11px}input,select,textarea,.btn,.banner,.radcard,.seg,.toplinks{border-radius:10px}.ibtn,.tab,.cstat{border-radius:9px}
+input,select,textarea,.btn,.tab,.ibtn,.bnav button,.seg button{font-family:inherit}.ibtn,.btn,.tab,.seg button,.acc-dot,.toplinks a,.bnav svg{transition:.16s ease}
+.btn,.tab,.ibtn,.acc-dot,.seg button,.lay-row .mv,.bnav button,.radcard,details summary,.drop{cursor:pointer}.grid2,.ctrlgrid,.statrow,.wizgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+header.topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow:hidden;min-height:calc(52px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;background:var(--s1);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto}.logo{width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--acc);color:var(--af)}.logo svg{width:17px;height:17px;stroke-width:2.3}
+.brandtxt{display:flex;flex-direction:column;min-width:0;line-height:1.15}header.topbar h1{margin:0;font-size:14.5px;font-weight:750;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brandtxt small{font-size:10px;color:var(--mut);font-weight:600;letter-spacing:.08em;text-transform:uppercase}.top-mid,.topact{display:flex;align-items:center;gap:6px;flex:none}
+.pill,.chip,.badge{border-radius:999px;font-weight:750;font-size:11px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid var(--l2)}
+.pill{padding:4px 10px;letter-spacing:.06em;text-transform:uppercase;border-color:transparent}.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.OK,.chip.ok,.badge.ok{color:var(--ok);background:rgba(var(--or),.11);border-color:rgba(var(--or),.3)}.pill.WARN,.chip.warn,.badge.warn{color:var(--warn);background:rgba(var(--wr),.12);border-color:rgba(var(--wr),.33)}.pill.ALARM,.chip.alm,.badge.alm{color:var(--alm);background:rgba(var(--lr),.14);border-color:rgba(var(--lr),.42);animation:pulse 1s infinite}
+.chip{padding:4px 9px;color:var(--txt);background:var(--s2);letter-spacing:.04em}.badge{padding:4px 9px;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);background:var(--s2)}
+.livedot{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.05em;text-transform:uppercase}.livedot i{width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}.livedot.slow i{background:var(--warn)}.livedot.off i{background:var(--alm);animation:none}
+.hmeta{color:var(--mut);font:11.5px var(--mn);white-space:nowrap}.toplinks{display:flex;gap:2px;background:var(--s2);border:1px solid var(--line);padding:3px;overflow-x:auto;scrollbar-width:none}.toplinks::-webkit-scrollbar{display:none}
+.toplinks a{color:var(--mut);text-decoration:none;font-size:12px;font-weight:650;padding:5px 10px;border-radius:7px;white-space:nowrap}.toplinks a:hover{color:var(--txt);background:var(--s3)}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;min-width:36px;padding:0 10px;border:1px solid var(--l2);background:var(--s2);color:var(--txt);font-size:12px;font-weight:650}.ibtn:hover{border-color:var(--acc);background:var(--s3)}.ibtn svg{width:16px;height:16px;flex:none}.ibtn.on{border-color:rgba(var(--ar),.45);color:var(--acc);background:rgba(var(--ar),.1)}
+html.in-cloud header.topbar .brand{display:none}html.in-cloud header.topbar{min-height:44px;padding:0 12px}html.in-cloud .top-mid{margin-right:auto}
+html.in-cloud [data-local="1"]{opacity:.72}html.in-cloud [data-local="1"]::after{content:"LAN";font-size:9px;font-weight:800;letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:var(--s3);border:1px solid var(--l2);color:var(--mut);margin-left:5px}
+main{max-width:1260px;margin:0 auto;padding:16px 16px 24px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}section[id]{scroll-margin-top:64px}
+.card{border-radius:16px;padding:16px;min-width:0}.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.card h2,.cardtitle{margin:0;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;font-weight:750;display:flex;align-items:center;gap:7px}.cardtitle{color:var(--txt);font-size:15px;text-transform:none;letter-spacing:-.01em}.big{font-size:36px;font-weight:800;margin:2px 0;letter-spacing:-.035em}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}.row:first-of-type{border-top:0}.row span:first-child{color:var(--mut);font-weight:550}.row span:last-child{color:var(--txt);font-weight:650;text-align:right;word-break:break-word}
+.mut{color:var(--mut);font-size:12.5px;line-height:1.45}.hint{font-size:11.5px;color:var(--mut);line-height:1.45}.mono{font-family:var(--mn);font-size:12px;letter-spacing:-.02em}.small{font-size:11px}
+.hero{grid-column:1/-1;display:grid;grid-template-columns:minmax(290px,420px) 1fr;gap:16px;padding:18px;border-radius:20px}
+.hero.st-ok{border-top:2px solid var(--ok)}.hero.st-warn{border-top:2px solid var(--warn)}.hero.st-alm{border-top:2px solid var(--alm);background:linear-gradient(180deg,rgba(var(--lr),.06),var(--s1) 140px)}
+.hero-main{display:flex;flex-direction:column;min-width:0}.hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.di-label{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;font-weight:750}.trendpill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--s2);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.di-wrap{display:flex;gap:14px;align-items:center;margin:4px 0 8px}.di-ring{position:relative;width:162px;height:140px;flex:none}.di-ring svg{width:162px;height:140px;display:block}
+.di-ring .trk{fill:none;stroke:var(--s3);stroke-width:11;stroke-linecap:round}.di-ring .val{fill:none;stroke:var(--ok);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .55s cubic-bezier(.2,.8,.2,1),stroke .25s ease}
+.di-ticks line{stroke:var(--dim);stroke-width:1.4;stroke-linecap:round;opacity:.55}.di-ticks line.w{stroke:var(--warn);opacity:.9;stroke-width:1.8}.di-ticks line.a{stroke:var(--alm);opacity:.9;stroke-width:1.8}.di-scale{fill:var(--dim);font:700 9.5px var(--mn)}
+.di-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:8px;text-align:center;pointer-events:none}
+.di-big{font-size:40px;font-weight:850;line-height:1;letter-spacing:-.05em}.di-word{font-size:11px;font-weight:800;margin-top:4px;text-transform:uppercase;letter-spacing:.09em}
+.di-side{min-width:0;flex:1}.statusline{display:flex;align-items:center;gap:7px;font-size:15.5px;font-weight:750;letter-spacing:-.01em}
+.statusline .sdot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}.st-warn .statusline .sdot{background:var(--warn)}.st-alm .statusline .sdot{background:var(--alm);animation:pulse 1s infinite}.di-sub{font-size:12px;margin:4px 0 0;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.tile{display:flex;flex-direction:column;gap:5px;padding:10px 11px;min-width:0}
+.tile-top{display:flex;align-items:center;gap:8px;min-width:0}.tile .ico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--ar),.12);color:var(--acc);flex:none}.tile .ico svg{width:15px;height:15px}
+.tile .tl{font-size:10px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.08em}.tile .tv{font-size:15px;font-weight:750;letter-spacing:-.015em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile .tsub{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbar{height:4px;border-radius:2px;background:var(--s3);overflow:hidden;margin-top:1px}.mbar i{display:block;height:100%;width:0;background:var(--acc);border-radius:2px;transition:width .4s ease,background .3s ease}
 .hero-chart{min-width:0;display:flex;flex-direction:column}
-.hero-chart .cardhead{align-items:center}
-/* ---------- charts ---------- */
-.chart-wrap{position:relative;flex:1}
-canvas{width:100%;background:rgba(2,8,20,.28);border:1px solid var(--line2);border-radius:16px;display:block;touch-action:pan-y}
-[data-theme="light"] canvas{background:rgba(238,244,255,.5)}
-#heroChart{height:236px}#mainChart{height:270px}
-.tip{position:absolute;pointer-events:none;background:var(--txt);color:var(--bg);font-size:12px;font-weight:800;padding:7px 10px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-118%);box-shadow:0 12px 30px rgba(0,0,0,.4);z-index:3}
-.tip small{font-weight:650;opacity:.72}
-.legend{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0 2px}
-.lg{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--mut);background:var(--glass);border:1px solid var(--line2);border-radius:999px;padding:4px 10px;text-transform:uppercase;letter-spacing:.04em}
-.lg i{width:9px;height:9px;border-radius:3px;display:inline-block;box-shadow:0 0 8px currentColor}
-/* ---------- controls ---------- */
-label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px;font-weight:750}
-input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(2,8,20,.34);color:var(--txt);font-size:14px;font-family:var(--font);outline:none;transition:border-color var(--tr),box-shadow var(--tr),background var(--tr)}
-[data-theme="light"] input,[data-theme="light"] select,[data-theme="light"] textarea{background:rgba(255,255,255,.8)}
-input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(56,232,255,.16);background:rgba(2,8,20,.5)}
-[data-theme="light"] input:focus,[data-theme="light"] select:focus,[data-theme="light"] textarea:focus{background:#fff}
-input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--acc)}
-input[type=file]{padding:10px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 18px;border-radius:13px;border:1px solid transparent;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#03121a;font-weight:850;font-size:13.5px;cursor:pointer;text-decoration:none;margin:4px 4px 0 0;min-height:44px;transition:transform var(--tr),filter var(--tr),box-shadow var(--tr);box-shadow:0 10px 26px -12px rgba(56,232,255,.6)}
-[data-theme="light"] .btn{color:#fff}
-.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.btn:active{transform:none}
-.btn.ghost{background:var(--glass);color:var(--txt);border-color:var(--line);box-shadow:none}
-.btn.ghost:hover{background:rgba(255,255,255,.08);border-color:rgba(148,180,255,.3)}
-[data-theme="light"] .btn.ghost:hover{background:rgba(2,32,71,.05)}
-.btn.danger{background:transparent;color:var(--alm);border-color:rgba(251,113,133,.45);box-shadow:none}
-.btn.danger:hover{background:rgba(251,113,133,.08)}
-.btn.sm{padding:7px 13px;min-height:0;font-size:12px;border-radius:10px}
-.btn.icon{padding:9px 12px;min-height:0}
-.btn.wide{width:100%;margin-top:10px}
-.tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
-.tab{padding:8px 13px;border-radius:999px;border:1px solid var(--line2);background:var(--glass);color:var(--mut);font-size:12px;font-weight:800;cursor:pointer;transition:all var(--tr);white-space:nowrap}
-.tab:hover{border-color:rgba(56,232,255,.35);color:var(--txt)}
-.tab.active{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#03121a;font-weight:900;box-shadow:0 8px 22px -10px rgba(56,232,255,.7)}
-[data-theme="light"] .tab.active{color:#fff}
-.tab:disabled{opacity:.35;cursor:default}
-.ranges .tab{font-size:11.5px;padding:6px 11px}
-.banner{padding:11px 13px;border-radius:13px;margin-bottom:10px;font-size:12.5px;border:1px solid;line-height:1.5;background:var(--glass)}
-.banner.err{background:rgba(251,113,133,.09);border-color:rgba(251,113,133,.45)}
-.banner.warnb{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.4)}
-.banner.info{background:rgba(56,232,255,.07);border-color:rgba(56,232,255,.35)}
-.banner.okb{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.4)}
-.steps{color:var(--mut);font-size:12.5px;line-height:1.55}
-footer{text-align:center;color:var(--mut);font-size:11.5px;padding:22px 14px 30px;letter-spacing:.02em}
-footer .mono{color:var(--mut)}
-.hidden{display:none!important}
-/* ---------- forms ---------- */
-.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-.fieldset{background:var(--glass);border:1px solid var(--line2);border-radius:18px;padding:14px}
-.fieldset h3{margin:0 0 8px;font-size:11px;color:var(--acc);text-transform:uppercase;letter-spacing:.14em;font-weight:900}
-.fieldset label:first-of-type{margin-top:0}
-.inline{display:flex;gap:8px;align-items:center}
-.inline>*{min-width:0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.formactions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line2)}
-.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--txt);font-weight:700;margin:12px 0 0;user-select:none}
-.switch input{position:absolute;opacity:0;width:1px;height:1px}
-.switch .track{width:44px;height:26px;border-radius:999px;background:rgba(148,180,255,.18);border:1px solid var(--line);position:relative;transition:all var(--tr);flex:none}
-.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:all var(--tr)}
-.switch input:checked+.track{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;box-shadow:0 0 16px -4px var(--acc)}
-.switch input:checked+.track::after{left:20px;background:#fff}
-.switch input:focus-visible+.track{outline:2px solid var(--acc);outline-offset:2px}
-/* ---------- status widgets ---------- */
-.statrow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
-.stat{background:var(--glass);border:1px solid var(--line2);border-radius:14px;padding:11px 12px}
-.stat .sl{font-size:10px;color:var(--mut);font-weight:850;text-transform:uppercase;letter-spacing:.1em}
-.stat b{display:block;font-size:19px;font-weight:850;margin-top:3px;letter-spacing:-.02em}
-.fwhero{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-.fwver{font-size:30px;font-weight:900;letter-spacing:-.04em;line-height:1.1}
-.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;border:1px solid var(--line);color:var(--mut);background:var(--glass);white-space:nowrap}
-.badge.ok{color:var(--ok);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
-.badge.warn{color:var(--warn);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
-.badge.alm{color:var(--alm);border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.1);animation:blink 1s infinite}
-.fw-actions{display:flex;flex-wrap:wrap;gap:2px;margin-top:10px}
-.ctrlgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ctrlgrid .btn{margin:0;width:100%}
-@media(max-width:480px){.ctrlgrid,.statrow{grid-template-columns:1fr}}
-/* ---------- setup wizard ---------- */
-.wizwrap{grid-template-columns:1fr;max-width:760px}
-.wizcard{padding:20px}
-.wiz-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
-.wiz-progress{height:6px;border-radius:999px;background:var(--line2);overflow:hidden;margin:10px 0 16px}
-.wiz-progress i{display:block;height:100%;width:16.6%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .35s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 16px var(--acc)}
+.readout{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:28px;padding:4px 10px;margin-bottom:6px;border-radius:8px;font:11.5px var(--mn);color:var(--txt)}
+.readout .r-tm{color:var(--mut);font-size:11px}.readout .r-itm{display:inline-flex;align-items:center;gap:5px;margin-right:8px}.readout .r-itm i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.chart-wrap{position:relative;flex:1;min-height:210px}canvas{width:100%;background:var(--s2);border:1px solid var(--line);display:block;touch-action:pan-y;cursor:crosshair}#heroChart{height:216px}#mainChart{height:256px}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}.lg{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;color:var(--mut);background:var(--s2);border:1px solid var(--line);border-radius:6px;padding:3px 8px}.lg i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.cstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.cstat{padding:7px 10px}.cstat span{display:block;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-weight:700}.cstat b{display:block;font-size:14px;font-weight:750;margin-top:1px}
+.thermbar{margin:12px 0 8px}.therm-track{position:relative;height:8px;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#22c55e 38%,#22c55e 62%,#f59e0b 82%,#ef4444);opacity:.85}
+.therm-pin{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--txt);border:2.5px solid var(--s1);box-shadow:0 0 0 1px var(--l2);transform:translate(-50%,-50%);transition:left .4s ease}.therm-lbl{display:flex;justify-content:space-between;font:10.5px var(--mn);color:var(--dim);margin-top:4px}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:12px;margin-right:6px;vertical-align:-1px}.sig i{width:3px;border-radius:1px;background:var(--dim);opacity:.35}.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}.sig i:nth-child(3){height:9px}.sig i:nth-child(4){height:12px}.sig i.on{background:var(--ok);opacity:1}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px;font-weight:650}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--l2);background:var(--s2);color:var(--txt);font-size:14px;outline:none;transition:.16s ease;min-height:42px}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(var(--ar),.18);background:var(--s1)}
+input[type=checkbox],input[type=radio]{width:auto;min-height:0;accent-color:var(--acc)}input[type=file]{padding:9px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border:1px solid transparent;background:var(--acc);color:var(--af);font-weight:750;font-size:13.5px;text-decoration:none;margin:4px 4px 0 0;min-height:42px}.btn:hover{filter:brightness(1.07)}.btn:active{transform:scale(.985)}
+.btn.ghost{background:var(--s2);color:var(--txt);border-color:var(--l2)}.btn.ghost:hover{border-color:var(--acc);background:var(--s3)}
+.btn.danger{background:rgba(var(--lr),.1);color:var(--alm);border-color:rgba(var(--lr),.38)}.btn.danger:hover{background:rgba(var(--lr),.18)}
+.btn.sm{padding:6px 11px;min-height:34px;font-size:12px;border-radius:8px}.btn.wide{width:100%;margin-top:10px}
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}.tab{padding:7px 12px;border:1px solid var(--line);background:var(--s2);color:var(--mut);font-weight:700;font-size:12px;white-space:nowrap;flex:none}
+.tab:hover{border-color:var(--l2);color:var(--txt)}.tab.active{background:var(--acc);border-color:var(--acc);color:var(--af)}.tab:disabled{opacity:.35;cursor:default}
+.ranges .tab{font:700 11.5px var(--mn);padding:5px 10px}.banner{padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.45}
+.banner.err{background:rgba(var(--lr),.1);border-color:rgba(var(--lr),.38)}.banner.warnb{background:rgba(var(--wr),.1);border-color:rgba(var(--wr),.35)}.banner.info{background:rgba(var(--ar),.09);border-color:rgba(var(--ar),.32)}.banner.okb{background:rgba(var(--or),.1);border-color:rgba(var(--or),.35)}
+.steps{color:var(--mut);font-size:12.5px;line-height:1.5}footer{text-align:center;color:var(--dim);font-size:11.5px;padding:18px 14px 28px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px}
+.fieldset{border-radius:13px;padding:13px}.fieldset h3{margin:0 0 8px;font-size:11px;color:var(--acc);text-transform:uppercase;letter-spacing:.12em;font-weight:800}.fieldset label:first-of-type{margin-top:0}
+.inline{display:flex;gap:8px;align-items:center}.inline>*{min-width:0}.formactions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--txt);font-weight:650;margin:12px 0 0;user-select:none;min-height:36px}.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .track{width:42px;height:24px;border-radius:999px;background:var(--s3);border:1px solid var(--l2);position:relative;transition:.18s ease;flex:none}.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:.18s ease}
+.switch input:checked+.track{background:var(--acc);border-color:var(--acc)}.switch input:checked+.track::after{left:20px;background:var(--af)}.switch input:focus-visible+.track{outline:2px solid var(--acc);outline-offset:2px}
+.statrow{margin-top:10px}.stat{padding:10px 11px}.stat .sl{font-size:10px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.08em}.stat b{display:block;font-size:18px;font-weight:750;margin-top:2px;letter-spacing:-.02em}
+.fwhero{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.fwver{font:800 28px/1.1 var(--mn);letter-spacing:-.04em}
+.fw-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.fw-actions .btn{margin:0}.ctrlgrid .btn{margin:0;width:100%}#buzzBtn{grid-column:1/-1}
+.wizwrap{grid-template-columns:1fr;max-width:740px}.wizcard{padding:18px}.wiz-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.wiz-progress{height:5px;border-radius:999px;background:var(--s3);overflow:hidden;margin:10px 0 14px}.wiz-progress i{display:block;height:100%;width:16.6%;border-radius:999px;background:var(--acc);transition:width .3s ease}
 .steps-bar{display:flex;gap:5px;align-items:center;margin:4px 0 14px;overflow-x:auto;padding-bottom:2px}
-.dot{width:30px;height:30px;flex:none;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px;font-weight:850;transition:all var(--tr);background:var(--glass)}
-.dot.active{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#03121a;border-color:transparent;box-shadow:0 0 16px -3px var(--acc)}
-[data-theme="light"] .dot.active{color:#fff}
-.dot.done{background:rgba(52,211,153,.14);color:var(--ok);border-color:rgba(52,211,153,.45)}
-.sline{flex:1;height:2px;background:var(--line);min-width:8px;border-radius:2px}
-.steplabel{font-size:10.5px;color:var(--mut);margin-bottom:4px;font-weight:850;text-transform:uppercase;letter-spacing:.12em}
-.step h2{font-size:22px;color:var(--txt);text-transform:none;letter-spacing:-.025em;margin:0 0 8px;font-weight:900}
-.step h2::before{display:none}
-.wizgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(max-width:560px){.wizgrid{grid-template-columns:1fr}}
-.livegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
-@media(max-width:560px){.livegrid{grid-template-columns:1fr 1fr}}
-.livegrid .stat b{font-size:16px}
-/* ---------- lcd editor ---------- */
-.lcdprev{font-family:var(--mono);background:#02120a;color:#4ade80;border-radius:14px;padding:14px;font-size:14px;line-height:1.6;white-space:pre;overflow-x:auto;border:1px solid rgba(74,222,128,.25);box-shadow:inset 0 0 28px rgba(34,197,94,.13),0 10px 30px -20px #000}
-.tokbtn{margin:2px 4px 2px 0}.wip{border-style:dashed}
-/* ---------- view / layout editor ---------- */
-.seg{display:flex;background:var(--glass);border:1px solid var(--line2);border-radius:14px;padding:4px;gap:4px}
-.seg button{flex:1;border:0;background:transparent;color:var(--mut);font-weight:800;font-size:12px;padding:9px;border-radius:10px;cursor:pointer;transition:all var(--tr)}
-.seg button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#03121a}
-[data-theme="light"] .seg button.on{color:#fff}
-.accrow{display:flex;gap:9px;margin-top:9px;flex-wrap:wrap}
-.acc-dot{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform var(--tr),box-shadow var(--tr)}
-.acc-dot:hover{transform:scale(1.12)}.acc-dot.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc),0 0 16px var(--acc)}
-.lay-row{display:flex;align-items:center;gap:8px;padding:8px 9px;border:1px solid var(--line2);border-radius:12px;margin-top:7px;background:var(--glass)}
-.lay-row .nm{flex:1;font-size:12.5px;font-weight:750;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lay-row .mv{border:1px solid var(--line);background:transparent;color:var(--txt);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px;line-height:1}
-.lay-row.off{opacity:.5}
-/* ---------- toast ---------- */
-#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99;display:flex;flex-direction:column;gap:8px;width:min(430px,calc(100vw - 28px))}
-.toast{background:rgba(10,16,29,.92);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:12px 15px;font-size:13px;font-weight:750;box-shadow:0 20px 50px -16px rgba(0,0,0,.7);animation:tin .3s ease;backdrop-filter:blur(18px)}
-[data-theme="light"] .toast{background:rgba(255,255,255,.95)}
-.toast.ok{background:linear-gradient(135deg,var(--ok),#10b981);color:#03140c;border-color:transparent}
-.toast.err{background:linear-gradient(135deg,var(--alm),#e11d48);color:#fff;border-color:transparent}
-@keyframes tin{from{opacity:0;transform:translateY(12px)}}
-details{margin-top:8px;border:1px solid var(--line2);border-radius:13px;padding:8px 12px;background:var(--glass)}
-details summary{cursor:pointer;color:var(--mut);font-size:12.5px;font-weight:800;min-height:32px;display:flex;align-items:center}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-::-webkit-scrollbar{height:8px;width:10px}
-::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
-@media(max-width:560px){header.topbar h1{max-width:42vw}.big{font-size:31px}.di-big{font-size:37px}main{padding:14px 12px}header.topbar{padding:10px 12px}.brandtxt small{display:none}}
+.dot{width:28px;height:28px;flex:none;border-radius:50%;border:1px solid var(--l2);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px;font-weight:750;transition:.16s ease;background:var(--s2)}
+.dot.active{background:var(--acc);color:var(--af);border-color:var(--acc)}.dot.done{background:rgba(var(--or),.14);color:var(--ok);border-color:rgba(var(--or),.4)}.sline{flex:1;height:2px;background:var(--line);min-width:8px;border-radius:2px}
+.steplabel{font-size:10.5px;color:var(--mut);margin-bottom:4px;font-weight:750;text-transform:uppercase;letter-spacing:.1em}.step h2{font-size:20px;color:var(--txt);text-transform:none;letter-spacing:-.02em;margin:0 0 8px;font-weight:800}
+.livegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.livegrid .stat b{font-size:15px}
+.radcard{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--l2);background:var(--s2);margin:6px 0;font-weight:600;color:var(--txt)}.radcard:has(input:checked){border-color:var(--acc);background:rgba(var(--ar),.08)}
+.lcdbezel{background:#090b0e;border:2px solid var(--l2);border-radius:12px;padding:8px;box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
+.lcdprev{font:14px/1.45 var(--mn);background:#1b3812;color:#a7f37a;border-radius:7px;padding:12px 14px;letter-spacing:.04em;white-space:pre;overflow-x:auto;border:1px solid rgba(167,243,122,.22);text-shadow:0 0 6px rgba(167,243,122,.22)}
+.lcdprev.lcd-blue{background:#092647;color:#dbeafe;border-color:rgba(147,197,253,.28);text-shadow:0 0 6px rgba(147,197,253,.24)}.tokbtn{margin:3px 4px 2px 0;font-family:var(--mn);font-size:11.5px}
+.seg{display:flex;background:var(--s2);border:1px solid var(--line);padding:3px;gap:3px}.seg button{flex:1;border:0;background:transparent;color:var(--mut);font-weight:700;font-size:12px;padding:8px;border-radius:7px}.seg button.on{background:var(--acc);color:var(--af)}
+.accrow{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.acc-dot{width:30px;height:30px;border-radius:50%;border:2px solid transparent}.acc-dot:hover{transform:scale(1.1)}.acc-dot.on{border-color:var(--txt);box-shadow:0 0 0 2px var(--bg)}
+.lay-row{display:flex;align-items:center;gap:8px;padding:7px 9px;margin-top:6px}.lay-row .nm{flex:1;font-size:13px;font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lay-row .mv{border:1px solid var(--l2);background:var(--s1);color:var(--txt);border-radius:7px;width:32px;height:32px;font-size:14px;line-height:1}.lay-row.off{opacity:.48}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99;display:flex;flex-direction:column;gap:8px;width:min(410px,calc(100vw - 24px));pointer-events:none}
+.toast{background:var(--s2);color:var(--txt);border:1px solid var(--l2);border-radius:11px;padding:11px 14px;font-size:13px;font-weight:650;box-shadow:0 14px 36px rgba(0,0,0,.45);animation:rise .2s ease}.toast.ok{background:var(--ok);color:#041a0d;border-color:transparent}.toast.err{background:var(--alm);color:#fff;border-color:transparent}
+.modalbg{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px}.modalcard{width:min(420px,100%);background:var(--s1);border:1px solid var(--l2);border-radius:16px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.65);animation:rise .18s ease}
+.modalcard h3{margin:0 0 6px;font-size:16.5px;font-weight:750}.modalcard p{margin:0 0 16px;color:var(--mut);font-size:13.5px;line-height:1.5}.modalact{display:flex;gap:8px;justify-content:flex-end}.modalact .btn{margin:0}
+details{margin-top:10px;padding:6px 12px}details summary{color:var(--mut);font-size:12.5px;font-weight:700;min-height:32px;display:flex;align-items:center}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}::-webkit-scrollbar{height:6px;width:8px}::-webkit-scrollbar-thumb{background:var(--l2);border-radius:6px}.bnav{display:none}
+@media(max-width:899px){.toplinks,.hmeta{display:none}.hero{grid-template-columns:1fr;padding:14px;border-radius:16px}main{padding:12px 12px calc(76px + env(safe-area-inset-bottom));grid-template-columns:1fr;gap:12px}footer{padding-bottom:calc(82px + env(safe-area-inset-bottom))}#toasts{bottom:calc(74px + env(safe-area-inset-bottom))}.bnav{position:fixed;left:0;right:0;bottom:0;z-index:80;display:grid;grid-template-columns:repeat(4,1fr);background:var(--s1);border-top:1px solid var(--l2);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}.bnav button{appearance:none;border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:4px 2px;font-weight:650;font-size:11px}.bnav button svg{width:20px;height:20px;padding:3px 10px;box-sizing:content-box;border-radius:999px}.bnav button.on{color:var(--acc)}.bnav button.on svg{background:rgba(var(--ar),.14)}body[data-mtab="p"] main>section:not([data-tab="p"]),body[data-mtab="g"] main>section:not([data-tab="g"]),body[data-mtab="d"] main>section:not([data-tab="d"]),body[data-mtab="s"] main>section:not([data-tab="s"]){display:none}.modalbg{align-items:flex-end;padding:0}.modalcard{width:100%;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}.modalact{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:639px){.ibtn .blbl{display:none}.ibtn{width:36px;padding:0}.brandtxt small{display:none}header.topbar{padding:env(safe-area-inset-top) 10px 0;gap:6px}input,select,textarea{font-size:16px}.cstats,.livegrid{grid-template-columns:1fr 1fr}.wizgrid{grid-template-columns:1fr}}
+@media(max-width:440px){.livedot span{display:none}.di-wrap{gap:10px}.di-ring,.di-ring svg{width:138px;height:120px}.di-big{font-size:34px}.big{font-size:31px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-/* ---------- OTA page ---------- */
-.ota-main{grid-template-columns:1fr;max-width:860px}
-.ota-card{padding:22px}
-.ota-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:720px){.ota-grid{grid-template-columns:1fr}}
-.ota-panel{background:var(--glass);border:1px solid var(--line2);border-radius:18px;padding:15px;min-width:0}
-.drop{position:relative;border:1.5px dashed rgba(56,232,255,.35);border-radius:18px;padding:24px 16px;text-align:center;cursor:pointer;transition:all var(--tr);background:rgba(56,232,255,.04);display:flex;flex-direction:column;align-items:center;gap:5px}
-.drop:hover,.drop.over{border-color:var(--acc);background:rgba(56,232,255,.09);box-shadow:inset 0 0 40px rgba(56,232,255,.08)}
-.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.drop .dropico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(56,232,255,.12);color:var(--acc);margin-bottom:2px}
-.drop .dropico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.drop b{font-size:13.5px;word-break:break-word}
-.progress{height:9px;border-radius:999px;background:var(--line2);overflow:hidden;margin-top:12px}
-.progress .bar{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .15s linear;box-shadow:0 0 16px var(--acc)}
-.ota-actions{display:flex;flex-wrap:wrap;gap:2px;margin-top:12px}
-.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:var(--acc);border-radius:50%;display:inline-block;animation:spin .8s linear infinite;vertical-align:-3px}
+.ota-main{grid-template-columns:1fr;max-width:840px}.ota-card{padding:20px}.ota-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:720px){.ota-grid{grid-template-columns:1fr}}.ota-panel{border-radius:14px;padding:14px;min-width:0}
+.drop{position:relative;border:1.5px dashed var(--l2);border-radius:14px;padding:22px 14px;text-align:center;cursor:pointer;transition:.16s ease;background:var(--s1);display:flex;flex-direction:column;align-items:center;gap:5px}.drop:hover,.drop.over{border-color:var(--acc);background:rgba(var(--ar),.07)}.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop .dropico{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:rgba(var(--ar),.12);color:var(--acc);margin-bottom:2px}.drop .dropico svg{width:20px;height:20px}.drop b{font-size:13.5px;word-break:break-word}
+.progress{height:8px;border-radius:999px;background:var(--s3);overflow:hidden;margin-top:12px}.progress .bar{height:100%;width:0;border-radius:999px;background:var(--acc);transition:width .15s linear}
+.ota-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.ota-actions .btn{margin:0}.spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.3);border-top-color:currentColor;border-radius:50%;display:inline-block;animation:spin .8s linear infinite}
 )CSS";
 
 // ============================== HTML: dashboard ==============================
-static const char DASH_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#05080f" id="metaTheme"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2338e8ff'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23041820' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<title>{{DEV}} · Hava Monitörü</title><style>{{CSS}}</style></head><body>
-<header class="topbar">
-<div class="brand"><span class="logo" id="logoDot"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
-<div class="brandtxt"><h1 id="devName">{{DEV}}</h1><small>Hava Kalitesi Monitörü</small></div></div>
-<span id="pill" class="pill OK">...</span><span class="chip ok" id="diChip">DI --</span><span class="livedot"><i></i>canlı</span>
-<nav class="toplinks" id="topNav"><a href="#hero">Panel</a><a href="#graphs">Grafikler</a><a href="#lcd">Ekran</a><a href="#settings">Ayarlar</a></nav>
-<div class="topact"><span class="hmeta" id="hmeta">bağlanıyor...</span>
-<button class="btn ghost sm" id="buzzTop" onclick="toggleBuzz()">Sessiz</button>
-<button class="btn ghost sm" id="themeBtn" onclick="toggleTheme()" aria-label="Tema değiştir">Tema</button></div>
-</header>
-<div id="updBanner" class="hidden" style="max-width:1280px;margin:14px auto 0;padding:0 18px"><div class="banner err" id="updBannerTxt"></div></div>
+static const char DASH_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a0c" id="metaTheme"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232dd4bf'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23041b17' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<title>{{DEV}} · Hava Monitörü</title><style>{{CSS}}</style></head><body data-mtab="p">
+<header class="topbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
+<div class="brandtxt"><h1 id="devName">{{DEV}}</h1><small>Hava Monitörü</small></div></div>
+<div class="top-mid"><span id="pill" class="pill OK">...</span><span class="chip ok" id="diChip">DI --</span><span class="livedot" id="liveDot"><i></i><span>canlı</span></span></div>
+<nav class="toplinks" id="topNav"><a href="#hero">Özet</a><a href="#graphs">Grafikler</a><a href="#lcd">Ekran</a><a href="#settings">Ayarlar</a></nav>
+<div class="topact"><span class="hmeta" id="hmeta">...</span>
+<button class="ibtn" id="buzzTop" onclick="toggleBuzz()" aria-label="Sesli uyarı"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7"/></svg><span class="blbl" id="buzzTopTxt">Sessiz</span></button>
+<button class="ibtn" id="themeBtn" onclick="toggleTheme()" aria-label="Tema değiştir"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="blbl" id="themeTxt">Açık</span></button></div></header>
+<div id="updBanner" class="hidden" style="max-width:1260px;margin:12px auto 0;padding:0 16px"><div class="banner err" id="updBannerTxt"></div></div>
 <div id="toasts"></div>
 <main id="dashMain">
-<section class="hero st-ok" id="hero">
+<section class="hero st-ok" id="hero" data-tab="p">
 <div class="hero-main">
-<div class="di-label">Tehlike Endeksi</div>
-<div class="di-wrap"><div class="di-ring"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="52"></circle><circle class="val" id="diArc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"></circle></svg><div class="di-center"><div class="di-big" id="diHero">--</div><div class="di-word" id="diWord">ölçülüyor...</div></div></div>
+<div class="hero-top"><span class="di-label">Tehlike Endeksi</span><span class="trendpill" id="trendPill">→ sabit</span></div>
+<div class="di-wrap"><div class="di-ring"><svg viewBox="0 0 180 156">
+<g class="di-ticks"><path d="M38 118l5-3M90 28v6M142 118l-5-3" stroke="currentColor" opacity=".4"/><line class="w" x1="45" y1="48" x2="49" y2="52"/><line class="a" x1="114" y1="33" x2="112" y2="39"/></g>
+<circle class="trk" cx="90" cy="88" r="68" stroke-dasharray="284.84 427.26" transform="rotate(150 90 88)"></circle>
+<circle class="val" id="diArc" cx="90" cy="88" r="68" stroke-dasharray="284.84 427.26" stroke-dashoffset="284.84" transform="rotate(150 90 88)"></circle>
+<text class="di-scale" x="23" y="142">0</text><text class="di-scale" x="144" y="142">100</text>
+</svg><div class="di-center"><div class="di-big" id="diHero">--</div><div class="di-word" id="diWord">ölçülüyor</div></div></div>
 <div class="di-side"><div class="statusline"><span class="sdot"></span><b id="heroStatus">Hava temiz</b></div>
-<p class="mut di-sub" id="diSub">Hava, sıcaklık, nem ve ışık birlikte değerlendirilir.</p>
+<p class="di-sub" id="diSub">Gaz, sıcaklık, nem ve ışık bileşik skoru.</p></div></div>
 <div class="tiles">
-<div class="tile"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h8"/></svg></span><div><div class="tv" id="tileAir">--</div><div class="tl">Hava</div></div></div>
-<div class="tile"><span class="ico"><svg viewBox="0 0 24 24"><path d="M10 13V5a2 2 0 1 1 4 0v8a4 4 0 1 1-4 0Z"/><path d="M12 17v-6"/></svg></span><div><div class="tv" id="tileTemp">--</div><div class="tl">Sıcaklık</div></div></div>
-<div class="tile"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.4 6 10.5a6 6 0 0 1-12 0C6 10.4 8.5 7.2 12 3Z"/></svg></span><div><div class="tv" id="tileHum">--</div><div class="tl">Nem</div></div></div>
-<div class="tile"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></span><div><div class="tv" id="tileLight">--</div><div class="tl">Ortam ışığı</div></div></div>
-</div></div></div>
-</div>
-<div class="hero-chart"><div class="cardhead"><div><div class="eyebrow">Canlı eğilim</div><div class="cardtitle">Son ölçümler</div></div><div class="tabs" id="heroTabs"></div></div>
-<div class="chart-wrap"><canvas id="heroChart" width="600" height="236"></canvas><div class="tip hidden" id="heroTip"></div></div>
+<div class="tile"><div class="tile-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg></span><div><div class="tl">Hava</div><div class="tv" id="tileAir">--</div></div></div><div class="tsub" id="tileAirSub">--</div><div class="mbar"><i id="tileAirBar"></i></div></div>
+<div class="tile"><div class="tile-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M10 13V5a2 2 0 1 1 4 0v8a4 4 0 1 1-4 0ZM12 17v-6"/></svg></span><div><div class="tl">Sıcaklık</div><div class="tv" id="tileTemp">--</div></div></div><div class="tsub" id="tileTempSub">--</div></div>
+<div class="tile"><div class="tile-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.4 6 10.5a6 6 0 0 1-12 0C6 10.4 8.5 7.2 12 3Z"/></svg></span><div><div class="tl">Nem</div><div class="tv" id="tileHum">--</div></div></div><div class="mbar"><i id="tileHumBar"></i></div></div>
+<div class="tile"><div class="tile-top"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-12.8-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></span><div><div class="tl">Ortam Işığı</div><div class="tv" id="tileLight">--</div></div></div><div class="tsub" id="tileLightSub">--</div></div>
+</div></div>
+<div class="hero-chart"><div class="cardhead"><div class="cardtitle">Canlı Eğilim</div><div class="tabs" id="heroTabs" style="margin:0"></div></div>
+<div class="readout" id="heroReadout"><span>--</span><span class="r-tm">--</span></div>
+<div class="chart-wrap"><canvas id="heroChart" width="600" height="216"></canvas></div>
 <div class="legend" id="heroLegend"></div><div class="mut" id="heroLeg">--</div></div>
 </section>
-<section class="card" id="graphs" style="grid-column:1/-1"><div class="cardhead"><div><div class="eyebrow">Analiz</div><h2>Grafikler</h2></div><div class="mut" id="chartLeg">--</div></div>
+<section class="card span2" id="graphs" data-tab="g"><div class="cardhead"><h2>Grafikler &amp; Geçmiş</h2><div class="mut tnum" id="chartLeg">--</div></div>
 <div class="tabs" id="metricTabs"></div><div class="tabs ranges" id="rangeTabs"></div>
-<div class="chart-wrap"><canvas id="mainChart" width="600" height="270"></canvas><div class="tip hidden" id="mainTip"></div></div>
-<div class="legend" id="mainLegend"></div></section>
-<section class="card" id="sys"><div class="cardhead"><div><div class="eyebrow">Sistem</div><h2>Durum</h2></div></div><div id="faultBox"></div>
-<div class="row"><span>Genel durum</span><span id="sysState">--</span></div>
-<div class="row"><span>WiFi</span><span id="ssid">--</span></div>
-<div class="row"><span>Sinyal</span><span id="rssi">--</span></div>
-<div class="row"><span>Adres</span><span id="ip">--</span></div>
-<div class="row"><span>Açık kalma</span><span id="up">--</span></div>
-<div class="row"><span>Sürüm</span><span id="fwv">{{FW}}</span></div>
-<details><summary>Teknik detaylar</summary>
-<div class="row"><span>Ham hava değeri</span><span id="ao">--</span></div>
-<div class="row"><span>Gaz eşiği (dijital)</span><span id="d0">--</span></div>
-<div class="row"><span>Öğrenilen temiz hava</span><span id="base">--</span></div>
-<div class="row"><span>Uyarı / alarm seviyesi</span><span id="thr">--</span></div>
-<div class="row"><span>Ham IR / ışık</span><span id="irV">--</span></div>
-<div class="row"><span>IR uyarı / alarm</span><span id="irThr">--</span></div>
-<div class="row"><span>Işık uyarı / alarm</span><span id="ldrThr">--</span></div>
-<div class="row"><span>Kızılötesi kırpışma</span><span id="flick">--</span></div>
-<div class="row"><span>Hava değişim hızı</span><span id="trend">--</span></div>
-<div class="row"><span>Işık kandırması</span><span id="fool">--</span></div>
-<div class="row"><span>Sıcaklık sensörü</span><span id="dht">--</span></div>
-<div class="row"><span>Cihaz adresi (mDNS)</span><span id="mdns">--</span></div>
-<div class="row"><span>Boş bellek</span><span id="heap">--</span></div>
-<div class="row"><span>Tehlike skoru</span><span id="diRow">--</span></div>
-<div class="row"><span>Baz / eşikler</span><span id="infoThr">--</span></div>
-<div class="mut" id="gasSub">--</div><div class="mut" id="infoBase">--</div>
-</details></section>
-<section class="card" id="card-climate"><div class="cardhead"><div><div class="eyebrow">Konfor</div><h2>Sıcaklık &amp; Nem</h2></div></div>
+<div class="readout" id="mainReadout"><span>Dokunun veya gezdirin</span><span class="r-tm">--</span></div>
+<div class="chart-wrap"><canvas id="mainChart" width="600" height="256"></canvas></div>
+<div class="legend" id="mainLegend"></div>
+<div class="cstats"><div class="cstat"><span>Min</span><b id="stMin">--</b></div><div class="cstat"><span>Ort</span><b id="stAvg">--</b></div><div class="cstat"><span>Maks</span><b id="stMax">--</b></div><div class="cstat"><span>Son</span><b id="stCur">--</b></div></div></section>
+<section class="card" id="card-climate" data-tab="p"><div class="cardhead"><h2>Sıcaklık &amp; Konfor</h2><span class="badge" id="comfortBadge">--</span></div>
 <div class="big" id="tempBig">--</div><div class="mut" id="comfort">--</div>
-<div class="statrow"><div class="stat"><span class="sl">Nem</span><b id="hum">--</b></div><div class="stat"><span class="sl">Hava</span><b id="gasBig" class="hidden">--</b><b id="climateAir">--</b></div></div>
-<div class="mut" style="margin-top:10px">Kısa aralıklarla ölçülür, değişim grafikte izlenir.</div></section>
-<section class="card" id="lcd" style="grid-column:1/-1"><div class="cardhead"><div><div class="eyebrow">20x4 LCD</div><h2>Ekran Düzenleyici</h2></div><div class="mut">Anlık önizleme</div></div>
-<div class="mut">Şablon seç ya da satırları {kod} ile kendin yaz. Önizleme anlık değerlerle dolar.</div>
+<div class="thermbar"><div class="therm-track"><i class="therm-pin" id="tempMarker" style="left:50%"></i></div><div class="therm-lbl"><span>10°</span><span>19°</span><span>26°</span><span>36°C</span></div></div>
+<div class="statrow"><div class="stat"><span class="sl">Nem</span><b id="hum">--</b></div><div class="stat"><span class="sl">Çiy noktası</span><b id="dewPt">--</b></div></div>
+<div class="row mt8"><span>Hava kalitesi</span><b id="gasBig" class="hidden">--</b><span id="climateAir">--</span></div>
+<div class="mut" id="gasSub">--</div></section>
+<section class="card" id="card-ctrl" data-tab="p"><div class="cardhead"><h2>Hızlı İşlemler</h2></div>
+<div class="ctrlgrid"><button class="btn" id="buzzBtn" onclick="toggleBuzz()">Sesli uyarı: ...</button>
+<button class="btn ghost" onclick="doCal()">Havayı yeniden öğren</button>
+<button class="btn ghost" onclick="doReboot()">Yeniden başlat</button>
+<a class="btn ghost" href="/setup" data-local="1">Kurulum sihirbazı</a>
+<a class="btn ghost" href="/bulut" data-local="1">Bulut bağlantısı</a></div>
+<div class="hint mt8" id="buzzHint"></div></section>
+<section class="card" id="sys" data-tab="d"><div class="cardhead"><h2>Sistem Durumu</h2></div><div id="faultBox"></div>
+<div class="row"><span>Genel durum</span><span id="sysState">--</span></div><div class="row"><span>WiFi</span><span id="ssid">--</span></div><div class="row"><span>Sinyal</span><span id="rssi">--</span></div><div class="row"><span>Adres</span><span class="mono" id="ip">--</span></div><div class="row"><span>Açık kalma</span><span id="up">--</span></div><div class="row"><span>Sürüm</span><span class="mono" id="fwv">{{FW}}</span></div>
+<details><summary>Teknik detaylar &amp; eşikler</summary><div class="row"><span>Ham hava değeri</span><span id="ao">--</span></div><div class="row"><span>Gaz eşiği (dijital)</span><span id="d0">--</span></div><div class="row"><span>Öğrenilen temiz hava</span><span id="base">--</span></div><div class="row"><span>Uyarı / alarm seviyesi</span><span id="thr">--</span></div><div class="row"><span>Ham IR / ışık</span><span id="irV">--</span></div><div class="row"><span>IR uyarı / alarm</span><span id="irThr">--</span></div><div class="row"><span>Işık uyarı / alarm</span><span id="ldrThr">--</span></div><div class="row"><span>Kızılötesi kırpışma</span><span id="flick">--</span></div><div class="row"><span>Hava değişim hızı</span><span id="trend">--</span></div><div class="row"><span>Işık kandırması</span><span id="fool">--</span></div><div class="row"><span>Sıcaklık sensörü</span><span id="dht">--</span></div><div class="row"><span>Cihaz adresi (mDNS)</span><span class="mono" id="mdns">--</span></div><div class="row"><span>Boş bellek</span><span class="mono" id="heap">--</span></div><div class="row"><span>Tehlike skoru</span><span id="diRow">--</span></div><div class="row"><span>Baz / eşikler</span><span id="infoThr">--</span></div><div class="mut" id="infoBase">--</div></details></section>
+<section class="card span2" id="lcd" data-tab="d"><div class="cardhead"><h2>20×4 LCD Ekran Düzenleyici</h2><button class="btn ghost sm" id="lcdColBtn" onclick="toggleLcdCol()">Mavi Arka Işık</button></div>
 <div class="tabs" id="lcdModeTabs"><button class="tab" data-m="0">Klasik</button><button class="tab" data-m="1">Kompakt</button><button class="tab" data-m="2">Özel</button></div>
 <div id="tokRow"></div>
 <div class="formgrid"><div><label>Satır 1</label><input id="lcd0" maxlength="60" value="{{LCD0}}"><label>Satır 2</label><input id="lcd1" maxlength="60" value="{{LCD1}}"></div>
 <div><label>Satır 3</label><input id="lcd2" maxlength="60" value="{{LCD2}}"><label>Satır 4</label><input id="lcd3" maxlength="60" value="{{LCD3}}"></div></div>
-<label>Önizleme</label><div class="lcdprev" id="lcdPrev">yükleniyor...</div>
-<div style="margin-top:8px"><button class="btn" onclick="saveLcd()">LCD'yi Kaydet</button><button class="btn ghost" onclick="loadLcd()">Yenile</button><span class="hint" id="lcdHint"></span></div></section>
-<section class="card" id="card-view"><div class="cardhead"><div><div class="eyebrow">Kişiselleştir</div><h2>Görünüm &amp; Menü</h2></div></div>
-<div class="mut">Tema ve vurgu rengi bu tarayıcıda saklanır, cihazı etkilemez. Menü düzeni de buradan değişir.</div>
+<label>Canlı 20×4 Önizleme</label><div class="lcdbezel"><div class="lcdprev" id="lcdPrev">yükleniyor...</div></div>
+<div class="mt10 inline" style="flex-wrap:wrap"><button class="btn" onclick="saveLcd()">LCD'yi Kaydet</button><button class="btn ghost" onclick="loadLcd()">Cihazdan Çek</button><span class="hint" id="lcdHint"></span></div></section>
+<section class="card" id="card-fw" data-tab="d"><div class="cardhead"><h2>Firmware · CiftPulsar OTA</h2><span class="badge" id="fwBadge">denetleniyor</span></div>
+<div class="fwhero"><div><span class="mut">Yüklü sürüm</span><div class="fwver">v{{FW}}</div></div></div>
+<div class="row"><span>En güncel</span><span id="fwLatest">--</span></div><div class="row"><span>Durum</span><span id="fwState">--</span></div>
+<div class="row"><span>Son denetim</span><span id="fwChecked">--</span></div><div class="row"><span>Kaynak</span><span class="mono small" id="fwUrl">{{UPDV}}</span></div>
+<div class="row"><span>BLE adı</span><span class="mono">{{BLE}}</span></div>
+<div class="fw-actions"><button class="btn" onclick="checkUpd()">Şimdi denetle</button><a class="btn ghost" href="/update" data-local="1">.bin yükle</a><a class="btn ghost" href="https://bcan77.github.io/ciftpulsar-ota/" target="_blank" rel="noopener">OTA portalı</a></div>
+<div class="hint mt8">Otomatik sürüm denetimi 6 saatte bir yapılır.</div></section>
+<section class="card" id="card-integr" data-tab="d"><div class="cardhead"><h2>Entegrasyonlar</h2><span class="badge warn">WIP</span></div>
+<div class="banner warnb">Home Assistant / MQTT / Zigbee henüz bağlanmıyor. Bilgiler saklanır.</div>
+<div class="row"><span>MQTT broker</span><span id="mqState">kapalı (WIP)</span></div><div class="row"><span>HA discovery</span><span>yakında</span></div><div class="row"><span>Zigbee</span><span>ESP32-C6/H2 gerekir</span></div></section>
+<section class="card" id="card-view" data-tab="s"><div class="cardhead"><h2>Görünüm &amp; Menü</h2></div>
+<div class="mut">Tema ve vurgu rengi bu tarayıcıda saklanır.</div>
 <label>Tema</label><div class="seg" id="themeSeg"><button data-t="auto">Otomatik</button><button data-t="dark">Koyu</button><button data-t="light">Açık</button></div>
 <label>Vurgu rengi</label><div class="accrow" id="accRow"></div>
 <label>Ana menü düzeni (sırala / gizle)</label><div id="layList"></div>
-<div style="margin-top:8px"><button class="btn ghost sm" onclick="resetLayout()">Düzeni sıfırla</button></div></section>
-<section class="card" id="card-integr"><div class="cardhead"><div><div class="eyebrow">Yakında</div><h2>Entegrasyonlar</h2></div><span class="badge warn">WIP</span></div>
-<div class="banner warnb">Home Assistant / MQTT / Zigbee henüz bağlanmıyor. Bilgiler saklanır, etkisizdir.</div>
-<div class="row"><span>MQTT broker</span><span id="mqState">kapalı (WIP)</span></div>
-<div class="row"><span>HA discovery</span><span>yakında</span></div>
-<div class="row"><span>Zigbee</span><span>ESP32-C6/H2 gerekir</span></div></section>
-<section class="card" id="card-fw"><div class="cardhead"><div><div class="eyebrow">CiftPulsar OTA</div><h2>Firmware</h2></div><span class="badge" id="fwBadge">denetleniyor</span></div>
-<div class="fwhero"><div><span class="mut">Yüklü sürüm</span><div class="fwver">v{{FW}}</div></div></div>
-<div class="row"><span>En güncel</span><span id="fwLatest">--</span></div>
-<div class="row"><span>Durum</span><span id="fwState">--</span></div>
-<div class="row"><span>Son denetim</span><span id="fwChecked">--</span></div>
-<div class="row"><span>Kaynak</span><span class="mono small" id="fwUrl">{{UPDV}}</span></div>
-<div class="row"><span>BLE adı</span><span class="mono">{{BLE}}</span></div>
-<div class="fw-actions"><button class="btn" onclick="checkUpd()">Şimdi denetle</button><a class="btn ghost" href="/update">.bin yükle</a><a class="btn ghost" href="https://bcan77.github.io/ciftpulsar-ota/" target="_blank" rel="noopener">OTA portalı</a></div>
-<div class="hint">WiFi: tarayıcıdan /update. BLE: Chrome'da OTA portalı → BLE sekmesi. Otomatik denetim 6 saatte bir yapılır.</div></section>
-<section class="card" id="card-ctrl"><div class="cardhead"><div><div class="eyebrow">Hızlı işlem</div><h2>Kontroller</h2></div></div>
-<div class="ctrlgrid"><button class="btn" id="buzzBtn" onclick="toggleBuzz()">Buzzer: ...</button>
-<button class="btn ghost" onclick="doCal()">Havayı yeniden öğren</button>
-<button class="btn ghost" onclick="if(confirm('Cihaz yeniden başlasın mı? Ekranda göreceksiniz.'))fetch('/reboot',{method:'POST'})">Yeniden başlat</button>
-<a class="btn ghost" href="/setup">Kurulum sihirbazı</a>
-<a class="btn ghost" href="/bulut">Bulut bağlantısı</a></div>
-<div class="hint" id="buzzHint"></div></section>
-<section class="card" id="settings" style="grid-column:1/-1"><div class="cardhead"><div><div class="eyebrow">Yapılandırma</div><h2>Ayarlar</h2></div><div class="mut">Kaydetmek yeniden başlatır</div></div>
-<form method="POST" action="/save">
-<div class="formgrid">
-<div class="fieldset"><h3>Cihaz</h3>
-<label>Cihaz adı</label><input name="name" value="{{NAMEV}}" maxlength="24">
-<label>Isınma süresi (sn)</label><input name="warmup" type="number" min="0" max="120" value="{{WARMUPV}}">
-<label>Ekran tipi</label><select name="ui"><option value="0" {{UI0S}}>Klasik menü</option><option value="1" {{UI1S}}>Kompakt bilgi</option><option value="2" {{UI2S}}>Özel (düzenleyici)</option></select>
-<label class="switch"><input type="checkbox" name="buzzer" value="1" {{BUZZC}}><span class="track"></span><span>Sesli uyarı açık</span></label></div>
-<div class="fieldset"><h3>Ağ</h3>
-<label>WiFi ağı (önce tara, listeden seç)</label><div class="inline"><select id="scanSel" style="flex:1"><option value="">-- önce Tara --</option></select><button type="button" class="btn ghost sm" onclick="doScan()">Tara</button></div>
-<label>WiFi adı (elle, boş = kendi ağında çalış)</label><input name="ssid" id="ssidIn" value="{{SSIDV}}" maxlength="32">
-<label>WiFi şifresi</label><input name="pass" type="password" value="" placeholder="(boş = kayıtlı kalsın)" maxlength="64">
-<div class="hint">Kaydedince cihaz yeniden başlar; LCD'de yeni adres görünür.</div></div>
-<div class="fieldset"><h3>Hassasiyet</h3>
-<div class="grid2"><div><label>Hava uyarı</label><input name="warn" type="number" min="50" max="2000" value="{{WARNV}}"></div><div><label>Hava alarm</label><input name="alarm" type="number" min="100" max="3000" value="{{ALARMV}}"></div>
-<div><label>IR uyarı</label><input name="irwarn" type="number" min="100" max="2000" value="{{IRWARNV}}"></div><div><label>IR alarm</label><input name="iralarm" type="number" min="200" max="3000" value="{{IRALARMV}}"></div>
-<div><label>Işık uyarı</label><input name="ldrwarn" type="number" min="100" max="2000" value="{{LDRWARNV}}"></div><div><label>Işık alarm</label><input name="ldralarm" type="number" min="200" max="3000" value="{{LDRALARMV}}"></div></div>
-<div class="hint">Küçük değer = daha hassas. Temiz hava bazının üstüne eklenir.</div></div>
-<div class="fieldset"><h3>CiftPulsar OTA</h3>
-<label>Sürüm adresi</label><div class="inline"><input name="updateurl" id="updIn" value="{{UPDV}}" placeholder="https://mth.tc/havaguncel" maxlength="128"><button type="button" class="btn ghost sm" onclick="document.getElementById('updIn').value='https://mth.tc/havaguncel'">Varsayılan</button></div>
-<div class="hint">Varsayılan: <b>https://mth.tc/havaguncel</b> · Kapatmak için <b>off</b> yazın.</div>
-<div class="row"><span>Cihaz OTA adı</span><span class="mono">{{BLE}}</span></div>
-<div class="row"><span>Portal</span><span class="mono small">bcan77.github.io/ciftpulsar-ota</span></div></div>
-<div class="fieldset"><h3>Entegrasyon (WIP)</h3>
-<label>MQTT broker</label><div class="inline"><input name="mqhost" value="{{MQHOST}}" placeholder="192.168.1.10" maxlength="64"><input name="mqport" type="number" min="1" max="65535" value="{{MQPORT}}" style="max-width:110px"></div>
-<label>MQTT kullanıcı</label><input name="mquser" value="{{MQUSER}}" maxlength="32">
-<label class="switch"><input type="checkbox" name="hadisc" value="1" {{HADISC}}><span class="track"></span><span>Home Assistant discovery</span></label>
-<div class="hint">Henüz bağlanmıyor; bilgiler saklanır.</div></div>
-</div>
-<div class="formactions"><button class="btn" type="submit">Kaydet &amp; Yeniden Başlat</button>
-<button class="btn danger" type="button" onclick="if(confirm('WiFi ve ayarlar silinip kurulum moduna dönülsün mü?')){fetch('/reset',{method:'POST'})}">Fabrika ayarları</button>
-<span class="hint">Kaydetme cihazı yeniden başlatır. Açılışta hava yeniden öğrenilir.</span></div></form></section>
-</main><footer><span id="devFoot">{{DEV}}</span> · ortam izleyici · <span id="footIp"></span> · <span id="mode">--</span> · <span class="mono">v{{FW}}</span></footer>
+<div class="mt8"><button class="btn ghost sm" onclick="resetLayout()">Düzeni sıfırla</button></div></section>
+<section class="card span2" id="settings" data-tab="s"><div class="cardhead"><h2>Ayarlar</h2><div class="mut">Kaydetmek yeniden başlatır</div></div>
+<form method="POST" action="/save"><div class="formgrid">
+<div class="fieldset"><h3>Cihaz</h3><label>Cihaz adı</label><input name="name" value="{{NAMEV}}" maxlength="24"><label>Isınma süresi (sn)</label><input name="warmup" type="number" min="0" max="120" value="{{WARMUPV}}"><label>Ekran tipi</label><select name="ui"><option value="0" {{UI0S}}>Klasik menü</option><option value="1" {{UI1S}}>Kompakt bilgi</option><option value="2" {{UI2S}}>Özel (düzenleyici)</option></select><label class="switch"><input type="checkbox" name="buzzer" value="1" {{BUZZC}}><span class="track"></span><span>Sesli uyarı açık</span></label></div>
+<div class="fieldset"><h3>Ağ</h3><label>WiFi ağı (önce tara, listeden seç)</label><div class="inline"><select id="scanSel" style="flex:1"><option value="">-- önce Tara --</option></select><button type="button" class="btn ghost sm" data-local="1" onclick="doScan()">Tara</button></div><label>WiFi adı (elle, boş = kendi ağında çalış)</label><input name="ssid" id="ssidIn" value="{{SSIDV}}" maxlength="32"><label>WiFi şifresi</label><input name="pass" type="password" value="" placeholder="(boş = kayıtlı kalsın)" maxlength="64"><div class="hint mt6">Kaydedince cihaz yeniden başlar; yeni IP LCD'de görünür.</div></div>
+<div class="fieldset"><h3>Hassasiyet</h3><div class="grid2"><div><label>Hava uyarı</label><input name="warn" type="number" min="50" max="2000" value="{{WARNV}}"></div><div><label>Hava alarm</label><input name="alarm" type="number" min="100" max="3000" value="{{ALARMV}}"></div><div><label>IR uyarı</label><input name="irwarn" type="number" min="100" max="2000" value="{{IRWARNV}}"></div><div><label>IR alarm</label><input name="iralarm" type="number" min="200" max="3000" value="{{IRALARMV}}"></div><div><label>Işık uyarı</label><input name="ldrwarn" type="number" min="100" max="2000" value="{{LDRWARNV}}"></div><div><label>Işık alarm</label><input name="ldralarm" type="number" min="200" max="3000" value="{{LDRALARMV}}"></div></div><div class="hint mt6">Küçük değer = daha hassas (baz üstüne eklenir).</div></div>
+<div class="fieldset"><h3>CiftPulsar OTA</h3><label>Sürüm adresi</label><div class="inline"><input name="updateurl" id="updIn" value="{{UPDV}}" placeholder="https://mth.tc/havaguncel" maxlength="128"><button type="button" class="btn ghost sm" onclick="$('updIn').value='https://mth.tc/havaguncel'">Varsayılan</button></div><div class="hint mt6">Kapatmak için <b>off</b> yazın.</div><div class="row"><span>OTA adı</span><span class="mono">{{BLE}}</span></div><div class="row"><span>Portal</span><span class="mono small">bcan77.github.io/ciftpulsar-ota</span></div></div>
+<div class="fieldset"><h3>Entegrasyon (WIP)</h3><label>MQTT broker</label><div class="inline"><input name="mqhost" value="{{MQHOST}}" placeholder="192.168.1.10" maxlength="64"><input name="mqport" type="number" min="1" max="65535" value="{{MQPORT}}" style="max-width:105px"></div><label>MQTT kullanıcı</label><input name="mquser" value="{{MQUSER}}" maxlength="32"><label class="switch"><input type="checkbox" name="hadisc" value="1" {{HADISC}}><span class="track"></span><span>Home Assistant discovery</span></label></div>
+</div><div class="formactions"><button class="btn" type="submit">Kaydet &amp; Yeniden Başlat</button><button class="btn danger" type="button" data-local="1" onclick="doReset()">Fabrika ayarları</button><span class="hint">Açılışta temiz hava yeniden öğrenilir.</span></div></form></section>
+</main>
+<nav class="bnav" id="bnav" aria-label="Mobil menü">
+<button data-mt="p" class="on"><svg viewBox="0 0 24 24"><path d="M12 13l4-4M3.34 19a10 10 0 1 1 17.32 0"/></svg><span>Panel</span></button>
+<button data-mt="g"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 5-6"/></svg><span>Grafik</span></button>
+<button data-mt="d"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3m5-14h3m-3 5h3M1 9h3m-3 5h3"/></svg><span>Cihaz</span></button>
+<button data-mt="s"><svg viewBox="0 0 24 24"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6"/></svg><span>Ayarlar</span></button>
+</nav>
+<div id="cfmModal" class="modalbg hidden" role="dialog" aria-modal="true"><div class="modalcard"><h3 id="cfmT">Onay</h3><p id="cfmM"></p><div class="modalact"><button class="btn ghost" id="cfmNo">Vazgeç</button><button class="btn" id="cfmYes">Onayla</button></div></div></div>
+<footer><span id="devFoot">{{DEV}}</span> · <span id="footIp"></span> · <span id="mode">--</span> · <span class="mono">v{{FW}}</span></footer>
 <script>
-/* ---- helpers ---- */
-function $(id){return document.getElementById(id);}
-function setText(id,v){var e=$(id);if(e)e.textContent=v;}
-function toast(m,ok){var w=$('toasts');if(!w)return;var d=document.createElement('div');d.className='toast'+(ok==='ok'?' ok':(ok==='err'?' err':''));d.textContent=m;w.appendChild(d);setTimeout(function(){d.style.opacity='0';setTimeout(function(){d.remove();},300);},2800);}
-/* ---- tema ---- */
-var ACCENTS=['#38e8ff','#34d399','#8b5cf6','#fbbf24','#f472b6'];
-function gmTheme(){return localStorage.getItem('gm-theme')||'auto';}
-function gmResolved(){var t=gmTheme();if(t==='auto')return (window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';return t;}
-function applyTheme(){var r=gmResolved();document.documentElement.setAttribute('data-theme',r);
-var mt=$('metaTheme');if(mt)mt.setAttribute('content',r==='light'?'#eef4ff':'#05080f');
-var b=$('themeBtn');if(b)b.textContent=(r==='light'?'Koyu':'Açık');
-var s=$('themeSeg');if(s)s.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.t===gmTheme());});
-try{if(window._histTimer)hist();}catch(e){}}
-function initTheme(){applyTheme();var a=localStorage.getItem('gm-acc');if(a)document.documentElement.style.setProperty('--acc',a);
-try{if(window.matchMedia)matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(){if(gmTheme()==='auto')applyTheme();});}catch(e){}
-renderAcc();}
-function toggleTheme(){var r=gmResolved();localStorage.setItem('gm-theme',r==='light'?'dark':'light');applyTheme();}
-function setTheme(t){localStorage.setItem('gm-theme',t);applyTheme();toast(t==='auto'?'Otomatik tema':(t==='light'?'Açık tema':'Koyu tema'));}
-function renderAcc(){var w=$('accRow');if(!w)return;w.innerHTML='';var cur=localStorage.getItem('gm-acc')||ACCENTS[0];
-ACCENTS.forEach(function(c){var d=document.createElement('button');d.className='acc-dot'+(c===cur?' on':'');d.style.background=c;d.title=c;d.setAttribute('aria-label','vurgu '+c);
-d.onclick=function(){localStorage.setItem('gm-acc',c);document.documentElement.style.setProperty('--acc',c);renderAcc();try{hist();}catch(e){}};w.appendChild(d);});}
-initTheme();
-/* ---- düzenlenebilir ana menü ---- */
-var SECTIONS=[{id:'hero',label:'Özet'},{id:'graphs',label:'Grafikler'},{id:'sys',label:'Durum'},{id:'card-climate',label:'İklim'},{id:'lcd',label:'Ekran'},{id:'card-view',label:'Görünüm'},{id:'card-integr',label:'Entegrasyon'},{id:'card-fw',label:'Firmware'},{id:'card-ctrl',label:'Kontroller'},{id:'settings',label:'Ayarlar'}];
-function getLayout(){try{var l=JSON.parse(localStorage.getItem('gm-layout-v1')||'null');if(Array.isArray(l)&&l.length){
-var ids={};SECTIONS.forEach(function(s){ids[s.id]=1;});l=l.filter(function(x){return x&&ids[x.id];});
-SECTIONS.forEach(function(s){if(!l.find(function(x){return x.id===s.id;}))l.push({id:s.id,show:true});});return l;}}catch(e){}
-return SECTIONS.map(function(s){return {id:s.id,show:true};});}
-function applyLayout(){var lay=getLayout();var main=$('dashMain');if(!main)return;
-lay.forEach(function(x){var el=$(x.id);if(el){el.classList.toggle('hidden',x.show===false);main.appendChild(el);}});
-var nav=$('topNav');if(nav){nav.innerHTML='';lay.forEach(function(x){if(x.show===false)return;
-var s=SECTIONS.find(function(z){return z.id===x.id;});if(!s)return;var a=document.createElement('a');a.href='#'+x.id;a.textContent=s.label;nav.appendChild(a);});}
-renderLayEditor();}
-function renderLayEditor(){var w=$('layList');if(!w)return;var lay=getLayout();w.innerHTML='';
-lay.forEach(function(x,i){var s=SECTIONS.find(function(z){return z.id===x.id;});if(!s)return;
-var r=document.createElement('div');r.className='lay-row'+(x.show===false?' off':'');
-var c=document.createElement('input');c.type='checkbox';c.checked=x.show!==false;c.title='göster/gizle';
-c.onchange=function(){lay[i].show=c.checked;localStorage.setItem('gm-layout-v1',JSON.stringify(lay));applyLayout();};
-var n=document.createElement('span');n.className='nm';n.textContent=s.label;
-var up=document.createElement('button');up.className='mv';up.textContent='↑';up.title='yukarı';
-up.onclick=function(){if(i>0){var t=lay[i-1];lay[i-1]=lay[i];lay[i]=t;localStorage.setItem('gm-layout-v1',JSON.stringify(lay));applyLayout();}};
-var dn=document.createElement('button');dn.className='mv';dn.textContent='↓';dn.title='aşağı';
-dn.onclick=function(){if(i<lay.length-1){var t=lay[i+1];lay[i+1]=lay[i];lay[i]=t;localStorage.setItem('gm-layout-v1',JSON.stringify(lay));applyLayout();}};
-r.appendChild(c);r.appendChild(n);r.appendChild(up);r.appendChild(dn);w.appendChild(r);});}
-function resetLayout(){localStorage.removeItem('gm-layout-v1');applyLayout();toast('Menü düzeni sıfırlandı','ok');}
-applyLayout();
-var ts=$('themeSeg');if(ts)ts.querySelectorAll('button').forEach(function(b){b.onclick=function(){setTheme(b.dataset.t);};});
-/* ---- status ---- */
-let buzz=false,lastStatus=null;
-const METRICS=[
- {id:'gas',label:'Hava',key:'ao',color:'#38e8ff',dec:0,minSpan:200,span:'hava kirliliği'},
- {id:'temp',label:'Sıcaklık',key:'t',color:'#f472b6',dec:1,minSpan:5,span:'°C'},
- {id:'hum',label:'Nem',key:'h',color:'#60a5fa',dec:0,minSpan:10,span:'% nem'},
- {id:'ir',label:'Kızılötesi',key:'ir',color:'#fb923c',dec:0,minSpan:200,span:'kızılötesi'},
- {id:'ldr',label:'Işık',key:'ldr',color:'#fbbf24',dec:0,minSpan:200,span:'ışık'},
- {id:'di',label:'Tehlike',key:'di',color:'#fb7185',dec:0,minSpan:20,fixed:[0,100],span:'0-100'}];
-const HERO_TABS=[{id:'all',label:'Hepsi'}].concat(METRICS);
-let heroMetric='all',curMetric='di',curRange='live',availRanges=['live'];
-function airWord(s){return s==='ALARM'?'Gaz algılandı!':(s==='WARN'?'Hava kirleniyor':'Hava temiz');}
-function lightWord(v,base,warn,alarm){if(v==null)return '--';if(v>=alarm)return 'Çok parlak';if(v>=warn)return 'Aydınlık';if(v>=base)return 'Loş';return 'Karanlık';}
-function comfort(t,h){if(t==null)return '--';let c=t<18?'Serin':(t>26?'Sıcak':'Rahat');if(h!=null)c+=h<30?' • Kuru':(h>60?' • Nemli':' • Normal');return c;}
-function trendWord(t){if(t==null)return 'sabit';if(t>=30)return 'hızla yükseliyor';if(t>=5)return 'yükseliyor';if(t<=-5)return 'düşüyor';return 'sabit';}
-function ago(sec){sec=Math.round(sec);if(sec<90)return sec+'sn önce';var m=Math.round(sec/60);if(m<90)return m+'dk önce';var h=Math.round(m/60);if(h<48)return h+'sa önce';return Math.round(h/24)+'g önce';}
-async function status(){try{const r=await fetch('/api/status',{cache:'no-store'});const j=await r.json();lastStatus=j;
-const p=$('pill');p.textContent=j.durum;p.className='pill '+j.status;
-setText('hmeta',j.ip+' • '+j.uptime);setText('devName',j.name);setText('devFoot',j.name);
-const dc=$('diChip');dc.textContent='DI '+j.di;dc.className='chip '+(j.di>=60?'alm':(j.di>=30?'warn':'ok'));
-setText('diHero',j.di);const dw=$('diWord');dw.textContent=j.di>=60?'Tehlike!':(j.di>=30?'Dikkat':'Temiz');
-var col=j.di>=60?'var(--alm)':(j.di>=30?'var(--warn)':'var(--ok)');
-dw.style.color=col;setText('heroStatus',airWord(j.status));
-var arc=$('diArc');if(arc){var C=326.7;arc.style.strokeDashoffset=String(C*(1-Math.max(0,Math.min(100,j.di))/100));arc.style.stroke=col;arc.style.color=col;}
-var hero=$('hero');if(hero)hero.className='hero '+(j.di>=60?'st-alm':(j.di>=30?'st-warn':'st-ok'));
-setText('tileAir',airWord(j.status));setText('tileTemp',(j.temp==null?'--':j.temp.toFixed(1)+'°C'));
-setText('tileHum',(j.hum==null?'--':'%'+j.hum.toFixed(0)));setText('tileLight',lightWord(j.ldr,j.ldrBase,j.ldrWarn,j.ldrAlarm));
-setText('sysState',airWord(j.status)+' • DI '+j.di);
-setText('tempBig',(j.temp==null?'--':j.temp.toFixed(1)+' °C'));setText('comfort',comfort(j.temp,j.hum));setText('hum',(j.hum==null?'--':'%'+j.hum.toFixed(0)));
-setText('gasBig',airWord(j.status));setText('climateAir',airWord(j.status));setText('gasSub','Hava eğilimi: '+trendWord(j.trend));
-setText('ao',j.ao+' (%'+j.pct+', '+j.volts.toFixed(2)+'V)');setText('d0',j.d0+(j.d0==='LOW'?' (eşik aşıldı)':''));
-setText('base',j.baseline);setText('thr',j.warn+' / '+j.alarm);setText('diRow',j.di+' (seviye '+j.diLevel+')');
-setText('trend',trendWord(j.trend)+' ('+(j.trend>=0?'+':'')+j.trend+'/dk)');
-setText('fool',j.flashFool?'Evet - ışık donduruldu (el feneri?)':'hayır');setText('dht',j.dhtOk?'Çalışıyor':'Sorunlu');
-setText('irV',j.ir+' (eşik '+j.irWarn+'/'+j.irAlarm+')');setText('irThr',j.irWarn+' / '+j.irAlarm);setText('ldrThr',j.ldrWarn+' / '+j.ldrAlarm);
-setText('flick',j.flicker+(j.flicker>8000?' (dalgalanıyor)':' (sabit)'));
-const modes={'STA':'WiFi bağlantısı','AP-FALLBACK':'Yedek erişim','AP-SETUP':'Kurulum'};
-setText('mode',modes[j.mode]||j.mode);setText('ssid',j.ssid||'-');
-let bars=j.rssi>= -60?4:(j.rssi>=-70?3:(j.rssi>=-80?2:1));
-setText('rssi',(j.rssi===0&&j.mode!=='STA')?'-':('●'.repeat(bars)+'○'.repeat(4-bars)+' '+j.rssi+' dBm'));
-setText('ip',j.ip);setText('mdns',j.mdns);setText('up',j.uptime);setText('heap',j.heap+' B');setText('footIp',j.ip);buzz=j.buzzer;
-setText('buzzBtn','Sesli uyarı: '+(buzz?'AÇIK':'KAPALI'));setText('buzzTop',buzz?'Sesli: Açık':'Sessiz');
-setText('buzzHint',buzz?'Tehlikede ses çalar.':'Ses kapalı.');setText('infoThr',j.warn+' / '+j.alarm);setText('infoBase','baz '+j.baseline);
-let fb='';if(!j.mqOk)fb+='<div class="banner err">Bir sensörde sorun var - detaylar Teknik detaylarda.</div>';if(!j.dhtOk)fb+='<div class="banner warnb">Sıcaklık sensörü okunamıyor - bağlantıyı kontrol edin.</div>';
-$('faultBox').innerHTML=fb;
-const ub=$('updBanner');
-if(j.upd){ub.classList.remove('hidden');$('updBannerTxt').innerHTML='<b>Yeni sürüm:</b> v'+j.latest+' · <a href="/update" style="color:inherit;text-decoration:underline">Şimdi güncelle</a>';}
-else ub.classList.add('hidden');
-const badge=$('fwBadge');
-if(badge){badge.textContent=!j.updOn?'KAPALI':(j.upd?'YENİ SÜRÜM':(j.updOk?'GÜNCEL':'DENETLENEMEDİ'));badge.className='badge '+(!j.updOn?'':(j.upd?'alm':(j.updOk?'ok':'warn')));}
-setText('fwLatest',j.latest?('v'+j.latest):'--');
-setText('fwState',!j.updOn?'Otomatik denetim kapalı':(j.updMsg||(j.upd?'Yeni sürüm mevcut':'Güncel')));
-setText('fwChecked',j.updChecked==null||j.updChecked<0?'henüz':ago(j.updChecked));
-setText('fwUrl',j.updUrl||'https://mth.tc/havaguncel');
-}catch(e){}}
-/* ---- charts ---- */
-function css(v,d){var s=getComputedStyle(document.documentElement).getPropertyValue(v);return s?s.trim():d;}
-function fit(c){var dpr=window.devicePixelRatio||1;var w=c.clientWidth||600;var h=c.clientHeight||240;
-var W=Math.round(w*dpr),H=Math.round(h*dpr);if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
-var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return {x:x,W:w,H:h};}
-window._cc={};
-function traceSeg(x,vals,X,Y){var seg=[];function flush(){if(seg.length===1){x.moveTo(seg[0][0],seg[0][1]);}
-else if(seg.length>1){x.moveTo(seg[0][0],seg[0][1]);
-for(var i=1;i<seg.length-1;i++){var xc=(seg[i][0]+seg[i+1][0])/2,yc=(seg[i][1]+seg[i+1][1])/2;x.quadraticCurveTo(seg[i][0],seg[i][1],xc,yc);}
-var l=seg[seg.length-1];x.lineTo(l[0],l[1]);}seg=[];}
-vals.forEach(function(v,i){if(v==null)flush();else seg.push([X(i),Y(v)]);});flush();}
-function draw(id,data,opt){const c=$(id);if(!c)return;const f=fit(c);const x=f.x,W=f.W,H=f.H;
-const L=48,B=22,T=14;x.clearRect(0,0,W,H);x.font='600 10px system-ui,sans-serif';x.lineJoin='round';x.lineCap='round';
-const v=data.filter(function(z){return z!=null;});
-if(!v.length){x.strokeStyle=css('--line','#243');x.setLineDash([5,4]);x.lineWidth=1.5;x.beginPath();
-for(let i=0;i<=W-L-6;i++){const px=L+i;const py=T+(H-T-B)/2+Math.sin(i/16)*((H-T-B)/4);i?x.lineTo(px,py):x.moveTo(px,py);}
-x.stroke();x.setLineDash([]);x.fillStyle=css('--mut','#94a3b8');x.fillText('veri birikiyor...',L+8,H/2);return;}
-let mn=Math.min.apply(null,v),mx=Math.max.apply(null,v);
-if(opt.fixed){mn=opt.fixed[0];mx=opt.fixed[1];}
-if(opt.min!=null)mn=Math.min(mn,opt.min);if(opt.max!=null)mx=Math.max(mx,opt.max);
-let need=opt.minSpan||0;if(mx-mn<need){const mid=(mx+mn)/2;mn=mid-need/2;mx=mid+need/2;}
-if(mx-mn<1e-6){mx+=1;mn-=1;}const pd=(mx-mn)*0.09;mn-=pd;mx+=pd;
-function Y(val){return H-B-((val-mn)/(mx-mn))*(H-T-B);}
-function X(i){return L+i/((data.length-1)||1)*(W-L-12);}
-(opt.bands||[]).forEach(function(b){var y1=Y(Math.min(b.to,mx)),y2=Y(Math.max(b.from,mn));if(Math.abs(y1-y2)<1)return;
-x.fillStyle=b.c;x.fillRect(L,Math.min(y1,y2),W-L-6,Math.abs(y2-y1));});
-var gridC=css('--line','#243');x.strokeStyle=gridC;x.fillStyle=css('--mut','#64748b');x.lineWidth=1;x.globalAlpha=.75;x.setLineDash([3,5]);
-for(let g=0;g<=4;g++){const val=mn+(mx-mn)*g/4,py=Y(val);x.beginPath();x.moveTo(L,py);x.lineTo(W-6,py);x.stroke();x.fillText(val.toFixed(opt.dec||0),3,py+3);}
-x.setLineDash([]);x.globalAlpha=.4;for(let g2=1;g2<=3;g2++){var vx=L+(W-L-12)*g2/4;x.beginPath();x.moveTo(vx,T);x.lineTo(vx,H-B);x.stroke();}
-x.globalAlpha=1;
-var iv=opt.iv||5,n=data.length;
-x.fillStyle=css('--mut','#64748b');
-x.fillText((opt.range?opt.range+' • ':'')+opt.span,L,H-5);x.fillText('şimdi',W-36,H-5);
-if(iv&&n>1){x.fillText('-'+ago(iv*(n-1)),L+2,T+2);}
-(opt.lines||[]).forEach(function(Ln){if(Ln.v==null)return;if(Ln.v<mn||Ln.v>mx)return;
-x.strokeStyle=Ln.c;x.lineWidth=1.4;x.setLineDash([6,4]);x.beginPath();x.moveTo(L,Y(Ln.v));x.lineTo(W-6,Y(Ln.v));x.stroke();x.setLineDash([]);
-x.fillStyle=Ln.c;var lbl=x.measureText(Ln.t).width;x.fillRect(W-10-lbl-8,Y(Ln.v)-14,lbl+8,15);
-x.fillStyle='#fff';x.fillText(Ln.t,W-10-lbl-4,Y(Ln.v)-3);});
-function strokeOne(dd,color,width,glow){x.strokeStyle=color;x.lineWidth=width||2.5;x.shadowColor=color;x.shadowBlur=glow==null?9:glow;
-x.beginPath();traceSeg(x,dd,X,Y);x.stroke();x.shadowBlur=0;}
-function fillOne(dd,color){var g=x.createLinearGradient(0,T,0,H-B);g.addColorStop(0,color+'4d');g.addColorStop(1,color+'00');
-x.fillStyle=g;var run=[],start=0;
-function flush(){if(run.length>1){x.beginPath();traceSeg(x,run,function(k){return X(k+start);},Y);
-x.lineTo(X(start+run.length-1),H-B);x.lineTo(X(start),H-B);x.closePath();x.fill();}run=[];}
-dd.forEach(function(val,i){if(val==null){flush();}else{if(!run.length)start=i;run.push(val);}});flush();}
-if(opt.multi){opt.multi.forEach(function(s){fillOne(s.data,s.color);});opt.multi.forEach(function(s){strokeOne(s.data,s.color,2.2,7);});}
-else{fillOne(data,opt.color);strokeOne(data,opt.color,2.6,10);}
-var lv=null,li=-1;for(var k=data.length-1;k>=0;k--){if(data[k]!=null){lv=data[k];li=k;break;}}
-if(lv!=null){var px=X(li),py=Y(lv);x.fillStyle=opt.color;x.shadowColor=opt.color;x.shadowBlur=12;
-x.beginPath();x.arc(px,py,4.5,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#fff';x.beginPath();x.arc(px,py,1.8,0,7);x.fill();}
-window._cc[id]={data:data,X:X,Y:Y,L:L,W:W,iv:iv,unit:opt.span};}
-function bindTip(cid,tid){var c=$(cid),t=$(tid);if(!c||!t)return;
-function mv(ev){var g=window._cc[cid];if(!g||!g.data||!g.data.length){t.classList.add('hidden');return;}
-var r=c.getBoundingClientRect();var cx=(ev.touches&&ev.touches[0]?ev.touches[0].clientX:ev.clientX)-r.left;
-var n=g.data.length;var best=0,bd=1e9;for(var i=0;i<n;i++){var px=g.X(i);var d=Math.abs(px-cx);if(d<bd){bd=d;best=i;}}
-var val=g.data[best];if(val==null){t.classList.add('hidden');return;}
-var back=(n-1-best)*g.iv;t.classList.remove('hidden');
-t.innerHTML=String(Math.round(val*10)/10)+' <small>'+g.unit+' • '+(back<2?'şimdi':ago(back))+'</small>';
-t.style.left=Math.max(50,Math.min(g.W-50,g.X(best)))+'px';t.style.top=g.Y(val)+'px';}
-function lv(){t.classList.add('hidden');}
-c.addEventListener('mousemove',mv);c.addEventListener('mouseleave',lv);
-c.addEventListener('touchstart',mv,{passive:true});c.addEventListener('touchmove',mv,{passive:true});c.addEventListener('touchend',lv);}
-bindTip('mainChart','mainTip');bindTip('heroChart','heroTip');
-function norm(v,a,b){if(v==null)return null;let n=(v-a)/(b-a);if(n<0)n=0;if(n>1)n=1;return n*100;}
-function chipLegend(el,items){var w=$(el);if(!w)return;w.innerHTML='';
-items.forEach(function(it){var s=document.createElement('span');s.className='lg';s.innerHTML='<i style="background:'+it.c+'"></i>'+it.t;w.appendChild(s);});}
-function renderTabs(){
-const ht=$('heroTabs');ht.innerHTML='';
-HERO_TABS.forEach(function(m){const b=document.createElement('button');b.className='tab'+(m.id===heroMetric?' active':'');b.textContent=m.label;b.onclick=function(){heroMetric=m.id;renderTabs();hist();};ht.appendChild(b);});
-const mt=$('metricTabs');mt.innerHTML='';
-METRICS.forEach(function(m){const b=document.createElement('button');b.className='tab'+(m.id===curMetric?' active':'');b.textContent=m.label;b.onclick=function(){curMetric=m.id;renderTabs();hist();};mt.appendChild(b);});
-const rt=$('rangeTabs');rt.innerHTML='';
-availRanges.forEach(function(r){const b=document.createElement('button');b.className='tab'+(r===curRange?' active':'');b.textContent=(r==='live'?'Canlı':r);b.onclick=function(){curRange=r;renderTabs();hist();};rt.appendChild(b);});}
-async function hist(){try{const r=await fetch('/api/history?range='+curRange,{cache:'no-store'});const j=await r.json();
-if(j.ranges&&j.ranges.length){availRanges=j.ranges;if(availRanges.indexOf(curRange)<0)curRange=availRanges[availRanges.length-1];renderTabs();}
-const m=METRICS.find(function(z){return z.id===curMetric;});
-let lines=[];let bands=[];
-if(m.id==='gas'){lines=[{v:j.warn,c:'#fbbf24',t:'uyarı'},{v:j.alarm,c:'#fb7185',t:'alarm'}];bands=[{from:j.warn,to:j.alarm,c:'rgba(251,191,36,.06)'},{from:j.alarm,to:99999,c:'rgba(251,113,133,.07)'}];}
-if(m.id==='di'){lines=[{v:30,c:'#fbbf24',t:'dikkat 30'},{v:60,c:'#fb7185',t:'tehlike 60'}];bands=[{from:30,to:60,c:'rgba(251,191,36,.06)'},{from:60,to:100,c:'rgba(251,113,133,.08)'}];}
-draw('mainChart',j[m.key]||[],{color:m.color,dec:m.dec,minSpan:m.minSpan,fixed:m.fixed,span:m.span,range:j.range,iv:j.interval||5,lines:lines,bands:bands});
-chipLegend('mainLegend',[{c:m.color,t:m.label},{c:'#fbbf24',t:'uyarı '+j.warn},{c:'#fb7185',t:'alarm '+j.alarm}].filter(function(x,i){return m.id==='gas'||m.id==='di'||i===0;}));
-setText('chartLeg',m.label+' • '+j.range+' • '+j.count+' nokta'+(m.id==='gas'?(' • uyarı '+j.warn+' / alarm '+j.alarm):''));
-if(heroMetric==='all'){
-const gas=(j.ao||[]).map(function(v){return norm(v,j.baseline,j.alarm);});
-const tp=(j.t||[]).map(function(v){return v==null?null:Math.max(0,Math.min(100,v/40*100));});
-draw('heroChart',[],{color:'#38e8ff',dec:0,minSpan:20,fixed:[0,100],span:'normalize 0-100',range:j.range,iv:j.interval||5,multi:[
-{data:j.di||[],color:'#fb7185'},{data:gas,color:'#38e8ff'},{data:tp,color:'#f472b6'},{data:j.h||[],color:'#60a5fa'}]});
-chipLegend('heroLegend',[{c:'#fb7185',t:'tehlike'},{c:'#38e8ff',t:'hava'},{c:'#f472b6',t:'sıcaklık'},{c:'#60a5fa',t:'nem'}]);
-setText('heroLeg','Hepsi (0-100 normalize) • '+j.range+' • '+j.count+' nokta');
-}else{
-const hm=HERO_TABS.find(function(z){return z.id===heroMetric;});
-let hl=[];if(hm.id==='gas')hl=[{v:j.warn,c:'#fbbf24',t:'uyarı'},{v:j.alarm,c:'#fb7185',t:'alarm'}];
-if(hm.id==='di')hl=[{v:30,c:'#fbbf24',t:'dikkat'},{v:60,c:'#fb7185',t:'tehlike'}];
-draw('heroChart',j[hm.key]||[],{color:hm.color||'#fb7185',dec:hm.dec||0,minSpan:hm.minSpan||20,fixed:hm.fixed,span:hm.span||'',range:j.range,iv:j.interval||5,lines:hl});
-chipLegend('heroLegend',[{c:hm.color||'#fb7185',t:hm.label}]);
-setText('heroLeg',hm.label+' • '+j.range+' • canlı 0.5sn örnekleme');
+const D=document,W=window,L=localStorage,E=D.documentElement,Q=s=>D.querySelectorAll(s),$=i=>D.getElementById(i),S=(i,v)=>{var e=$(i);if(e)e.textContent=v;},CL=(v,a,b)=>Math.max(a,Math.min(b,v)),IS_CLOUD=!!(W.HAVA_CLOUD||W.parent!==W),mk=(t,c,tx)=>{var e=D.createElement(t);if(c)e.className=c;if(tx!=null)e.textContent=tx;return e;},post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b||''}),on=(e,ev,f,o)=>e.addEventListener(ev,f,o),tg=(e,c,f)=>e.classList.toggle(c,f);
+if(IS_CLOUD)E.classList.add('in-cloud');
+function toast(m,ok){var w=$('toasts');if(!w)return;var d=mk('div','toast'+(ok==='ok'?' ok':(ok==='err'?' err':'')),m);w.appendChild(d);setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),250);},2600);}
+var _cb=null;function cfm(t,m,ok,dng,cb){S('cfmT',t);S('cfmM',m);var y=$('cfmYes');y.textContent=ok||'Onayla';y.className='btn'+(dng?' danger':'');_cb=cb;$('cfmModal').classList.remove('hidden');y.focus();}
+function clM(){$('cfmModal').classList.add('hidden');_cb=null;}$('cfmNo').onclick=clM;$('cfmYes').onclick=()=>{var f=_cb;clM();if(f)f();};$('cfmModal').onclick=e=>{if(e.target===$('cfmModal'))clM();};
+on(D,'keydown',e=>{if(e.key==='Escape'&&!$('cfmModal').classList.contains('hidden'))clM();});
+var ACC=['#2dd4bf','#38bdf8','#f59e0b','#a3e635','#fb7185'],hmx=x=>{var h=(x||'').replace('#','');if(h.length!==6)return{rgb:'45,212,191',fg:'#041b17'};var r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return{rgb:r+','+g+','+b,fg:((.299*r+.587*g+.114*b)/255)>.58?'#071312':'#ffffff'};},gmT=()=>L.getItem('gm-theme')||'auto',gmR=()=>{var t=gmT();return t==='auto'?((W.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'):t;};
+function syncAcc(){var r=gmR(),a=L.getItem('gm-acc'),ds=E.style,ax=a||(r==='light'?'#0d9488':'#2dd4bf'),m=hmx(ax);['--acc','--ar','--af'].forEach((k,i)=>a?ds.setProperty(k,[a,m.rgb,m.fg][i]):ds.removeProperty(k));try{if(IS_CLOUD&&typeof W.parent.HAVA_THEME==='function')W.parent.HAVA_THEME(r,ax,m.rgb,m.fg);}catch(e){}}
+function applyTheme(){var r=gmR();E.setAttribute('data-theme',r);var mt=$('metaTheme');if(mt)mt.setAttribute('content',r==='light'?'#f3f4f6':'#090a0c');S('themeTxt',r==='light'?'Koyu':'Açık');Q('#themeSeg button').forEach(x=>tg(x,'on',x.dataset.t===gmT()));syncAcc();try{if(hi)dc();}catch(e){}}
+function toggleTheme(){L.setItem('gm-theme',gmR()==='light'?'dark':'light');applyTheme();}
+function setTheme(t){L.setItem('gm-theme',t);applyTheme();toast(t==='auto'?'Otomatik tema':(t==='light'?'Açık tema':'Koyu tema'));}
+function renderAcc(){var w=$('accRow');if(!w)return;w.innerHTML='';var cur=L.getItem('gm-acc')||ACC[0];ACC.forEach(c=>{var d=mk('button','acc-dot'+(c===cur?' on':''));d.style.background=c;d.setAttribute('aria-label','Vurgu '+c);d.onclick=()=>{if(c===ACC[0])L.removeItem('gm-acc');else L.setItem('gm-acc',c);syncAcc();renderAcc();try{if(hi)dc();}catch(e){}};w.appendChild(d);});}
+applyTheme();try{if(W.matchMedia)on(matchMedia('(prefers-color-scheme: light)'),'change',()=>{if(gmT()==='auto')applyTheme();});}catch(e){}renderAcc();
+function setMTab(t){D.body.setAttribute('data-mtab',t);try{sessionStorage.setItem('gm-mtab',t);}catch(e){}Q('#bnav button').forEach(b=>tg(b,'on',b.dataset.mt===t));W.scrollTo(0,0);if(hi&&(t==='p'||t==='g'))requestAnimationFrame(dc);}
+Q('#bnav button').forEach(b=>b.onclick=()=>setMTab(b.dataset.mt));try{var st0=sessionStorage.getItem('gm-mtab');if(st0&&['p','g','d','s'].indexOf(st0)>=0)setMTab(st0);}catch(e){}
+var SEC=[{id:'hero',l:'Özet'},{id:'graphs',l:'Grafikler'},{id:'card-climate',l:'İklim'},{id:'card-ctrl',l:'İşlemler'},{id:'sys',l:'Durum'},{id:'lcd',l:'Ekran'},{id:'card-fw',l:'Firmware'},{id:'card-integr',l:'Entegrasyon'},{id:'card-view',l:'Görünüm'},{id:'settings',l:'Ayarlar'}];
+function getLay(){try{var l=JSON.parse(L.getItem('gm-layout-v1')||'null');if(Array.isArray(l)&&l.length){var ids={};SEC.forEach(s=>ids[s.id]=1);l=l.filter(x=>x&&ids[x.id]);SEC.forEach(s=>{if(!l.find(x=>x.id===s.id))l.push({id:s.id,show:true});});return l;}}catch(e){}return SEC.map(s=>({id:s.id,show:true}));}
+var NL={hero:1,graphs:1,sys:1,lcd:1,settings:1};
+function apLay(){var lay=getLay(),mn=$('dashMain');if(!mn)return;lay.forEach(x=>{var el=$(x.id);if(el){tg(el,'hidden',x.show===false);mn.appendChild(el);}});var nav=$('topNav');if(nav){nav.innerHTML='';lay.forEach(x=>{if(x.show===false||!NL[x.id])return;var s=SEC.find(z=>z.id===x.id);if(!s)return;var a=mk('a','',s.l);a.href='#'+x.id;nav.appendChild(a);});}rLayEd();}
+function rLayEd(){var w=$('layList');if(!w)return;var lay=getLay();w.innerHTML='';lay.forEach((x,i)=>{var s=SEC.find(z=>z.id===x.id);if(!s)return;var r=mk('div','lay-row'+(x.show===false?' off':'')),c=mk('input');c.type='checkbox';c.checked=x.show!==false;c.onchange=()=>{lay[i].show=c.checked;L.setItem('gm-layout-v1',JSON.stringify(lay));apLay();};var n=mk('span','nm',s.l),mv=(d)=>{var b=mk('button','mv',d<0?'↑':'↓');b.onclick=()=>{var j=i+d;if(j>=0&&j<lay.length){var t=lay[j];lay[j]=lay[i];lay[i]=t;L.setItem('gm-layout-v1',JSON.stringify(lay));apLay();}};return b;};r.append(c,n,mv(-1),mv(1));w.appendChild(r);});}
+function resetLayout(){L.removeItem('gm-layout-v1');apLay();toast('Menü düzeni sıfırlandı','ok');}
+apLay();Q('#themeSeg button').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
+let buzz=false,st=null,hi=null,hc={},se=0,hm='all',cm='di',cr='live',ar=['live'],rk='',lFb=null;
+const MET=[{id:'gas',l:'Hava',k:'ao',c:'#2dd4bf',d:0,ms:200,sp:'ADC'},{id:'temp',l:'Sıcaklık',k:'t',c:'#f472b6',d:1,ms:5,sp:'°C'},{id:'hum',l:'Nem',k:'h',c:'#38bdf8',d:0,ms:10,sp:'%'},{id:'ir',l:'Kızılötesi',k:'ir',c:'#fb923c',d:0,ms:200,sp:'IR'},{id:'ldr',l:'Işık',k:'ldr',c:'#f59e0b',d:0,ms:200,sp:'LDR'},{id:'di',l:'Tehlike',k:'di',c:'#ef4444',d:0,ms:20,fx:[0,100],sp:'DI'}],HT=[{id:'all',l:'Hepsi'}].concat(MET);
+const aw=s=>s==='ALARM'?'Gaz algılandı!':(s==='WARN'?'Kirleniyor':'Hava temiz'),lw=(v,b,w,a)=>v==null?'--':(v>=a?'Çok parlak':(v>=w?'Aydınlık':(v>=b?'Loş':'Karanlık'))),cmf=(t,h)=>t==null?'--':(t<18?'Serin':(t>26?'Sıcak':'Rahat'))+(h==null?'':(h<30?' · Kuru':(h>60?' · Nemli':' · Normal'))),tw=t=>t==null?'sabit':(t>=30?'hızla yükseliyor':(t>=5?'yükseliyor':(t<=-5?'düşüyor':'sabit'))),ta=t=>t==null?'→ sabit':(t>=30?'↗ +'+t+'/dk':(t>=5?'↗ yükseliyor':(t<=-5?'↘ düşüyor':'→ sabit'))),ago=s=>{s=Math.max(0,Math.round(s));if(s<90)return s+'sn önce';var m=Math.round(s/60);if(m<90)return m+'dk önce';var h=Math.round(m/60);return h<48?h+'sa önce':Math.round(h/24)+'g önce';},dp=(t,h)=>{if(t==null||h==null||h<=0)return null;var al=(17.27*t)/(237.7+t)+Math.log(h/100);return(237.7*al)/(17.27-al);},rsH=(r,m)=>{if(r===0&&m!=='STA')return'-';var b=r>=-60?4:(r>=-70?3:(r>=-80?2:1)),s='<span class="sig">';for(var i=1;i<=4;i++)s+='<i'+(i<=b?' class="on"':'')+'></i>';return s+'</span>'+r+' dBm';};
+async function fs(){try{const r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw 1;const j=await r.json();st=j;se=0;$('liveDot').className='livedot';
+var p=$('pill');p.textContent=j.durum;p.className='pill '+j.status;var dc=$('diChip');dc.textContent='DI '+j.di;dc.className='chip '+(j.di>=60?'alm':(j.di>=30?'warn':'ok'));
+var col=j.di>=60?'var(--alm)':(j.di>=30?'var(--warn)':'var(--ok)');$('diWord').style.color=col;
+var arc=$('diArc');if(arc){arc.style.strokeDashoffset=String(284.84*(1-CL(j.di,0,100)/100));arc.style.stroke=col;arc.style.opacity=j.di>0?'1':'0.25';}
+$('hero').className='hero '+(j.di>=60?'st-alm':(j.di>=30?'st-warn':'st-ok'));
+var ab=$('tileAirBar');if(ab){var sp=Math.max(50,(j.alarm||1600)-(j.baseline||800));ab.style.width=CL(Math.round(((j.ao-(j.baseline||0))/sp)*100),4,100)+'%';ab.style.background=j.status==='ALARM'?'var(--alm)':(j.status==='WARN'?'var(--warn)':'var(--ok)');}
+var hb=$('tileHumBar');if(hb)hb.style.width=(j.hum==null?0:CL(j.hum,0,100))+'%';var tp=$('tempMarker');if(tp&&j.temp!=null)tp.style.left=CL(((j.temp-10)/26)*100,0,100).toFixed(1)+'%';
+var cf=cmf(j.temp,j.hum),dew=dp(j.temp,j.hum),air=aw(j.status),tr=tw(j.trend),modes={STA:'WiFi bağlantısı','AP-FALLBACK':'Yedek erişim','AP-SETUP':'Kurulum'};
+var kv={hmeta:j.ip+' · '+j.uptime,devName:j.name,devFoot:j.name,diHero:j.di,diWord:j.di>=60?'Tehlike':(j.di>=30?'Dikkat':'Temiz'),heroStatus:air,trendPill:ta(j.trend),tileAir:air,tileAirSub:'AO '+j.ao+' · baz '+j.baseline,tileTemp:j.temp==null?'--':j.temp.toFixed(1)+'°C',tileTempSub:cf,tileHum:j.hum==null?'--':'%'+j.hum.toFixed(0),tileLight:lw(j.ldr,j.ldrBase,j.ldrWarn,j.ldrAlarm),tileLightSub:'IR '+j.ir+' · LDR '+j.ldr,sysState:air+' · DI '+j.di,tempBig:j.temp==null?'--':j.temp.toFixed(1)+' °C',comfort:cf,comfortBadge:cf.split(' · ')[0]||'--',hum:j.hum==null?'--':'%'+j.hum.toFixed(0),dewPt:dew==null?'--':dew.toFixed(1)+' °C',gasBig:air,climateAir:air,gasSub:'Hava eğilimi: '+tr,ao:j.ao+' (%'+j.pct+', '+j.volts.toFixed(2)+'V)',d0:j.d0+(j.d0==='LOW'?' (eşik aşıldı)':''),base:j.baseline,thr:j.warn+' / '+j.alarm,diRow:j.di+' (seviye '+j.diLevel+')',trend:tr+' ('+(j.trend>=0?'+':'')+j.trend+'/dk)',fool:j.flashFool?'Evet - ışık donduruldu':'hayır',dht:j.dhtOk?'Çalışıyor':'Sorunlu',irV:j.ir+' (eşik '+j.irWarn+'/'+j.irAlarm+')',irThr:j.irWarn+' / '+j.irAlarm,ldrThr:j.ldrWarn+' / '+j.ldrAlarm,flick:j.flicker+(j.flicker>8000?' (dalgalanıyor)':' (sabit)'),mode:modes[j.mode]||j.mode,ssid:j.ssid||'-',ip:j.ip,mdns:j.mdns,up:j.uptime,heap:j.heap+' B',footIp:j.ip,buzzBtn:'Sesli uyarı: '+(j.buzzer?'AÇIK':'KAPALI'),buzzTopTxt:j.buzzer?'Sesli':'Sessiz',buzzHint:j.buzzer?'Tehlike durumunda ses çalar.':'Ses kapalı.',infoThr:j.warn+' / '+j.alarm,infoBase:'baz '+j.baseline,fwLatest:j.latest?('v'+j.latest):'--',fwState:!j.updOn?'Otomatik denetim kapalı':(j.updMsg||(j.upd?'Yeni sürüm mevcut':'Güncel')),fwChecked:j.updChecked==null||j.updChecked<0?'henüz':ago(j.updChecked),fwUrl:j.updUrl||'https://mth.tc/havaguncel'};
+for(var k in kv)S(k,kv[k]);buzz=j.buzzer;tg($('buzzTop'),'on',!!buzz);$('rssi').innerHTML=rsH(j.rssi,j.mode);
+let fb='';if(!j.mqOk)fb+='<div class="banner err">Bir sensörde sorun var - detaylar Teknik detaylarda.</div>';if(!j.dhtOk)fb+='<div class="banner warnb">Sıcaklık sensörü okunamıyor - bağlantıyı kontrol edin.</div>';if(fb!==lFb){$('faultBox').innerHTML=fb;lFb=fb;}
+const ub=$('updBanner');tg(ub,'hidden',!j.upd);if(j.upd)$('updBannerTxt').innerHTML='<b>Yeni sürüm:</b> v'+j.latest+' · <a href="/update" style="color:inherit;text-decoration:underline" data-local="1">Şimdi güncelle</a>';
+const bg=$('fwBadge');if(bg){bg.textContent=!j.updOn?'KAPALI':(j.upd?'YENİ SÜRÜM':(j.updOk?'GÜNCEL':'DENETLENEMEDİ'));bg.className='badge '+(!j.updOn?'':(j.upd?'alm':(j.updOk?'ok':'warn')));}
+ulp();}catch(e){se++;$('liveDot').className='livedot '+(se>=2?'off':'slow');}}
+const css=(v,d)=>{var s=getComputedStyle(E).getPropertyValue(v);return s?s.trim():d;};
+function fit(c){var dpr=Math.min(W.devicePixelRatio||1,2.5),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return null;var CW=Math.round(w*dpr),CH=Math.round(h*dpr);if(c.width!==CW||c.height!==CH){c.width=CW;c.height=CH;}var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return{x:x,W:w,H:h};}
+W._cc={};W._da={};
+function tSeg(x,vals,X,Y){var seg=[];function fl(){if(seg.length===1)x.moveTo(seg[0][0],seg[0][1]);else if(seg.length>1){x.moveTo(seg[0][0],seg[0][1]);for(var i=1;i<seg.length-1;i++){var xc=(seg[i][0]+seg[i+1][0])/2,yc=(seg[i][1]+seg[i+1][1])/2;x.quadraticCurveTo(seg[i][0],seg[i][1],xc,yc);}var l=seg[seg.length-1];x.lineTo(l[0],l[1]);}seg=[];}vals.forEach((v,i)=>{if(v==null)fl();else seg.push([X(i),Y(v)]);});fl();}
+function draw(id,data,o){
+  W._da[id]={data:data,opt:o};const c=$(id);if(!c)return;const f=fit(c);if(!f)return;const x=f.x,CW=f.W,H=f.H,B=20,T=12,ln=(x1,y1,x2,y2)=>{x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();},dot=(px,py,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,7);x.fill();};
+  x.clearRect(0,0,CW,H);x.font='600 10px '+css('--mn','monospace');x.lineJoin='round';x.lineCap='round';
+  const v=o.multi?o.multi.reduce((a,s)=>a.concat((s.data||[]).filter(z=>z!=null)),[]):data.filter(z=>z!=null);
+  if(!v.length){var L0=36;x.strokeStyle=css('--l2','#333');x.setLineDash([4,4]);x.lineWidth=1.4;x.beginPath();for(let i=0;i<=CW-L0-8;i++){const px=L0+i,py=T+(H-T-B)/2+Math.sin(i/16)*((H-T-B)/4);i?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();x.setLineDash([]);x.fillStyle=css('--mut','#8e96a6');x.fillText('veri birikiyor...',L0+8,H/2);W._cc[id]=null;return;}
+  let mn=Math.min.apply(null,v),mx=Math.max.apply(null,v);if(o.fx){mn=o.fx[0];mx=o.fx[1];}
+  let need=o.ms||0;if(mx-mn<need){const mid=(mx+mn)/2;mn=mid-need/2;mx=mid+need/2;}
+  if(mx-mn<1e-6){mx+=1;mn-=1;}const pd=(mx-mn)*.08;mn-=pd;mx+=pd;
+  var mw=0;for(let g=0;g<=4;g++){var w0=x.measureText((mn+(mx-mn)*g/4).toFixed(o.d||0)).width;if(w0>mw)mw=w0;}
+  const L=Math.max(30,Math.ceil(mw)+10),R=10,Y=val=>H-B-((val-mn)/(mx-mn))*(H-T-B),len=o.multi?(o.multi[0].data?o.multi[0].data.length:0):data.length,X=i=>L+i/((len-1)||1)*(CW-L-R);
+  (o.bands||[]).forEach(b=>{var y1=Y(Math.min(b.to,mx)),y2=Y(Math.max(b.from,mn));if(Math.abs(y1-y2)>=1){x.fillStyle=b.c;x.fillRect(L,Math.min(y1,y2),CW-L-R,Math.abs(y2-y1));}});
+  x.strokeStyle=css('--line','rgba(255,255,255,.08)');x.fillStyle=css('--mut','#8e96a6');x.lineWidth=1;
+  for(let g=0;g<=4;g++){const val=mn+(mx-mn)*g/4,py=Math.round(Y(val))+.5;ln(L,py,CW-R,py);x.fillText(val.toFixed(o.d||0),3,py+3);}
+  x.globalAlpha=.45;for(let g2=1;g2<=3;g2++){var vx=Math.round(L+(CW-L-R)*g2/4)+.5;ln(vx,T,vx,H-B);}
+  x.globalAlpha=1;var iv=o.iv||5;x.fillStyle=css('--dim','#5e6675');x.fillText((o.range?o.range+' · ':'')+o.sp,L,H-5);x.fillText('şimdi',CW-36,H-5);if(iv&&len>1)x.fillText('-'+ago(iv*(len-1)),L,T+9);
+  (o.lines||[]).forEach(Ln=>{if(Ln.v==null||Ln.v<mn||Ln.v>mx)return;var ly=CL(Y(Ln.v),T+13,H-B-3);x.strokeStyle=Ln.c;x.lineWidth=1.2;x.setLineDash([5,4]);ln(L,ly,CW-R,ly);x.setLineDash([]);x.fillStyle=Ln.c;var lw=x.measureText(Ln.t).width;x.fillRect(CW-R-lw-8,ly-13,lw+8,13);x.fillStyle='#090a0c';x.fillText(Ln.t,CW-R-lw-4,ly-3);});
+  const stO=(dd,c0,w0)=>{x.strokeStyle=c0;x.lineWidth=w0||2;x.beginPath();tSeg(x,dd,X,Y);x.stroke();};
+  function flO(dd,c0){var g=x.createLinearGradient(0,T,0,H-B);g.addColorStop(0,c0+'38');g.addColorStop(1,c0+'00');x.fillStyle=g;var run=[],st0=0;function fl(){if(run.length>1){x.beginPath();tSeg(x,run,k=>X(k+st0),Y);x.lineTo(X(st0+run.length-1),H-B);x.lineTo(X(st0),H-B);x.closePath();x.fill();}run=[];}dd.forEach((val,i)=>{if(val==null)fl();else{if(!run.length)st0=i;run.push(val);}});fl();}
+  if(o.multi)o.multi.forEach(s=>stO(s.data,s.c,1.9));else{flO(data,o.c);stO(data,o.c,2.3);var lv=null,li=-1;for(var k=data.length-1;k>=0;k--)if(data[k]!=null){lv=data[k];li=k;break;}if(lv!=null){dot(X(li),Y(lv),4,o.c);dot(X(li),Y(lv),1.6,css('--s1','#111317'));}}
+  W._cc[id]={data:data,multi:o.multi||null,X:X,Y:Y,len:len,iv:iv,u:o.sp,d:o.d||0,c:o.c,rid:o.rid};
+  if(o.ai!=null&&o.ai>=0&&o.ai<len){var bi=o.ai,cx=X(bi);x.strokeStyle=css('--mut','#8e96a6');x.lineWidth=1;x.setLineDash([3,3]);ln(cx,T,cx,H-B);x.setLineDash([]);if(o.multi)o.multi.forEach(s=>{if(s.data[bi]!=null)dot(cx,Y(s.data[bi]),3.5,s.c);});else if(data[bi]!=null){dot(cx,Y(data[bi]),4.5,o.c);dot(cx,Y(data[bi]),1.8,css('--s1','#111317'));}}
+  ur(id,o.ai);
 }
-}catch(e){}}
-/* ---- LCD editor ---- */
-const TOKENS=['{TEMP}','{HUM}','{AO}','{VOLT}','{PCT}','{IR}','{LDR}','{DI}','{STATUS}','{IP}','{UP}','{NAME}','{SSID}','{FW}','{BAR}'];
-let lcdFocus='lcd0';
-function renderTokens(){const d=$('tokRow');d.innerHTML='';
-TOKENS.forEach(function(t){const b=document.createElement('button');b.type='button';b.className='btn ghost sm tokbtn';b.textContent=t;b.onclick=function(){insTok(t);};d.appendChild(b);});
-const s=document.createElement('button');s.type='button';s.className='btn sm tokbtn';s.textContent='Tehlike snippeti ekle';s.onclick=function(){insTok('DI:{DI} {STATUS}');};d.appendChild(s);
-['lcd0','lcd1','lcd2','lcd3'].forEach(function(id){$(id).addEventListener('focus',function(){lcdFocus=id;});});}
-function insTok(t){const el=$(lcdFocus)||$('lcd0');const s=el.selectionStart||el.value.length;el.value=(el.value.slice(0,s)+t+el.value.slice(el.selectionEnd||s)).slice(0,60);el.focus();}
-async function loadLcd(){try{const r=await fetch('/api/lcd',{cache:'no-store'});const j=await r.json();
-$('lcdPrev').textContent=(j.preview||[]).join('\n');
-document.querySelectorAll('#lcdModeTabs .tab').forEach(function(b){b.classList.toggle('active',+b.dataset.m===j.mode);});
-}catch(e){}}
-async function saveLcd(){try{const act=document.querySelector('#lcdModeTabs .tab.active');const body='mode='+((act&&act.dataset.m)||2)+'&lcd0='+encodeURIComponent($('lcd0').value)+'&lcd1='+encodeURIComponent($('lcd1').value)+'&lcd2='+encodeURIComponent($('lcd2').value)+'&lcd3='+encodeURIComponent($('lcd3').value);
-await fetch('/api/lcd',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body});
-$('lcdHint').textContent='Kaydedildi.';toast('LCD kaydedildi','ok');loadLcd();}catch(e){toast('LCD kaydedilemedi','err');}}
-document.querySelectorAll('#lcdModeTabs .tab').forEach(function(b){b.onclick=function(){document.querySelectorAll('#lcdModeTabs .tab').forEach(function(z){z.classList.remove('active');});b.classList.add('active');};});
-/* ---- actions ---- */
-async function doScan(){const s=$('scanSel');s.innerHTML='<option>taranıyor...</option>';
-try{const r=await fetch('/api/scan');const j=await r.json();s.innerHTML='';
-if(!j.length){s.innerHTML='<option value="">(bulunamadı - elle yazın)</option>';toast('Ağ bulunamadı','err');}
-else toast(j.length+' ağ bulundu','ok');
-j.forEach(function(n){const o=document.createElement('option');o.value=n.ssid;o.textContent=n.ssid+' ('+n.rssi+'dBm)';s.appendChild(o)});
-s.onchange=function(){$('ssidIn').value=s.value}}catch(e){s.innerHTML='<option>tarama başarısız</option>';toast('Tarama başarısız','err');}}
-async function toggleBuzz(){try{await fetch('/api/buzzer',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'on='+(buzz?'0':'1')});status();toast(buzz?'Sesli uyarı kapatıldı':'Sesli uyarı açıldı','ok');}catch(e){toast('Buzzer değişmedi','err');}}
-async function doCal(){if(!confirm('Bulunduğunuz hava temiz hava olarak öğretilsin mi?'))return;await fetch('/api/calibrate',{method:'POST'});toast('Yeniden öğrenme başladı','ok');status();}
-async function checkUpd(){toast('Sürüm denetleniyor...');try{const r=await fetch('/api/check-update',{method:'POST'});const j=await r.json();toast(j.upd?('Yeni sürüm: v'+j.latest):(j.msg||'Güncel'),j.upd?'ok':(j.ok?'':'err'));}catch(e){toast('Denetim başarısız','err');}status();}
-renderTokens();renderTabs();status();hist();loadLcd();
-setInterval(status,2000);setInterval(loadLcd,5000);
-let tick=0;window._histTimer=setInterval(function(){tick++;const live=(curRange==='live');if(live||tick%10===0)hist();},1000);
-window.addEventListener('resize',function(){hist();});
+function ur(cid,idx){var g=W._cc[cid];if(!g)return;var re=$(g.rid);if(!re)return;var i=(idx!=null&&idx>=0&&idx<g.len)?idx:(g.len-1);if(i<0){re.innerHTML='<span>--</span><span class="r-tm">--</span>';return;}var back=(g.len-1-i)*g.iv,tm=back<2?'şimdi':ago(back);if(g.multi){var h='';g.multi.forEach(s=>{var rv=s.raw&&s.raw[i]!=null?s.raw[i]:null,tx=rv==null?'--':(s.d?Number(rv).toFixed(s.d):Math.round(rv))+(s.u||'');h+='<span class="r-itm"><i style="background:'+s.c+'"></i>'+s.l+': <b>'+tx+'</b></span>';});re.innerHTML='<span>'+h+'</span><span class="r-tm">'+tm+'</span>';}else{var val=g.data[i];if(val==null){re.innerHTML='<span>--</span><span class="r-tm">'+tm+'</span>';return;}re.innerHTML='<span class="r-itm"><i style="background:'+g.c+'"></i><b>'+(g.d?Number(val).toFixed(g.d):Math.round(val))+'</b> '+g.u+'</span><span class="r-tm">'+tm+'</span>';}}
+function sr(cid,idx){var a=W._da[cid];if(a)draw(cid,a.data,Object.assign({},a.opt,{ai:idx}));}
+['mainChart','heroChart'].forEach(cid=>{var c=$(cid);if(!c)return;function mv(ev){var g=W._cc[cid];if(!g||!g.len)return;var r=c.getBoundingClientRect(),cx=(ev.touches&&ev.touches[0]?ev.touches[0].clientX:ev.clientX)-r.left,best=0,bd=1e9;for(var i=0;i<g.len;i++){var d=Math.abs(g.X(i)-cx);if(d<bd){bd=d;best=i;}}sr(cid,best);}function lv(){sr(cid,null);}on(c,'mousemove',mv);on(c,'mouseleave',lv);on(c,'touchstart',mv,{passive:true});on(c,'touchmove',mv,{passive:true});on(c,'touchend',lv);});
+const norm=(v,a,b)=>v==null?null:CL((v-a)/(b-a),0,1)*100;
+function chipLeg(el,items){var w=$(el);if(!w)return;w.innerHTML='';items.forEach(it=>{var s=mk('span','lg');s.innerHTML='<i style="background:'+it.c+'"></i>'+it.t;w.appendChild(s);});}
+function rst(){const ht=$('heroTabs'),mt=$('metricTabs');ht.innerHTML='';mt.innerHTML='';HT.forEach(m=>{var b=mk('button','tab'+(m.id===hm?' active':''),m.l);b.dataset.id=m.id;b.onclick=()=>{hm=m.id;sts();dc();};ht.appendChild(b);});MET.forEach(m=>{var b=mk('button','tab'+(m.id===cm?' active':''),m.l);b.dataset.id=m.id;b.onclick=()=>{cm=m.id;sts();dc();};mt.appendChild(b);});}
+function rrt(){var key=ar.join(',');if(key===rk)return;rk=key;const rt=$('rangeTabs');rt.innerHTML='';ar.forEach(r=>{var b=mk('button','tab'+(r===cr?' active':''),r==='live'?'Canlı':r);b.dataset.r=r;b.onclick=()=>{cr=r;sts();fh(1);};rt.appendChild(b);});}
+function sts(){Q('#heroTabs .tab').forEach(b=>tg(b,'active',b.dataset.id===hm));Q('#metricTabs .tab').forEach(b=>tg(b,'active',b.dataset.id===cm));Q('#rangeTabs .tab').forEach(b=>tg(b,'active',b.dataset.r===cr));}
+function dc(){
+  var j=hi;if(!j)return;const m=MET.find(z=>z.id===cm)||MET[0],th=(id)=>id==='gas'?[{v:j.warn,c:'#f59e0b',t:'uyarı'},{v:j.alarm,c:'#ef4444',t:'alarm'}]:(id==='di'?[{v:30,c:'#f59e0b',t:'dikkat'},{v:60,c:'#ef4444',t:'tehlike'}]:[]);
+  let bands=m.id==='gas'?[{from:j.warn,to:j.alarm,c:'rgba(245,158,11,.07)'},{from:j.alarm,to:99999,c:'rgba(239,68,68,.08)'}]:(m.id==='di'?[{from:30,to:60,c:'rgba(245,158,11,.07)'},{from:60,to:100,c:'rgba(239,68,68,.09)'}]:[]);
+  const md=j[m.k]||[];draw('mainChart',md,{c:m.c,d:m.d,ms:m.ms,fx:m.fx,sp:m.sp,range:j.range,iv:j.interval||5,lines:th(m.id),bands:bands,rid:'mainReadout'});
+  chipLeg('mainLegend',[{c:m.c,t:m.l},{c:'#f59e0b',t:'uyarı '+j.warn},{c:'#ef4444',t:'alarm '+j.alarm}].filter((x,i)=>m.id==='gas'||m.id==='di'||i===0));
+  S('chartLeg',m.l+' · '+j.range+' · '+j.count+' nokta'+(m.id==='gas'?(' · '+j.warn+'/'+j.alarm):''));
+  var vd=md.filter(z=>z!=null);if(vd.length){var mn=Math.min.apply(null,vd),mx=Math.max.apply(null,vd),sum=0;for(var i=0;i<vd.length;i++)sum+=vd[i];S('stMin',mn.toFixed(m.d)+' '+m.sp);S('stAvg',(sum/vd.length).toFixed(m.d)+' '+m.sp);S('stMax',mx.toFixed(m.d)+' '+m.sp);S('stCur',vd[vd.length-1].toFixed(m.d)+' '+m.sp);}else{['stMin','stAvg','stMax','stCur'].forEach(k=>S(k,'--'));}
+  if(hm==='all'){
+    const gas=(j.ao||[]).map(v=>norm(v,j.baseline,j.alarm)),tp=(j.t||[]).map(v=>v==null?null:CL(v/40*100,0,100));
+    draw('heroChart',[],{c:'#2dd4bf',d:0,ms:20,fx:[0,100],sp:'0-100',range:j.range,iv:j.interval||5,rid:'heroReadout',multi:[{l:'DI',data:j.di||[],raw:j.di||[],u:'',d:0,c:'#ef4444'},{l:'Hava',data:gas,raw:j.ao||[],u:'',d:0,c:'#2dd4bf'},{l:'Isı',data:tp,raw:j.t||[],u:'°',d:1,c:'#f472b6'},{l:'Nem',data:j.h||[],raw:j.h||[],u:'%',d:0,c:'#38bdf8'}]});
+    chipLeg('heroLegend',[{c:'#ef4444',t:'tehlike'},{c:'#2dd4bf',t:'hava'},{c:'#f472b6',t:'sıcaklık'},{c:'#38bdf8',t:'nem'}]);S('heroLeg','Normalize 0-100 · '+j.range+' · '+j.count+' nokta');
+  }else{
+    const x0=HT.find(z=>z.id===hm)||MET[0];draw('heroChart',j[x0.k]||[],{c:x0.c,d:x0.d,ms:x0.ms,fx:x0.fx,sp:x0.sp,range:j.range,iv:j.interval||5,lines:th(x0.id),rid:'heroReadout'});
+    chipLeg('heroLegend',[{c:x0.c,t:x0.l}]);S('heroLeg',x0.l+' · '+j.range+' · '+(j.range==='live'?'0.5sn örnekleme':j.count+' nokta'));
+  }
+}
+async function fh(sw){if(sw&&hc[cr]){hi=hc[cr];dc();}try{const r=await fetch('/api/history?range='+cr,{cache:'no-store'});if(!r.ok)return;const j=await r.json();hc[cr]=j;hi=j;if(j.ranges&&j.ranges.length){ar=j.ranges;if(ar.indexOf(cr)<0)cr=ar[ar.length-1];rrt();sts();}dc();}catch(e){}}
+const TOK=['{TEMP}','{HUM}','{AO}','{VOLT}','{PCT}','{IR}','{LDR}','{DI}','{STATUS}','{IP}','{UP}','{NAME}','{SSID}','{FW}','{BAR}'];let lf='lcd0',ld=false;
+const barS=p=>{var b=Math.round(CL(Math.round(p||0),0,100)*11/100),s='[';for(var i=0;i<11;i++)s+=(i<b?'#':'-');return s+']';};
+function expR(src){var o=String(src||'');if(!st)return o.padEnd(20,' ').slice(0,20);var j=st,mp={'{TEMP}':j.temp==null?'--.-':j.temp.toFixed(1),'{HUM}':j.hum==null?'--':j.hum.toFixed(0),'{AO}':j.ao,'{VOLT}':j.volts!=null?j.volts.toFixed(1):'--','{PCT}':j.pct,'{IR}':j.ir,'{LDR}':j.ldr,'{DI}':j.di,'{STATUS}':j.durum||j.status,'{IP}':j.ip,'{UP}':j.uptime,'{NAME}':j.name,'{SSID}':j.ssid,'{FW}':j.fw,'{BAR}':barS(j.pct)};for(var k in mp)o=o.split(k).join(String(mp[k]==null?'':mp[k]));return o.padEnd(20,' ').slice(0,20);}
+function ulp(){var act=D.querySelector('#lcdModeTabs .tab.active');if(act&&act.dataset.m!=='2'&&!ld)return;S('lcdPrev',[0,1,2,3].map(i=>expR($('lcd'+i)?$('lcd'+i).value:'')).join('\n'));}
+function apLcdC(){var b=L.getItem('gm-lcd-col')==='blue';if($('lcdPrev'))tg($('lcdPrev'),'lcd-blue',b);S('lcdColBtn',b?'Yeşil Arka Işık':'Mavi Arka Işık');}
+function toggleLcdCol(){L.setItem('gm-lcd-col',L.getItem('gm-lcd-col')==='blue'?'green':'blue');apLcdC();}apLcdC();
+function rTok(){const d=$('tokRow');d.innerHTML='';TOK.forEach(t=>{var b=mk('button','btn ghost sm tokbtn',t);b.onclick=()=>insTok(t);d.appendChild(b);});var s=mk('button','btn sm tokbtn','+ Tehlike satırı');s.onclick=()=>insTok('DI:{DI} {STATUS}');d.appendChild(s);['lcd0','lcd1','lcd2','lcd3'].forEach(id=>{var el=$(id);if(!el)return;on(el,'focus',()=>lf=id);on(el,'input',()=>{ld=true;Q('#lcdModeTabs .tab').forEach(z=>tg(z,'active',z.dataset.m==='2'));ulp();});});}
+function insTok(t){const el=$(lf)||$('lcd0'),s=el.selectionStart!=null?el.selectionStart:el.value.length;el.value=(el.value.slice(0,s)+t+el.value.slice(el.selectionEnd!=null?el.selectionEnd:s)).slice(0,60);ld=true;Q('#lcdModeTabs .tab').forEach(z=>tg(z,'active',z.dataset.m==='2'));el.focus();ulp();}
+async function loadLcd(){try{const r=await fetch('/api/lcd',{cache:'no-store'}),j=await r.json();if(!ld)$('lcdPrev').textContent=(j.preview||[]).map(x=>String(x||'').padEnd(20,' ').slice(0,20)).join('\n');Q('#lcdModeTabs .tab').forEach(b=>tg(b,'active',+b.dataset.m===j.mode));}catch(e){}}
+async function saveLcd(){try{const act=D.querySelector('#lcdModeTabs .tab.active'),b='mode='+((act&&act.dataset.m)||2)+'&lcd0='+encodeURIComponent($('lcd0').value)+'&lcd1='+encodeURIComponent($('lcd1').value)+'&lcd2='+encodeURIComponent($('lcd2').value)+'&lcd3='+encodeURIComponent($('lcd3').value);await post('/api/lcd',b);ld=false;S('lcdHint','Kaydedildi.');toast('LCD kaydedildi','ok');loadLcd();}catch(e){toast('LCD kaydedilemedi','err');}}
+Q('#lcdModeTabs .tab').forEach(b=>b.onclick=()=>{Q('#lcdModeTabs .tab').forEach(z=>z.classList.remove('active'));b.classList.add('active');if(b.dataset.m==='2')ulp();});
+async function doScan(){const s=$('scanSel');s.innerHTML='<option>taranıyor...</option>';try{const r=await fetch('/api/scan'),j=await r.json();s.innerHTML='';if(!j.length){s.innerHTML='<option value="">(bulunamadı - elle yazın)</option>';toast('Ağ bulunamadı','err');}else toast(j.length+' ağ bulundu','ok');j.forEach(n=>{const o=mk('option','',n.ssid+' ('+n.rssi+'dBm)');o.value=n.ssid;s.appendChild(o);});s.onchange=()=>$('ssidIn').value=s.value;}catch(e){s.innerHTML='<option>tarama başarısız</option>';toast('Tarama başarısız','err');}}
+async function toggleBuzz(){try{await post('/api/buzzer','on='+(buzz?'0':'1'));fs();toast(buzz?'Sesli uyarı kapatıldı':'Sesli uyarı açıldı','ok');}catch(e){toast('Buzzer değişmedi','err');}}
+function doCal(){cfm('Havayı Yeniden Öğren','Bulunduğunuz ortam temiz hava baz seviyesi olarak kaydedilecek. Devam edilsin mi?','Kalibre Et',false,async()=>{try{await post('/api/calibrate');toast('Yeniden öğrenme başladı','ok');fs();}catch(e){toast('Başlatılamadı','err');}});}
+function doReboot(){cfm('Cihazı Yeniden Başlat','Cihaz yeniden başlatılacak; bağlantı yaklaşık 15-60 saniye kesilebilir.','Yeniden Başlat',false,()=>{post('/reboot').then(()=>toast('Yeniden başlatılıyor...')).catch(()=>{});});}
+function doReset(){cfm('Fabrika Ayarlarına Dön','Wi-Fi bilgileri ve tüm ayarlar silinip cihaz kurulum moduna dönecek. Bu işlem geri alınamaz.','Sıfırla',true,()=>{post('/reset').catch(()=>{});});}
+async function checkUpd(){toast('Sürüm denetleniyor...');try{const r=await post('/api/check-update'),j=await r.json();toast(j.upd?('Yeni sürüm: v'+j.latest):(j.msg||'Güncel'),j.upd?'ok':(j.ok?'':'err'));}catch(e){toast('Denetim başarısız','err');}fs();}
+var tSt=null,tHi=null,tLc=null;const stopT=()=>{clearTimeout(tSt);clearTimeout(tHi);clearTimeout(tLc);};
+async function lSt(){if(D.hidden)return;await fs();if(D.hidden)return;var b=IS_CLOUD?3500:2000;tSt=setTimeout(lSt,se?Math.min(15000,b*(1+se)):b);}
+async function lHi(){if(D.hidden)return;await fh();if(D.hidden)return;tHi=setTimeout(lHi,cr==='live'?(IS_CLOUD?4000:1500):(IS_CLOUD?25000:10000));}
+async function lLc(){if(D.hidden)return;var el=$('lcd'),vis=el&&!el.classList.contains('hidden'),mh=W.innerWidth<900&&D.body.getAttribute('data-mtab')!=='d',fc=D.activeElement&&/^lcd[0-3]$/.test(D.activeElement.id);if(vis&&!mh&&!ld&&!fc)await loadLcd();if(D.hidden)return;tLc=setTimeout(lLc,IS_CLOUD?15000:8000);}
+const startL=()=>{stopT();lSt();lHi();lLc();};
+on(D,'visibilitychange',()=>{if(D.hidden)stopT();else startL();});
+var rz=0;const onRz=()=>{if(rz)cancelAnimationFrame(rz);rz=requestAnimationFrame(()=>{rz=0;if(hi)dc();});};
+if(W.ResizeObserver){var ro=new ResizeObserver(onRz);['heroChart','mainChart'].forEach(i=>{var c=$(i);if(c&&c.parentElement)ro.observe(c.parentElement);});}else on(W,'resize',onRz);
+rTok();rst();rrt();loadLcd();startL();
 </script></body></html>)HTML";
 
 // ============================== HTML: setup wizard ==============================
-static const char SETUP_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#05080f" id="metaTheme"><title>{{DEV}} · Kurulum</title><style>{{CSS}}</style></head><body>
+static const char SETUP_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a0c" id="metaTheme"><title>{{DEV}} · Kurulum</title><style>{{CSS}}</style></head><body>
 <header class="topbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
 <div class="brandtxt"><h1>{{DEV}} · Kurulum</h1><small>İlk kurulum sihirbazı</small></div></div>
-<span class="hmeta">http://192.168.4.1 · adım <b id="stepNo">1</b>/6</span>
-<div class="topact"><button class="btn ghost sm" onclick="toggleTheme()">Tema</button></div></header>
-<main class="wizwrap">
-<section class="card wizcard">
-<div class="wiz-head"><div><div class="eyebrow">CiftPulsar destekli</div><div class="cardtitle">Cihazını hazırlayalım</div></div><span class="badge ok">WiFi + BLE OTA</span></div>
+<span class="hmeta">192.168.4.1 · adım <b id="stepNo">1</b>/6</span>
+<div class="topact"><button class="ibtn" onclick="toggleTheme()" aria-label="Tema değiştir"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="blbl" id="themeTxt">Tema</span></button></div></header>
+<main class="wizwrap"><section class="card wizcard">
+<div class="wiz-head"><div><div class="steplabel">CiftPulsar destekli</div><div class="cardtitle">Cihazını hazırlayalım</div></div><span class="badge ok">WiFi + BLE OTA</span></div>
 <div class="wiz-progress"><i id="wizBar"></i></div>
 <div class="steps-bar"><div class="dot active" id="d1">1</div><div class="sline"></div><div class="dot" id="d2">2</div><div class="sline"></div><div class="dot" id="d3">3</div><div class="sline"></div><div class="dot" id="d4">4</div><div class="sline"></div><div class="dot" id="d5">5</div><div class="sline"></div><div class="dot" id="d6">6</div></div>
 <form method="POST" action="/save" id="wiz">
-<fieldset class="step" id="s1" style="border:0;padding:0;margin:0">
-<div class="steplabel">Adım 1/6 · WiFi</div><h2>Cihaz hangi ağa bağlansın?</h2>
-<p class="steps">Ağ seçip Devam'a basın - cihaz yeniden başlamaz, kuruluma devam edersiniz. Bağlantıyı dene düğmesi şifreyi yeniden başlatmadan test eder.</p>
-<label>Bulunan ağlar</label><div class="inline"><select id="scanSel" style="flex:1"><option value="">-- Tara'ya basın --</option></select><button type="button" class="btn ghost sm" onclick="doScan()">Tara</button></div>
-<label>WiFi adı</label><input name="ssid" id="ssidIn" value="{{SSIDV}}" maxlength="32" placeholder="örn. EvWiFi">
-<label>WiFi şifresi</label><input name="pass" id="passIn" type="password" maxlength="64" placeholder="wifi şifresi">
-<div style="margin-top:8px"><button type="button" class="btn ghost" id="testBtn" onclick="testWifi()">Bağlantıyı dene (yeniden başlatmaz)</button></div>
-<div id="testRes" style="margin-top:8px"></div>
-<button type="button" class="btn" onclick="next()">Kaydet &amp; Devam →</button></fieldset>
-<fieldset class="step hidden" id="s2" style="border:0;padding:0;margin:0">
-<div class="steplabel">Adım 2/6 · Sensörler</div><h2>Ortamı tanıyalım</h2>
-<p class="steps">Cihaz şu an canlı ölçüyor. Temiz havada bekleyin; bu değerler açılışta baz alınır.</p>
-<div class="livegrid"><div class="stat"><span class="sl">Hava</span><b id="lsAir">--</b></div><div class="stat"><span class="sl">Kızılötesi</span><b id="lsIr">--</b></div><div class="stat"><span class="sl">Işık</span><b id="lsLdr">--</b></div><div class="stat"><span class="sl">Sıcaklık</span><b id="lsTemp">--</b></div></div>
-<div class="banner info" id="liveSens" style="margin-top:10px">yükleniyor...</div>
-<p class="steps">Test: ışık sensörüne el feneri tutunca ışık fırlar ama kızılötesi sabitse cihaz bunu kandırma sayar.</p>
-<button type="button" class="btn ghost" onclick="back()">← Geri</button><button type="button" class="btn" onclick="next()">Kaydet &amp; Devam →</button></fieldset>
-<fieldset class="step hidden" id="s3" style="border:0;padding:0;margin:0">
-<div class="steplabel">Adım 3/6 · Hassasiyet</div><h2>Ne zaman uyarsın?</h2>
-<p class="steps">Seviyeler, her açılışta öğrenilen temiz değerlerin üstüne eklenir. Boş bırakırsanız cihaz otomatik doldurur.</p>
-<label>Hava kirliliği uyarı / alarm</label><div class="wizgrid"><input name="warn" id="wIn" type="number" min="50" max="2000" value="{{WARNV}}" oninput="updEx()"><input name="alarm" id="aIn" type="number" min="100" max="3000" value="{{ALARMV}}" oninput="updEx()"></div>
-<label>Kızılötesi uyarı / alarm</label><div class="wizgrid"><input name="irwarn" type="number" min="100" max="2000" value="{{IRWARNV}}"><input name="iralarm" type="number" min="200" max="3000" value="{{IRALARMV}}"></div>
-<label>Işık uyarı / alarm</label><div class="wizgrid"><input name="ldrwarn" type="number" min="100" max="2000" value="{{LDRWARNV}}"><input name="ldralarm" type="number" min="200" max="3000" value="{{LDRALARMV}}"></div>
-<div class="banner info" id="exThr"></div>
-<button type="button" class="btn ghost" onclick="back()">← Geri</button><button type="button" class="btn" onclick="next()">Kaydet &amp; Devam →</button></fieldset>
-<fieldset class="step hidden" id="s4" style="border:0;padding:0;margin:0">
-<div class="steplabel">Adım 4/6 · Ekran</div><h2>Ekranda ne görünsün?</h2>
-<label>Cihaz adı</label><input name="name" id="nameIn" value="{{NAMEV}}" maxlength="24">
-<label>Ekran tipi</label>
-<label><input type="radio" name="ui" value="0" {{UI0C}}> Klasik: sıcaklık / hava / nem satırları</label>
-<label><input type="radio" name="ui" value="1" {{UI1C}}> Kompakt: tek satır özet</label>
-<label><input type="radio" name="ui" value="2" {{UI2C}}> Özel: kendi düzenin</label>
-<div class="wizgrid"><div><label>Özel satır 1</label><input name="lcd0" value="{{LCD0}}" maxlength="60"></div><div><label>Özel satır 2</label><input name="lcd1" value="{{LCD1}}" maxlength="60"></div>
-<div><label>Özel satır 3</label><input name="lcd2" value="{{LCD2}}" maxlength="60"></div><div><label>Özel satır 4</label><input name="lcd3" value="{{LCD3}}" maxlength="60"></div></div>
-<label>Isınma süresi sn (0-120)</label><input name="warmup" type="number" min="0" max="120" value="{{WARMUPV}}">
-<div class="hint">Sensör ısınmadan doğru ölçmez. İlk açılışta 60-120 sn önerilir.</div>
-<label class="switch"><input type="checkbox" name="buzzer" value="1" {{BUZZC}}><span class="track"></span><span>Sesli uyarı açık</span></label>
-<button type="button" class="btn ghost" onclick="back()">← Geri</button><button type="button" class="btn" onclick="next()">Kaydet &amp; Devam →</button></fieldset>
-<fieldset class="step hidden" id="s5" style="border:0;padding:0;margin:0">
-<div class="steplabel">Adım 5/6 · OTA &amp; Bağlantılar</div><h2>Güncelleme ve entegrasyon</h2>
-<div class="banner okb"><b>CiftPulsar OTA hazır.</b> WiFi (HTTP) veya BLE ile kablosuz güncelleme yapabilirsiniz. Portal: <b>bcan77.github.io/ciftpulsar-ota</b></div>
-<div class="row"><span>Yüklü sürüm</span><span>v{{FW}}</span></div>
-<div class="row"><span>BLE adı</span><span class="mono">{{BLE}}</span></div>
-<label>Sürüm adresi (varsayılan: mth.tc/havaguncel)</label><input name="updateurl" value="{{UPDV}}" placeholder="https://mth.tc/havaguncel" maxlength="128">
-<div class="hint">Boş = varsayılan. Kapatmak için <b>off</b> yazın.</div>
-<div class="banner warnb" style="margin-top:12px">YAPIM AŞAMASINDA: MQTT / Home Assistant bilgileri kaydedilir ama bağlantı kurulmaz.</div>
-<label>MQTT broker</label><input name="mqhost" value="{{MQHOST}}" placeholder="192.168.1.10" maxlength="64">
-<label>MQTT port</label><input name="mqport" type="number" min="1" max="65535" value="{{MQPORT}}">
-<label>MQTT kullanıcı</label><input name="mquser" value="{{MQUSER}}" maxlength="32">
-<label class="switch"><input type="checkbox" name="hadisc" value="1" {{HADISC}}><span class="track"></span><span>Home Assistant discovery (yakında)</span></label>
-<button type="button" class="btn ghost" onclick="back()">← Geri</button><button type="button" class="btn" onclick="next()">Kaydet &amp; Devam →</button></fieldset>
-<fieldset class="step hidden" id="s6" style="border:0;padding:0;margin:0">
-<div class="steplabel">Adım 6/6 · Özet</div><h2>Her şey hazır mı?</h2>
-<div class="banner info" id="sum"></div>
-<p class="steps">SADECE bu düğme yeniden başlatır: cihaz ısınır, havayı öğrenir ve ekranda yeni adresi gösterir.</p>
-<button type="button" class="btn ghost" onclick="back()">← Geri</button><button class="btn" type="submit">Bitir &amp; Yeniden Başlat</button></fieldset>
+<fieldset class="step" id="s1"><div class="steplabel">Adım 1/6 · WiFi</div><h2>Cihaz hangi ağa bağlansın?</h2><p class="steps">Ağ seçip Devam'a basın - cihaz yeniden başlamaz, kuruluma devam edersiniz.</p><label>Bulunan ağlar</label><div class="inline"><select id="scanSel" style="flex:1"><option value="">-- Tara'ya basın --</option></select><button type="button" class="btn ghost sm" onclick="doScan()">Tara</button></div><label>WiFi adı</label><input name="ssid" id="ssidIn" value="{{SSIDV}}" maxlength="32" placeholder="örn. EvWiFi"><label>WiFi şifresi</label><input name="pass" id="passIn" type="password" maxlength="64" placeholder="wifi şifresi"><div class="mt8"><button type="button" class="btn ghost" id="testBtn" onclick="testWifi()">Bağlantıyı dene (yeniden başlatmaz)</button></div><div id="testRes" class="mt8"></div><button type="button" class="btn" onclick="next()">Kaydet &amp; Devam →</button></fieldset>
+<fieldset class="step hidden" id="s2"><div class="steplabel">Adım 2/6 · Sensörler</div><h2>Ortamı tanıyalım</h2><p class="steps">Cihaz şu an canlı ölçüyor. Temiz havada bekleyin; bu değerler açılışta baz alınır.</p><div class="livegrid"><div class="stat"><span class="sl">Hava</span><b id="lsAir">--</b></div><div class="stat"><span class="sl">Kızılötesi</span><b id="lsIr">--</b></div><div class="stat"><span class="sl">Işık</span><b id="lsLdr">--</b></div><div class="stat"><span class="sl">Sıcaklık</span><b id="lsTemp">--</b></div></div><div class="banner info mt10" id="liveSens">yükleniyor...</div><p class="steps">Test: ışık sensörüne fener tutunca ışık artar ama kızılötesi sabitse cihaz bunu kandırma sayar.</p><button type="button" class="btn ghost" onclick="back()">← Geri</button><button type="button" class="btn" onclick="next()">Kaydet &amp; Devam →</button></fieldset>
+<fieldset class="step hidden" id="s3"><div class="steplabel">Adım 3/6 · Hassasiyet</div><h2>Ne zaman uyarsın?</h2><p class="steps">Seviyeler her açılışta öğrenilen temiz değerin üstüne eklenir.</p><label>Hava kirliliği uyarı / alarm</label><div class="wizgrid"><input name="warn" id="wIn" type="number" min="50" max="2000" value="{{WARNV}}" oninput="updEx()"><input name="alarm" id="aIn" type="number" min="100" max="3000" value="{{ALARMV}}" oninput="updEx()"></div><label>Kızılötesi uyarı / alarm</label><div class="wizgrid"><input name="irwarn" type="number" min="100" max="2000" value="{{IRWARNV}}"><input name="iralarm" type="number" min="200" max="3000" value="{{IRALARMV}}"></div><label>Işık uyarı / alarm</label><div class="wizgrid"><input name="ldrwarn" type="number" min="100" max="2000" value="{{LDRWARNV}}"><input name="ldralarm" type="number" min="200" max="3000" value="{{LDRALARMV}}"></div><div class="banner info mt10" id="exThr"></div><button type="button" class="btn ghost" onclick="back()">← Geri</button><button type="button" class="btn" onclick="next()">Kaydet &amp; Devam →</button></fieldset>
+<fieldset class="step hidden" id="s4"><div class="steplabel">Adım 4/6 · Ekran</div><h2>Ekranda ne görünsün?</h2><label>Cihaz adı</label><input name="name" id="nameIn" value="{{NAMEV}}" maxlength="24"><label>Ekran tipi</label><label class="radcard"><input type="radio" name="ui" value="0" {{UI0C}}><span>Klasik: sıcaklık / hava / nem satırları</span></label><label class="radcard"><input type="radio" name="ui" value="1" {{UI1C}}><span>Kompakt: tek satır özet</span></label><label class="radcard"><input type="radio" name="ui" value="2" {{UI2C}}><span>Özel: kendi düzenin</span></label><div class="wizgrid"><div><label>Özel satır 1</label><input name="lcd0" value="{{LCD0}}" maxlength="60"></div><div><label>Özel satır 2</label><input name="lcd1" value="{{LCD1}}" maxlength="60"></div><div><label>Özel satır 3</label><input name="lcd2" value="{{LCD2}}" maxlength="60"></div><div><label>Özel satır 4</label><input name="lcd3" value="{{LCD3}}" maxlength="60"></div></div><label>Isınma süresi sn (0-120)</label><input name="warmup" type="number" min="0" max="120" value="{{WARMUPV}}"><div class="hint mt6">İlk açılışta 60-120 sn önerilir.</div><label class="switch"><input type="checkbox" name="buzzer" value="1" {{BUZZC}}><span class="track"></span><span>Sesli uyarı açık</span></label><button type="button" class="btn ghost" onclick="back()">← Geri</button><button type="button" class="btn" onclick="next()">Kaydet &amp; Devam →</button></fieldset>
+<fieldset class="step hidden" id="s5"><div class="steplabel">Adım 5/6 · OTA &amp; Bağlantılar</div><h2>Güncelleme ve entegrasyon</h2><div class="banner okb"><b>CiftPulsar OTA hazır.</b> WiFi veya BLE ile kablosuz güncelleme yapabilirsiniz. Portal: <b>bcan77.github.io/ciftpulsar-ota</b></div><div class="row"><span>Yüklü sürüm</span><span class="mono">v{{FW}}</span></div><div class="row"><span>BLE adı</span><span class="mono">{{BLE}}</span></div><label>Sürüm adresi (varsayılan: mth.tc/havaguncel)</label><input name="updateurl" value="{{UPDV}}" placeholder="https://mth.tc/havaguncel" maxlength="128"><div class="hint mt6">Boş = varsayılan. Kapatmak için <b>off</b> yazın.</div><div class="banner warnb mt10">YAPIM AŞAMASINDA: MQTT / Home Assistant bilgileri kaydedilir ama bağlanmaz.</div><label>MQTT broker</label><input name="mqhost" value="{{MQHOST}}" placeholder="192.168.1.10" maxlength="64"><label>MQTT port</label><input name="mqport" type="number" min="1" max="65535" value="{{MQPORT}}"><label>MQTT kullanıcı</label><input name="mquser" value="{{MQUSER}}" maxlength="32"><label class="switch"><input type="checkbox" name="hadisc" value="1" {{HADISC}}><span class="track"></span><span>Home Assistant discovery (yakında)</span></label><button type="button" class="btn ghost" onclick="back()">← Geri</button><button type="button" class="btn" onclick="next()">Kaydet &amp; Devam →</button></fieldset>
+<fieldset class="step hidden" id="s6"><div class="steplabel">Adım 6/6 · Özet</div><h2>Her şey hazır mı?</h2><div class="banner info" id="sum"></div><p class="steps">SADECE bu düğme cihazı yeniden başlatır: cihaz ısınır, havayı öğrenir ve LCD'de yeni adresi gösterir.</p><button type="button" class="btn ghost" onclick="back()">← Geri</button><button class="btn" type="submit">Bitir &amp; Yeniden Başlat</button></fieldset>
 </form></section></main>
-<footer>ortam izleyici · kurulum sihirbazı · <span class="mono">v{{FW}}</span></footer>
+<footer>Hava Monitörü · kurulum sihirbazı · <span class="mono">v{{FW}}</span></footer>
 <script>
-function $(id){return document.getElementById(id);}
-function setText(id,v){var e=$(id);if(e)e.textContent=v;}
-function gmTheme(){return localStorage.getItem('gm-theme')||'auto';}
-function gmResolved(){var t=gmTheme();if(t==='auto')return (window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';return t;}
-function initTheme(){var a=localStorage.getItem('gm-acc');if(a)document.documentElement.style.setProperty('--acc',a);document.documentElement.setAttribute('data-theme',gmResolved());var mt=$('metaTheme');if(mt)mt.setAttribute('content',gmResolved()==='light'?'#eef4ff':'#05080f');}
-function toggleTheme(){var r=gmResolved();localStorage.setItem('gm-theme',r==='light'?'dark':'light');document.documentElement.setAttribute('data-theme',gmResolved());var mt=$('metaTheme');if(mt)mt.setAttribute('content',gmResolved()==='light'?'#eef4ff':'#05080f');}
-initTheme();
+const D=document,L=localStorage,$=i=>D.getElementById(i),S=(i,v)=>{var e=$(i);if(e)e.textContent=v;},post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b||''});
+function hm(x){var h=(x||'').replace('#','');if(h.length!==6)return null;var r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return{rgb:r+','+g+','+b,fg:r*.3+g*.59+b*.11>148?'#071312':'#ffffff'};}
+function gmR(){var t=L.getItem('gm-theme')||'auto';return t==='auto'?((matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'):t;}
+function initT(){var a=L.getItem('gm-acc'),ds=D.documentElement.style;if(a){var m=hm(a);ds.setProperty('--acc',a);if(m){ds.setProperty('--ar',m.rgb);ds.setProperty('--af',m.fg);}}var r=gmR();D.documentElement.setAttribute('data-theme',r);if($('metaTheme'))$('metaTheme').content=r==='light'?'#f3f4f6':'#090a0c';S('themeTxt',r==='light'?'Koyu':'Açık');}
+function toggleTheme(){L.setItem('gm-theme',gmR()==='light'?'dark':'light');initT();}initT();
 let step=1;const N=6;
-function collect(){const f=$('wiz');const fd=new FormData(f);const p=new URLSearchParams();for(const kv of fd.entries())p.append(kv[0],kv[1]);return p.toString();}
-async function saveStep(){try{await fetch('/api/setup-save',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:collect()});}catch(e){}}
-function show(n){step=n;setText('stepNo',n);
-for(let i=1;i<=N;i++){$('s'+i).classList.toggle('hidden',i!==n);$('d'+i).className='dot'+(i<n?' done':(i===n?' active':''));}
-var bar=$('wizBar');if(bar)bar.style.width=(n/N*100)+'%';
-updEx();if(n===6)summary();window.scrollTo(0,0);}
-function next(){if(step===3){const w=+$('wIn').value,a=+$('aIn').value;
-if(!(a>w)){alert('Alarm değeri uyarıdan büyük olmalı.');return;}}saveStep();show(Math.min(N,step+1));}
+function collect(){const fd=new FormData($('wiz')),p=new URLSearchParams();for(const kv of fd.entries())p.append(kv[0],kv[1]);return p.toString();}
+async function saveStep(){try{await post('/api/setup-save',collect());}catch(e){}}
+function show(n){step=n;S('stepNo',n);for(let i=1;i<=N;i++){$('s'+i).classList.toggle('hidden',i!==n);$('d'+i).className='dot'+(i<n?' done':(i===n?' active':''));}var b=$('wizBar');if(b)b.style.width=(n/N*100)+'%';updEx();if(n===6)summary();window.scrollTo(0,0);}
+function next(){if(step===3&&!(+$('aIn').value>+$('wIn').value)){alert('Alarm değeri uyarıdan büyük olmalı.');return;}saveStep();show(Math.min(N,step+1));}
 function back(){saveStep();show(Math.max(1,step-1));}
-function updEx(){const w=+$('wIn').value||0,a=+$('aIn').value||0;
-setText('exThr','Örnek: temiz hava 800 ise → uyarı '+(800+w)+', alarm '+(800+a)+' olur. Küçük sayı = daha hassas.');}
+function updEx(){const w=+$('wIn').value||0,a=+$('aIn').value||0;S('exThr','Örnek: temiz hava 800 ise → uyarı '+(800+w)+', alarm '+(800+a)+' olur. Küçük sayı = daha hassas.');}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function summary(){const g=function(id){return $(id).value;};
-const u=document.querySelector('input[name="ui"]:checked').value;
-$('sum').innerHTML='WiFi: <b>'+esc(g('ssidIn')||'(kendi ağı)')+'</b><br>Hassasiyet: +'+esc(g('wIn'))+' / +'+esc(g('aIn'))+'<br>Cihaz: <b>'+esc(g('nameIn'))+'</b> · Ekran: <b>'+(u==='2'?'Özel':(u==='1'?'Kompakt':'Klasik'))+'</b><br>OTA: <b>CiftPulsar WiFi + BLE</b>';}
-async function doScan(){const s=$('scanSel');s.innerHTML='<option>taranıyor...</option>';
-try{const r=await fetch('/api/scan');const j=await r.json();s.innerHTML='';
-if(!j.length)s.innerHTML='<option value="">(bulunamadı - elle yazın)</option>';
-j.forEach(function(n){const o=document.createElement('option');o.value=n.ssid;o.textContent=n.ssid+' ('+n.rssi+'dBm)';s.appendChild(o)});
-s.onchange=function(){$('ssidIn').value=s.value}}catch(e){s.innerHTML='<option>tarama başarısız</option>'}}
-async function testWifi(){const b=$('testBtn');const d=$('testRes');
-b.textContent='Deneniyor... (12 sn sürebilir)';d.innerHTML='';
-try{const body='ssid='+encodeURIComponent($('ssidIn').value)+'&pass='+encodeURIComponent($('passIn').value);
-const r=await fetch('/api/test-wifi',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body});
-const j=await r.json();
-if(j.ok)d.innerHTML='<div class="banner okb">Bağlantı BAŞARILI ('+j.rssi+' dBm). Devam edebilirsiniz - cihaz yeniden başlamadı.</div>';
-else d.innerHTML='<div class="banner err">Bağlanılamadı - adı/şifreyi kontrol edin. Kuruluma yine de devam edebilirsiniz.</div>';
-}catch(e){d.innerHTML='<div class="banner err">Test yapılamadı.</div>';}
-b.textContent='Bağlantıyı dene (yeniden başlatmaz)';}
-async function live(){try{const r=await fetch('/api/status',{cache:'no-store'});const j=await r.json();
-setText('lsAir',j.ao);setText('lsIr',j.ir);setText('lsLdr',j.ldr);setText('lsTemp',j.temp==null?'--':j.temp.toFixed(1)+'°C');
-setText('liveSens','Hava='+j.ao+' · Kızılötesi='+j.ir+' · Işık='+j.ldr+(j.temp==null?'':' · '+j.temp.toFixed(1)+'°C'));}catch(e){}}
+function summary(){const g=i=>$(i).value,u=D.querySelector('input[name="ui"]:checked').value;$('sum').innerHTML='WiFi: <b>'+esc(g('ssidIn')||'(kendi ağı)')+'</b><br>Hassasiyet: +'+esc(g('wIn'))+' / +'+esc(g('aIn'))+'<br>Cihaz: <b>'+esc(g('nameIn'))+'</b> · Ekran: <b>'+(u==='2'?'Özel':(u==='1'?'Kompakt':'Klasik'))+'</b><br>OTA: <b>CiftPulsar WiFi + BLE</b>';}
+async function doScan(){const s=$('scanSel');s.innerHTML='<option>taranıyor...</option>';try{const r=await fetch('/api/scan'),j=await r.json();s.innerHTML='';if(!j.length)s.innerHTML='<option value="">(bulunamadı - elle yazın)</option>';j.forEach(n=>{const o=D.createElement('option');o.value=n.ssid;o.textContent=n.ssid+' ('+n.rssi+'dBm)';s.appendChild(o);});s.onchange=()=>$('ssidIn').value=s.value;}catch(e){s.innerHTML='<option>tarama başarısız</option>';}}
+async function testWifi(){const b=$('testBtn'),d=$('testRes');b.textContent='Deneniyor... (12 sn sürebilir)';d.innerHTML='';try{const r=await post('/api/test-wifi','ssid='+encodeURIComponent($('ssidIn').value)+'&pass='+encodeURIComponent($('passIn').value)),j=await r.json();d.innerHTML=j.ok?'<div class="banner okb">Bağlantı BAŞARILI ('+j.rssi+' dBm). Devam edebilirsiniz.</div>':'<div class="banner err">Bağlanılamadı - adı/şifreyi kontrol edin. Kuruluma yine de devam edebilirsiniz.</div>';}catch(e){d.innerHTML='<div class="banner err">Test yapılamadı.</div>';}b.textContent='Bağlantıyı dene (yeniden başlatmaz)';}
+async function live(){if(D.hidden||step!==2)return;try{const r=await fetch('/api/status',{cache:'no-store'}),j=await r.json();S('lsAir',j.ao);S('lsIr',j.ir);S('lsLdr',j.ldr);S('lsTemp',j.temp==null?'--':j.temp.toFixed(1)+'°C');S('liveSens','Hava='+j.ao+' · Kızılötesi='+j.ir+' · Işık='+j.ldr+(j.temp==null?'':' · '+j.temp.toFixed(1)+'°C'));}catch(e){}}
 updEx();setInterval(live,2000);live();
 </script></body></html>)HTML";
 
 // ============================== HTML: OTA upload page ==============================
-static const char OTA_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#05080f" id="metaTheme"><title>{{DEV}} · OTA</title><style>{{CSS}}</style></head><body>
-<header class="topbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg></span>
-<div class="brandtxt"><h1>{{DEV}} · OTA</h1><small>CiftPulsar Firmware Güncelleme</small></div></div>
+static const char OTA_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a0c" id="metaTheme"><title>{{DEV}} · OTA</title><style>{{CSS}}</style></head><body>
+<header class="topbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-7 5-5 5 5M5 21h14"/></svg></span>
+<div class="brandtxt"><h1>{{DEV}} · OTA</h1><small>Firmware Güncelleme</small></div></div>
 <span class="badge ok">WiFi + BLE</span>
-<div class="topact"><a class="btn ghost sm" href="/">Panele dön</a><button class="btn ghost sm" onclick="toggleTheme()">Tema</button></div></header>
-<main class="ota-main">
-<section class="card ota-card">
-<div class="cardhead"><div><div class="eyebrow">CiftPulsar OTA</div><h2>Kablosuz Firmware Güncelleme</h2></div><span class="badge warn">Dikkatli kullanın</span></div>
-<p class="mut">WiFi (HTTP) veya BLE ile güncelleyin. Güncelleme sırasında cihazı kapatmayın ve güç bağlantısını kesmeyin.</p>
-<div class="ota-grid">
-<div class="ota-panel"><div class="row"><span>Cihaz</span><span>{{DEV}}</span></div>
-<div class="row"><span>Yüklü sürüm</span><span>v{{FW}}</span></div>
-<div class="row"><span>Adres</span><span class="mono">{{IP}}</span></div>
-<div class="row"><span>BLE adı</span><span class="mono">{{BLE}}</span></div>
-<div class="ota-actions"><a class="btn" href="https://bcan77.github.io/ciftpulsar-ota/" target="_blank" rel="noopener">OTA Portalını Aç</a><a class="btn ghost" href="/">Panele dön</a></div>
-<div class="hint" style="margin-top:10px">Portalda <b>WiFi</b> sekmesine bu IP'yi girin veya <b>BLE</b> sekmesinden cihazı seçin. BLE için Chrome/Edge gerekir.</div></div>
-<div class="ota-panel"><div class="drop" id="drop"><input id="f" type="file" accept=".bin"><span class="dropico"><svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/></svg></span><b id="fn">.bin dosyası seçin</b><span class="mut">veya sürükleyip bırakın</span></div>
-<button class="btn wide" id="upBtn" onclick="doUpdate()">Güncellemeyi Başlat</button>
-<div class="progress"><div class="bar" id="bar"></div></div>
-<div class="mut mono" id="status" style="margin-top:8px">Hazır.</div></div>
-</div></section></main>
-<footer>ortam izleyici · CiftPulsar OTA · <span class="mono">v{{FW}}</span></footer>
+<div class="topact"><a class="btn ghost sm" href="/">Panele dön</a><button class="ibtn" onclick="toggleTheme()" aria-label="Tema değiştir"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="blbl" id="themeTxt">Tema</span></button></div></header>
+<main class="ota-main"><section class="card ota-card"><div class="cardhead"><h2>Kablosuz Firmware Güncelleme · CiftPulsar</h2><span class="badge warn">Dikkatli kullanın</span></div><p class="mut" style="margin:0 0 12px">WiFi (HTTP) veya BLE ile güncelleyin. Yükleme sırasında cihazın gücünü kesmeyin.</p><div class="ota-grid"><div class="ota-panel"><div class="row"><span>Cihaz</span><span>{{DEV}}</span></div><div class="row"><span>Yüklü sürüm</span><span class="mono">v{{FW}}</span></div><div class="row"><span>Adres</span><span class="mono">{{IP}}</span></div><div class="row"><span>BLE adı</span><span class="mono">{{BLE}}</span></div><div class="ota-actions"><a class="btn" href="https://bcan77.github.io/ciftpulsar-ota/" target="_blank" rel="noopener">OTA Portalını Aç</a><a class="btn ghost" href="/">Panele dön</a></div><div class="hint mt10">Portalda <b>WiFi</b> sekmesine bu IP'yi girin veya <b>BLE</b> sekmesinden cihazı seçin.</div></div><div class="ota-panel"><div class="drop" id="drop"><input id="f" type="file" accept=".bin"><span class="dropico"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg></span><b id="fn">.bin dosyası seçin</b><span class="mut">veya sürükleyip bırakın</span></div><button class="btn wide" id="upBtn" onclick="doUpdate()">Güncellemeyi Başlat</button><div class="progress"><div class="bar" id="bar"></div></div><div class="mut mono mt8" id="status">Hazır.</div></div></div></section></main>
+<footer>Hava Monitörü · CiftPulsar OTA · <span class="mono">v{{FW}}</span></footer>
 <script>
-function $(id){return document.getElementById(id);}
-function gmTheme(){return localStorage.getItem('gm-theme')||'auto';}
-function gmResolved(){var t=gmTheme();if(t==='auto')return (window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';return t;}
-function applyTheme(){document.documentElement.setAttribute('data-theme',gmResolved());var mt=$('metaTheme');if(mt)mt.setAttribute('content',gmResolved()==='light'?'#eef4ff':'#05080f');}
-function toggleTheme(){var r=gmResolved();localStorage.setItem('gm-theme',r==='light'?'dark':'light');applyTheme();}
-applyTheme();
-var file=null;
-var inp=$('f'),fn=$('fn'),st=$('status'),bar=$('bar'),btn=$('upBtn');
-inp.addEventListener('change',function(){file=inp.files[0];if(file)fn.textContent=file.name+' ['+Math.round(file.size/1024)+' KB]';});
-['dragenter','dragover'].forEach(function(e){$('drop').addEventListener(e,function(ev){ev.preventDefault();$('drop').classList.add('over');});});
-['dragleave','drop'].forEach(function(e){$('drop').addEventListener(e,function(ev){ev.preventDefault();$('drop').classList.remove('over');});});
-$('drop').addEventListener('drop',function(ev){if(ev.dataTransfer.files.length){file=ev.dataTransfer.files[0];fn.textContent=file.name+' ['+Math.round(file.size/1024)+' KB]';}});
-function doUpdate(){if(!file){st.textContent='Önce .bin dosyası seçin.';return;}
-if(!confirm('Firmware güncellensin mi? Cihaz yeniden başlayacak.'))return;
-btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Yükleniyor...';st.textContent='Yükleniyor…';bar.style.width='0%';bar.style.background='';
-var x=new XMLHttpRequest();x.open('POST','/update',true);
-x.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);bar.style.width=p+'%';st.textContent='Yükleniyor: %'+p+' ('+Math.round(e.loaded/1024)+'/'+Math.round(e.total/1024)+' KB)';}};
-x.onload=function(){if(x.status>=200&&x.status<300){bar.style.width='100%';bar.style.background='linear-gradient(90deg,#34d399,#10b981)';st.textContent='Tamamlandı! Cihaz yeniden başlıyor…';poll();}else{st.textContent='Hata ('+x.status+'): '+x.responseText.slice(0,300);bar.style.background='linear-gradient(90deg,#fb7185,#e11d48)';btn.disabled=false;btn.textContent='Güncellemeyi Başlat';}};
-x.onerror=function(){st.textContent='Ağ hatası. Kabloyu/gücü kontrol edin.';btn.disabled=false;btn.textContent='Güncellemeyi Başlat';};
-var fd=new FormData();fd.append('firmware',file,file.name);x.send(fd);}
-function poll(){var n=0;var iv=setInterval(function(){n++;fetch('/api/version',{cache:'no-store'}).then(function(r){if(r.ok){clearInterval(iv);st.textContent='Cihaz geri geldi! Panele yönlendiriliyor...';setTimeout(function(){location.href='/';},1200);}}).catch(function(){});if(n>40){clearInterval(iv);st.textContent='Cihaz yanıt vermiyor. LCD ekrandaki adresi kontrol edin.';}},2000);}
+const D=document,L=localStorage,$=i=>D.getElementById(i),S=(i,v)=>{var e=$(i);if(e)e.textContent=v;};
+function hm(x){var h=(x||'').replace('#','');if(h.length!==6)return null;var r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return{rgb:r+','+g+','+b,fg:r*.3+g*.59+b*.11>148?'#071312':'#ffffff'};}
+function gmR(){var t=L.getItem('gm-theme')||'auto';return t==='auto'?((matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'):t;}
+function applyTheme(){var a=L.getItem('gm-acc'),ds=D.documentElement.style;if(a){var m=hm(a);ds.setProperty('--acc',a);if(m){ds.setProperty('--ar',m.rgb);ds.setProperty('--af',m.fg);}}var r=gmR();D.documentElement.setAttribute('data-theme',r);if($('metaTheme'))$('metaTheme').content=r==='light'?'#f3f4f6':'#090a0c';S('themeTxt',r==='light'?'Koyu':'Açık');}
+function toggleTheme(){L.setItem('gm-theme',gmR()==='light'?'dark':'light');applyTheme();}applyTheme();
+var file=null,inp=$('f'),fn=$('fn'),st=$('status'),bar=$('bar'),btn=$('upBtn');
+inp.addEventListener('change',()=>{file=inp.files[0];if(file)fn.textContent=file.name+' ['+Math.round(file.size/1024)+' KB]';});
+['dragenter','dragover'].forEach(e=>$('drop').addEventListener(e,ev=>{ev.preventDefault();$('drop').classList.add('over');}));
+['dragleave','drop'].forEach(e=>$('drop').addEventListener(e,ev=>{ev.preventDefault();$('drop').classList.remove('over');}));
+$('drop').addEventListener('drop',ev=>{if(ev.dataTransfer.files.length){file=ev.dataTransfer.files[0];fn.textContent=file.name+' ['+Math.round(file.size/1024)+' KB]';}});
+function doUpdate(){if(!file){st.textContent='Önce .bin dosyası seçin.';return;}if(!confirm('Firmware güncellensin mi? Cihaz yeniden başlayacak.'))return;btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Yükleniyor...';st.textContent='Yükleniyor…';bar.style.width='0%';bar.style.background='';var x=new XMLHttpRequest();x.open('POST','/update',true);x.upload.onprogress=e=>{if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);bar.style.width=p+'%';st.textContent='Yükleniyor: %'+p+' ('+Math.round(e.loaded/1024)+'/'+Math.round(e.total/1024)+' KB)';}};x.onload=()=>{if(x.status>=200&&x.status<300){bar.style.width='100%';bar.style.background='var(--ok)';st.textContent='Tamamlandı! Cihaz yeniden başlıyor…';poll();}else{st.textContent='Hata ('+x.status+'): '+x.responseText.slice(0,300);bar.style.background='var(--alm)';btn.disabled=false;btn.textContent='Güncellemeyi Başlat';}};x.onerror=()=>{st.textContent='Ağ hatası. Kabloyu/gücü kontrol edin.';btn.disabled=false;btn.textContent='Güncellemeyi Başlat';};var fd=new FormData();fd.append('firmware',file,file.name);x.send(fd);}
+function poll(){var n=0,iv=setInterval(()=>{n++;fetch('/api/version',{cache:'no-store'}).then(r=>{if(r.ok){clearInterval(iv);st.textContent='Cihaz geri geldi! Panele yönlendiriliyor...';setTimeout(()=>location.href='/',1200);}}).catch(()=>{});if(n>40){clearInterval(iv);st.textContent='Cihaz yanıt vermiyor. LCD ekrandaki adresi kontrol edin.';}},2000);}
 </script></body></html>)HTML";

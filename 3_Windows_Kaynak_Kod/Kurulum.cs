@@ -16,15 +16,15 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Hava Monitörü Kurulumu")]
 [assembly: AssemblyProduct("Hava Monitörü")]
 [assembly: AssemblyCompany("Geleceğin Mühendisleri")]
-[assembly: AssemblyVersion("1.4.1.0")]
-[assembly: AssemblyFileVersion("1.4.1.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 
 namespace HavaKurulum
 {
     static class Bilgi
     {
         public const string Ad = "Hava Monitörü";
-        public const string Surum = "1.4.1";
+        public const string Surum = "1.5.0";
         public const string Yayinci = "Geleceğin Mühendisleri";
         public const string Web = "https://github.com/kivo-sudo/HAVA-internet-control-system";
         public const string RegYol = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HavaMonitor";
