@@ -1,0 +1,19 @@
+HAVA MONİTÖRÜ - LINUX / HAVA MONITOR - LINUX
+Geleceğin Mühendisleri öğrenci grubu tarafından yapılmıştır.
+https://github.com/kivo-sudo/HAVA-internet-control-system
+
+KURULUM / INSTALL
+  bash kur.sh
+
+AÇMA / RUN
+  Uygulama menüsü > Hava Monitörü    (veya terminalde / or in a terminal: hava-monitor)
+
+TERMİNALDEN İZLEME (ekransız, ör. Raspberry Pi) / HEADLESS MONITORING
+  hava-monitor --izle 192.168.1.50
+
+KALDIRMA / UNINSTALL
+  bash ~/.local/share/hava-monitor/kaldir.sh
+
+GEREKENLER / REQUIREMENTS
+  Python 3 (çoğu dağıtımda hazır gelir / preinstalled on most distributions)
+  İsteğe bağlı / optional: libnotify-bin (masaüstü bildirimleri / desktop notifications)

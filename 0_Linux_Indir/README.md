@@ -1,0 +1,41 @@
+**🇬🇧 English** | [🇹🇷 Türkçe](README.tr.md)
+
+# 🐧 Download for Linux
+
+### ⬇️ [HavaMonitor-Linux.tar.gz](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz)
+
+## Installation (1 minute, no admin rights needed)
+
+```bash
+tar xzf HavaMonitor-Linux.tar.gz
+bash hava-monitor/kur.sh
+```
+
+Then open **Hava Monitörü** from your applications menu, or type `hava-monitor` in a terminal.
+
+The app:
+- finds the device on your local network and opens its dashboard;
+- opens the cloud dashboard when you are away from home;
+- **warns you about danger.** When the air gets polluted or gas is detected, you get a desktop notification and a flashing red/orange banner with an alarm sound. The notification tells you what to do.
+
+## Headless monitoring (e.g. Raspberry Pi)
+
+```bash
+hava-monitor --izle 192.168.1.50
+```
+
+## Uninstalling
+
+```bash
+bash ~/.local/share/hava-monitor/kaldir.sh
+```
+
+| | |
+|---|---|
+| Requires | Python 3 (preinstalled on Ubuntu, Debian, Fedora, Mint, Raspberry Pi OS) |
+| Optional | `libnotify-bin` for desktop notifications |
+| Size | ~11 KB |
+
+> The app's interface is in Turkish.
+
+Source code: [`5_Linux_Kaynak_Kod`](../5_Linux_Kaynak_Kod)

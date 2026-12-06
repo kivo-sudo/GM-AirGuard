@@ -2,7 +2,7 @@
 
 # Hava Monitörü
 
-ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazın kendi web paneli var; Google Firebase üzerinden **internetten** de izlenip yönetilebilir. Windows ve Android uygulamaları da bulunur.
+ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazın kendi web paneli var; Google Firebase üzerinden **internetten** de izlenip yönetilebilir. Windows, Android ve Linux uygulamaları da bulunur.
 
 *Geleceğin Mühendisleri adlı öğrenci grubu tarafından yapılmıştır.*
 
@@ -14,16 +14,17 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 |---|---|---|
 | 📱 **Android** | [**HavaMonitor-Android.apk**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk) | [Adım adım](0_Android_Indir/README.tr.md) |
 | 💻 **Windows** | [**HavaMonitor-Windows-Kurulum.exe**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe) | [Adım adım](0_Windows_Indir/README.tr.md) |
+| 🐧 **Linux** | [**HavaMonitor-Linux.tar.gz**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz) | [Adım adım](0_Linux_Indir/README.tr.md) |
 | 🌐 **Tarayıcı / iPhone** | [hava-monitor.web.app](https://hava-monitor.web.app) | Kurulum gerekmez |
 
 ## Özellikler
 
 - **Sensörler:** MQ-2 gaz, DHT11 sıcaklık/nem, IR ve LDR ışık sensörleri; birleşik **tehlike endeksi** (0–100)
-- **Uyarı:** 20x4 LCD, trafik ışığı LED'leri, buzzer
+- **Uyarı:** Cihazda 20x4 LCD, trafik ışığı LED'leri ve buzzer var. **Uygulamalar da uyarır:** hava kirlendiğinde veya gaz algılandığında yanıp sönen şerit gösterir, sesli alarm çalar ve ne yapılacağını söyleyen bir bildirim gönderir.
 - **Yerel web paneli:** canlı grafikler (5 dk – 1 yıl), ayarlar, LCD düzenleyici, kalibrasyon
 - **İnternetten erişim:** Firebase üzerinden şifreli giriş; yerel panelin birebir aynısı
 - **Kablosuz güncelleme:** CiftPulsar OTA (Wi-Fi + BLE)
-- **Uygulamalar:** Windows (`.exe`) ve Android (`.apk`); yerel ağda cihazı otomatik bulur, dışarıdayken bulut paneline bağlanır
+- **Uygulamalar:** Windows (`.exe`), Android (`.apk`) ve Linux (`.tar.gz`); yerel ağda cihazı otomatik bulur, dışarıdayken bulut paneline bağlanır
 
 ## Mimari
 
@@ -44,10 +45,12 @@ Ev modemi dışarıdan bağlantıya izin vermediği için cihaz Firebase'e **ken
 |---|---|
 | [`0_Android_Indir`](0_Android_Indir/README.tr.md) | **Hazır Android uygulaması (APK)** |
 | [`0_Windows_Indir`](0_Windows_Indir/README.tr.md) | **Hazır Windows kurulum sihirbazı** |
+| [`0_Linux_Indir`](0_Linux_Indir/README.tr.md) | **Linux paketi (Python 3)** |
 | [`1_ESP32_Firmware/HavaMonitor`](1_ESP32_Firmware/HavaMonitor) | Arduino firmware'i (`HavaMonitor.ino`, `bulut.ino`, `webpages.h`) |
 | [`2_Bulut_Firebase`](2_Bulut_Firebase) | Bulut paneli (`sablon/`), kurulum (`KURULUM.bat`) ve kullanıcı yönetimi (`KULLANICI.bat`) |
 | [`3_Windows_Kaynak_Kod`](3_Windows_Kaynak_Kod/README.tr.md) | Windows uygulaması ve kurulum sihirbazının kaynak kodu (C#) |
 | [`4_Android_Kaynak_Kod`](4_Android_Kaynak_Kod/README.tr.md) | Android uygulamasının kaynak kodu (Java, Gradle'sız derleme) |
+| [`5_Linux_Kaynak_Kod`](5_Linux_Kaynak_Kod/README.tr.md) | Linux uygulamasının kaynak kodu (Python 3, yalnızca standart kütüphane) |
 | [`KURULUM_REHBERI.html`](KURULUM_REHBERI.html) | Adım adım Türkçe kurulum rehberi |
 
 ## Hızlı başlangıç

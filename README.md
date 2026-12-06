@@ -2,7 +2,7 @@
 
 # Hava Monitörü (Air Monitor)
 
-An ESP32-based device that monitors air quality, temperature, humidity and light. It has its own web dashboard and can also be monitored and controlled **over the internet** through Google Firebase. Windows and Android apps are included.
+An ESP32-based device that monitors air quality, temperature, humidity and light. It has its own web dashboard and can also be monitored and controlled **over the internet** through Google Firebase. Windows, Android and Linux apps are included.
 
 *Developed by the student group "Geleceğin Mühendisleri" (Engineers of the Future).*
 
@@ -14,6 +14,7 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 |---|---|---|
 | 📱 **Android** | [**HavaMonitor-Android.apk**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk) | [Step by step](0_Android_Indir) |
 | 💻 **Windows** | [**HavaMonitor-Windows-Kurulum.exe**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe) | [Step by step](0_Windows_Indir) |
+| 🐧 **Linux** | [**HavaMonitor-Linux.tar.gz**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz) | [Step by step](0_Linux_Indir) |
 | 🌐 **Browser / iPhone** | [hava-monitor.web.app](https://hava-monitor.web.app) | No installation needed |
 
 > The apps' interface is currently in Turkish.
@@ -21,11 +22,11 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 ## Features
 
 - **Sensors:** MQ-2 gas, DHT11 temperature/humidity, IR and LDR light sensors, combined into a single **danger index** (0–100).
-- **Alerts:** 20x4 LCD, traffic-light LEDs and a buzzer.
+- **Alerts:** 20x4 LCD, traffic-light LEDs and a buzzer on the device. **The apps warn you too:** when the air gets polluted or gas is detected, they show a flashing banner, play an alarm and send a notification that says what to do.
 - **Local web dashboard:** live charts (5 min – 1 year), settings, LCD layout editor and calibration.
 - **Internet access:** password-protected login through Firebase. The cloud dashboard is identical to the local one.
 - **Wireless updates:** CiftPulsar OTA (Wi-Fi + BLE).
-- **Apps:** Windows (`.exe`) and Android (`.apk`). They find the device automatically on the local network and use the cloud dashboard when you are away from home.
+- **Apps:** Windows (`.exe`), Android (`.apk`) and Linux (`.tar.gz`). They find the device automatically on the local network and use the cloud dashboard when you are away from home.
 
 ## Architecture
 
@@ -49,10 +50,12 @@ Home routers block incoming connections, so the device **connects out** to Fireb
 |---|---|
 | [`0_Android_Indir`](0_Android_Indir) | **Ready-to-install Android app (APK)** |
 | [`0_Windows_Indir`](0_Windows_Indir) | **Ready-to-run Windows setup wizard** |
+| [`0_Linux_Indir`](0_Linux_Indir) | **Linux package (Python 3)** |
 | [`1_ESP32_Firmware/HavaMonitor`](1_ESP32_Firmware/HavaMonitor) | Arduino firmware (`HavaMonitor.ino`, `bulut.ino`, `webpages.h`) |
 | [`2_Bulut_Firebase`](2_Bulut_Firebase) | Cloud dashboard (`sablon/`), setup (`KURULUM.bat`) and user management (`KULLANICI.bat`) |
 | [`3_Windows_Kaynak_Kod`](3_Windows_Kaynak_Kod) | Source code of the Windows app and its setup wizard (C#) |
 | [`4_Android_Kaynak_Kod`](4_Android_Kaynak_Kod) | Source code of the Android app (Java, built without Gradle) |
+| [`5_Linux_Kaynak_Kod`](5_Linux_Kaynak_Kod) | Source code of the Linux app (Python 3, standard library only) |
 | [`KURULUM_REHBERI.html`](KURULUM_REHBERI.html) | Step-by-step installation guide (Turkish) |
 
 ## Quick start

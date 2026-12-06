@@ -43,12 +43,10 @@ namespace HavaMonitor
     {
         static string JsonStr(string json, string key)
         {
-            string k = "\"" + key + "\":\"";
-            int i = json.IndexOf(k, StringComparison.Ordinal);
-            if (i < 0) return null;
-            i += k.Length;
-            int e = json.IndexOf('"', i);
-            return e < 0 ? null : json.Substring(i, e - i);
+            // "anahtar":"değer" (iki nokta çevresinde boşluk olabilir)
+            var m = System.Text.RegularExpressions.Regex.Match(json,
+                "\"" + System.Text.RegularExpressions.Regex.Escape(key) + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+            return m.Success ? System.Text.RegularExpressions.Regex.Unescape(m.Groups[1].Value) : null;
         }
 
         // Cihaz ise /api/status JSON'u döner (name, fw, mdns alanları içerir)
@@ -199,7 +197,128 @@ namespace HavaMonitor
             foreach (Control c in Controls) c.Top += 52;
             Controls.Add(GithubKarti());
 
+            // Tehlike durumu şeridi (GitHub kartının altında)
+            // Pencere 50 px uzar: alta sabitli olanlar kendiliğinden iner,
+            // üste sabitli olanları biz kaydırırız, liste ise aynı kalır.
+            ClientSize = new Size(ClientSize.Width, ClientSize.Height + 50);
+            MinimumSize = new Size(MinimumSize.Width, MinimumSize.Height + 50);
+            foreach (Control c in Controls)
+            {
+                if (c.Top <= 56) continue;   // GitHub kartı
+                bool ust = (c.Anchor & AnchorStyles.Top) != 0, alt = (c.Anchor & AnchorStyles.Bottom) != 0;
+                if (ust && alt) { c.Top += 50; c.Height -= 50; }
+                else if (!alt) c.Top += 50;
+            }
+            durumSerit.SetBounds(20, 60, 520, 42);
+            durumSerit.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            durumSerit.Font = new Font("Segoe UI Semibold", 10.5f);
+            durumSerit.TextAlign = ContentAlignment.MiddleLeft;
+            durumSerit.Padding = new Padding(12, 0, 0, 0);
+            durumSerit.BackColor = Card; durumSerit.ForeColor = Mut;
+            durumSerit.Text = "Durum izleme: bir cihaz paneli açıldığında başlar";
+            Controls.Add(durumSerit);
+
+            tepsi.Icon = Icon ?? SystemIcons.Application;
+            tepsi.Text = "Hava Monitörü";
+            tepsi.Visible = true;
+            tepsi.DoubleClick += delegate { Show(); WindowState = FormWindowState.Normal; Activate(); };
+            tepsi.BalloonTipClicked += delegate { Show(); WindowState = FormWindowState.Normal; Activate(); };
+            Resize += delegate { if (WindowState == FormWindowState.Minimized && izlenen != null) Hide(); };
+            FormClosed += delegate { tepsi.Visible = false; tepsi.Dispose(); };
+            izlemeSaati.Interval = 4000;
+            izlemeSaati.Tick += delegate { DurumKontrol(); };
+            yanipSaati.Interval = 500;
+            yanipSaati.Tick += delegate
+            {
+                yanik = !yanik;
+                durumSerit.BackColor = yanik ? Color.FromArgb(127, 29, 29) : Color.FromArgb(185, 28, 28);
+            };
+
             Shown += delegate { AutoStart(); };
+        }
+
+        // ------------------------------------------------------------ tehlike uyarısı
+        static readonly string[] BASLIK = { "Hava temiz", "DİKKAT: Hava kirleniyor", "TEHLİKE: Gaz algılandı!" };
+        static readonly string[] METIN = {
+            "Ortam güvenli.",
+            "Gaz veya duman seviyesi yükseliyor. Ortamı havalandırın ve kaynağı kontrol edin.",
+            "Ortamı hemen terk edin ve pencereleri açın. Elektrik düğmelerine dokunmayın, ateş yakmayın. Acil: 112 · Doğalgaz arıza: 187"
+        };
+        readonly Label durumSerit = new Label();
+        readonly NotifyIcon tepsi = new NotifyIcon();
+        readonly System.Windows.Forms.Timer izlemeSaati = new System.Windows.Forms.Timer();
+        readonly System.Windows.Forms.Timer yanipSaati = new System.Windows.Forms.Timer();
+        bool yanik;
+        string izlenen;           // izlenen cihazın adresi
+        int sonSeviye = -1;
+        bool kontrolSuruyor;
+        TehlikeForm uyariPenceresi;
+
+        static int Seviye(string durum)
+        {
+            string d = (durum ?? "").ToUpperInvariant();
+            if (d == "ALARM") return 2;
+            if (d == "UYARI" || d == "WARN") return 1;
+            return 0;
+        }
+
+        void IzlemeyiBaslat(string host)
+        {
+            izlenen = host; sonSeviye = -1;
+            durumSerit.Text = "Durum izleniyor: " + host + " …";
+            izlemeSaati.Start();
+            DurumKontrol();
+        }
+
+        void DurumKontrol()
+        {
+            if (izlenen == null || kontrolSuruyor) return;
+            kontrolSuruyor = true;
+            string host = izlenen;
+            Task.Factory.StartNew(() => Probe.Try(host, 3000)).ContinueWith(t =>
+            {
+                kontrolSuruyor = false;
+                if (host != izlenen) return;
+                var d = t.Result;
+                if (d == null)
+                {
+                    durumSerit.Text = "⚠ Cihaza ulaşılamıyor: " + host;
+                    durumSerit.BackColor = Card; durumSerit.ForeColor = Mut;
+                    yanipSaati.Stop();
+                    return;
+                }
+                int sev = Seviye(d.Status);
+                string ad = d.Name ?? host;
+                SeritGuncelle(sev, ad);
+                if (sonSeviye == -1 ? sev > 0 : sev != sonSeviye) Uyar(sev, ad, sonSeviye);
+                sonSeviye = sev;
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        void SeritGuncelle(int sev, string ad)
+        {
+            durumSerit.Text = (sev >= 2 ? "🚨  " : sev == 1 ? "⚠  " : "●  ") + ad + ": " + BASLIK[sev];
+            durumSerit.ForeColor = sev == 0 ? Color.FromArgb(34, 197, 94) : Color.White;
+            if (sev >= 2) { if (!yanipSaati.Enabled) yanipSaati.Start(); }
+            else { yanipSaati.Stop(); durumSerit.BackColor = sev == 1 ? Color.FromArgb(180, 83, 9) : Card; }
+            tepsi.Text = ("Hava Monitörü – " + ad + ": " + BASLIK[sev]);
+            if (tepsi.Text.Length > 63) tepsi.Text = tepsi.Text.Substring(0, 63);
+            Text = sev > 0 ? (sev >= 2 ? "🚨 TEHLİKE – " : "⚠ DİKKAT – ") + ad + " · Hava Monitörü" : "Hava Monitörü";
+        }
+
+        void Uyar(int sev, string ad, int onceki)
+        {
+            if (sev == 0)
+            {
+                if (onceki > 0) tepsi.ShowBalloonTip(6000, "Tehlike geçti · " + ad, "Hava tekrar temiz.", ToolTipIcon.Info);
+                if (uyariPenceresi != null && !uyariPenceresi.IsDisposed) uyariPenceresi.Close();
+                return;
+            }
+            tepsi.ShowBalloonTip(10000, BASLIK[sev] + " – " + ad, METIN[sev], sev >= 2 ? ToolTipIcon.Error : ToolTipIcon.Warning);
+            Pencere.Yakip_Sondur(this);
+            if (uyariPenceresi != null && !uyariPenceresi.IsDisposed) uyariPenceresi.Close();
+            uyariPenceresi = new TehlikeForm(sev, ad, BASLIK[sev], METIN[sev]);
+            uyariPenceresi.Show();
         }
 
         const string GITHUB_URL = "https://github.com/kivo-sudo/HAVA-internet-control-system";
@@ -373,6 +492,7 @@ namespace HavaMonitor
             SaveLast(host);
             txtIp.Text = host;
             OpenUrl("http://" + host + "/");
+            IzlemeyiBaslat(host);
         }
 
         void OpenUrl(string url)
@@ -392,6 +512,80 @@ namespace HavaMonitor
                 SetStatus("Panel açıldı: " + url);
             }
             catch (Exception ex) { SetStatus("Açılamadı: " + ex.Message); }
+        }
+    }
+
+    /// Görev çubuğundaki pencere düğmesini yakıp söndürür (FlashWindowEx).
+    static class Pencere
+    {
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
+        public static void Yakip_Sondur(Form f)
+        {
+            try
+            {
+                var fi = new FLASHWINFO { hwnd = f.Handle, dwFlags = 3 | 12, uCount = uint.MaxValue, dwTimeout = 0 };
+                fi.cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf(fi);
+                FlashWindowEx(ref fi);
+            }
+            catch { }
+        }
+    }
+
+    /// Ekranın üstünde açılan, gözden kaçmayan tehlike penceresi.
+    class TehlikeForm : Form
+    {
+        readonly System.Windows.Forms.Timer sure = new System.Windows.Forms.Timer();
+        readonly int sev;
+        bool yanik;
+
+        public TehlikeForm(int seviye, string ad, string baslik, string metin)
+        {
+            sev = seviye;
+            Text = baslik + " – " + ad;
+            FormBorderStyle = FormBorderStyle.FixedToolWindow;
+            StartPosition = FormStartPosition.CenterScreen;
+            TopMost = true; ShowInTaskbar = true;
+            ClientSize = new Size(520, 250);
+            BackColor = sev >= 2 ? Color.FromArgb(185, 28, 28) : Color.FromArgb(180, 83, 9);
+            ForeColor = Color.White;
+            Font = new Font("Segoe UI", 10.5f);
+
+            var ikon = new Label { Text = sev >= 2 ? "🚨" : "⚠", Font = new Font("Segoe UI Emoji", 28f), AutoSize = false, Size = new Size(72, 64), TextAlign = ContentAlignment.MiddleCenter, Location = new Point(14, 14) };
+            var b = new Label { Text = baslik, Font = new Font("Segoe UI", 18f, FontStyle.Bold), AutoSize = true, Location = new Point(96, 20) };
+            var cihaz = new Label { Text = ad, Font = new Font("Segoe UI Semibold", 11f), AutoSize = true, Location = new Point(99, 58) };
+            var m = new Label { Text = metin, Location = new Point(22, 98), Size = new Size(476, 80) };
+            var tamam = new Button
+            {
+                Text = "Gördüm", FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = BackColor,
+                Font = new Font("Segoe UI", 11f, FontStyle.Bold), Size = new Size(140, 42), Location = new Point(358, 192), Cursor = Cursors.Hand
+            };
+            tamam.FlatAppearance.BorderSize = 0;
+            tamam.Click += delegate { Close(); };
+            Controls.AddRange(new Control[] { ikon, b, cihaz, m, tamam });
+            AcceptButton = tamam;
+
+            sure.Interval = sev >= 2 ? 600 : 2000;
+            int tik = 0;
+            sure.Tick += delegate
+            {
+                tik++;
+                if (sev >= 2)
+                {
+                    yanik = !yanik;
+                    BackColor = yanik ? Color.FromArgb(127, 29, 29) : Color.FromArgb(185, 28, 28);
+                    tamam.ForeColor = BackColor;
+                    if (tik % 4 == 0) System.Media.SystemSounds.Hand.Play();   // ALARM: susturulana kadar ses
+                }
+            };
+            Shown += delegate
+            {
+                (sev >= 2 ? System.Media.SystemSounds.Hand : System.Media.SystemSounds.Exclamation).Play();
+                sure.Start(); Activate();
+            };
+            FormClosed += delegate { sure.Stop(); sure.Dispose(); };
         }
     }
 

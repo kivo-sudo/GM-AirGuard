@@ -1,0 +1,8 @@
+# Linux betikleri her zaman LF satır sonuyla saklanır (Windows'ta CRLF'ye çevrilmesin)
+*.sh   text eol=lf
+*.py   text eol=lf
+*.svg  text eol=lf
+5_Linux_Kaynak_Kod/BENIOKU.txt text eol=lf
+*.tar.gz binary
+*.apk    binary
+*.exe    binary

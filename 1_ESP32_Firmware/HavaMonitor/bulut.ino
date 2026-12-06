@@ -259,8 +259,12 @@ void bulutTask(void*) {
     }
 
     unsigned long now = millis();
-    if (sonBilgi == 0 || now - sonBilgi >= 30000UL) {
+    // Tehlike seviyesi değişince 30 sn beklemeden hemen bildir (uygulamalar anında uyarsın)
+    static int sonSeviye = -1;
+    bool seviyeDegisti = (level != sonSeviye);
+    if (sonBilgi == 0 || seviyeDegisti || now - sonBilgi >= 30000UL) {
       sonBilgi = now;
+      sonSeviye = level;
       bulutBilgiGonder();
     }
 

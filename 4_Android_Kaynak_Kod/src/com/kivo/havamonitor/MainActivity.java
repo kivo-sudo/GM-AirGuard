@@ -1,8 +1,15 @@
 package com.kivo.havamonitor;
 
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Vibrator;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
@@ -53,10 +60,128 @@ public class MainActivity extends Activity {
     private volatile boolean scanning;
     private boolean autoTried;
 
+    // ---------------------------------------------------------------- tehlike uyarısı
+    private static final String KANAL = "tehlike";
+    static final String[] BASLIK = {
+        "Hava temiz",
+        "DİKKAT: Hava kirleniyor",
+        "TEHLİKE: Gaz algılandı!"
+    };
+    static final String[] METIN = {
+        "Ortam güvenli.",
+        "Gaz veya duman seviyesi yükseliyor. Ortamı havalandırın ve kaynağı kontrol edin.",
+        "Ortamı hemen terk edin ve pencereleri açın. Elektrik düğmelerine dokunmayın, ateş yakmayın. Acil: 112 · Doğalgaz arıza: 187"
+    };
+    private volatile Thread izleyici;      // yerel cihaz durumunu izleyen iş parçacığı
+    private volatile int yerelSeviye = 0;  // yerel cihazın son bilinen tehlike seviyesi
+
+    static int seviye(String durum) {
+        if (durum == null) return 0;
+        String d = durum.toUpperCase();
+        if (d.equals("ALARM")) return 2;
+        if (d.equals("UYARI") || d.equals("WARN")) return 1;
+        return 0;
+    }
+
+    private void kanalHazirla() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel k = new NotificationChannel(KANAL, "Tehlike uyarıları", NotificationManager.IMPORTANCE_HIGH);
+            k.setDescription("Hava kirlendiğinde veya gaz algılandığında uyarır");
+            k.enableVibration(true);
+            k.setVibrationPattern(new long[]{0, 400, 150, 400, 150, 400});
+            k.enableLights(true);
+            k.setLightColor(Color.RED);
+            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(k);
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+        }
+    }
+
+    /** Telefonun bildirim alanına tehlike uyarısı gönderir (seviye 0 = tehlike geçti). */
+    void telefonBildirimi(int sev, String baslik, String metin) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            Intent ac = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent pi = PendingIntent.getActivity(this, 0, ac,
+                    PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, KANAL) : new Notification.Builder(this);
+            b.setSmallIcon(sev > 0 ? android.R.drawable.ic_dialog_alert : android.R.drawable.ic_dialog_info)
+             .setContentTitle(baslik).setContentText(metin)
+             .setStyle(new Notification.BigTextStyle().bigText(metin))
+             .setContentIntent(pi).setAutoCancel(true)
+             .setColor(sev >= 2 ? Color.rgb(185, 28, 28) : (sev == 1 ? Color.rgb(180, 83, 9) : Color.rgb(13, 148, 136)));
+            if (Build.VERSION.SDK_INT < 26) {
+                b.setPriority(sev > 0 ? Notification.PRIORITY_MAX : Notification.PRIORITY_DEFAULT);
+                if (sev > 0) b.setDefaults(Notification.DEFAULT_ALL);
+            }
+            if (sev >= 2) b.setCategory(Notification.CATEGORY_ALARM);
+            nm.notify(1001, b.build());
+            if (sev > 0) {
+                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v != null && v.hasVibrator()) v.vibrate(sev >= 2 ? new long[]{0, 400, 150, 400, 150, 400} : new long[]{0, 250, 120, 250}, -1);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** Yerel cihaz panelinin üstüne renkli uyarı şeridi ekler / kaldırır. */
+    private void seritGoster(int sev, String baslik, String metin) {
+        js("(function(s,b,m){var e=document.getElementById('havaSerit');"
+            + "if(!e){if(!document.body)return;e=document.createElement('div');e.id='havaSerit';document.body.appendChild(e);"
+            + "var st=document.createElement('style');st.textContent='#havaSerit{position:fixed;left:0;right:0;top:0;z-index:2147483647;display:flex;gap:10px;align-items:center;padding:12px 14px;color:#fff;font:600 13px/1.35 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.4)}"
+            + "#havaSerit b{display:block;font-size:16px;font-weight:800}#havaSerit.u{background:#b45309}#havaSerit.a{background:#b91c1c;animation:hvS 1s steps(2,start) infinite}"
+            + "@keyframes hvS{50%{background:#7f1d1d}}#havaSerit button{margin-left:auto;flex:none;border:2px solid #fff;background:none;color:#fff;font:800 13px system-ui;padding:8px 12px;border-radius:8px}';"
+            + "document.head.appendChild(st);}"
+            + "if(!s){e.style.display='none';return;}e.style.display='flex';e.className=s>1?'a':'u';"
+            + "e.innerHTML='<span style=\"font-size:24px\">'+(s>1?'\\u{1F6A8}':'\\u26A0\\uFE0F')+'</span><div><b></b><span></span></div><button>Gördüm</button>';"
+            + "e.querySelector('b').textContent=b;e.querySelector('div span').textContent=m;"
+            + "e.querySelector('button').onclick=function(){e.style.display='none'};})("
+            + sev + "," + JSONObject.quote(baslik) + "," + JSONObject.quote(metin) + ")");
+    }
+
+    /** Yerel ağdaki cihazın durumunu 4 sn'de bir kontrol eder; seviye değişince uyarır. */
+    private void izlemeyiBaslat(final String host) {
+        izlemeyiDurdur();
+        yerelSeviye = 0;
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                int onceki = -1;
+                while (izleyici == Thread.currentThread()) {
+                    String j = probe(host, 3000);
+                    if (j != null) {
+                        try {
+                            JSONObject o = new JSONObject(j);
+                            int sev = seviye(o.optString("durum", o.optString("status")));
+                            String ad = o.optString("name", "Cihaz");
+                            yerelSeviye = sev;
+                            if (onceki != -1 && sev != onceki || onceki == -1 && sev > 0) {
+                                if (sev > 0 || onceki > 0)
+                                    telefonBildirimi(sev, (sev == 0 ? "Tehlike geçti · " : "") + BASLIK[sev] + " – " + ad, METIN[sev]);
+                                seritGoster(sev, BASLIK[sev] + " – " + ad, METIN[sev]);
+                            }
+                            onceki = sev;
+                        } catch (Exception ignored) { }
+                    }
+                    try { Thread.sleep(4000); } catch (InterruptedException e) { return; }
+                }
+            }
+        }, "tehlike-izleyici");
+        izleyici = t;
+        t.start();
+    }
+
+    private void izlemeyiDurdur() {
+        Thread t = izleyici;
+        izleyici = null;
+        if (t != null) t.interrupt();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("hava", MODE_PRIVATE);
+        kanalHazirla();
 
         Window w = getWindow();
         w.setStatusBarColor(Color.parseColor("#090A0C"));
@@ -85,6 +210,13 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
                 return handleUrl(Uri.parse(url));
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                // Sayfa yenilense de tehlike şeridi kaybolmasın
+                if (izleyici != null && yerelSeviye > 0 && url != null && !url.startsWith("file:"))
+                    seritGoster(yerelSeviye, BASLIK[yerelSeviye], METIN[yerelSeviye]);
             }
 
             @Override
@@ -152,6 +284,7 @@ public class MainActivity extends Activity {
         runOnUiThread(new Runnable() {
             @Override public void run() {
                 deviceHost = null;
+                izlemeyiDurdur();
                 String url = PICKER + "?manual=1";
                 if (msg != null) url += "&msg=" + Uri.encode(msg);
                 web.loadUrl(url);
@@ -320,6 +453,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     deviceHost = u.getHost();
+                    izlemeyiDurdur();   // bulutta uyarıyı panel (app.js) bildirir
                     web.loadUrl(url);
                 }
             });
@@ -332,13 +466,21 @@ public class MainActivity extends Activity {
                 @Override public void run() {
                     deviceHost = host;
                     web.loadUrl("http://" + host + "/");
+                    izlemeyiBaslat(host);
                 }
             });
+        }
+
+        /** Bulut panelinin (app.js) tehlike bildirimi: telefonun bildirim alanına gönderir. */
+        @JavascriptInterface
+        public void bildir(int sev, String baslik, String metin) {
+            telefonBildirimi(Math.max(0, Math.min(2, sev)), baslik, metin);
         }
     }
 
     @Override
     protected void onDestroy() {
+        izlemeyiDurdur();
         if (web != null) {
             web.setVisibility(View.GONE);
             web.destroy();

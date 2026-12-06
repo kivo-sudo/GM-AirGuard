@@ -87,6 +87,7 @@ const AUTH_ERR = {
 };
 $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  bildirimIzniIste();
   $('loginErr').textContent = '';
   $('loginBtn').disabled = true;
   try {
@@ -128,6 +129,7 @@ function showList(autoOpen) {
   listUnsub = onValue(ref(db, 'cihazlar'), (s) => {
     devices = s.val() || {};
     renderList();
+    tehlikeKontrol(devices);
     if (autoOpen && devices[autoOpen]) { const id = autoOpen; autoOpen = null; openDevice(id); }
   }, (err) => {
     listUnsub = null;
@@ -300,5 +302,123 @@ function closePanel() {
   $('frame').classList.add('hidden');
   $('conn').classList.add('hidden');
 }
+
+// ------------------------------------------------------------------ tehlike uyarısı
+// Cihaz durumu UYARI/ALARM olduğunda: ekranın üstünde renkli şerit, yanıp sönen
+// sekme başlığı, sesli uyarı, titreşim ve bildirim. Android uygulamasında ayrıca
+// telefonun kendi bildirimi (window.Hava.bildir) gönderilir.
+const SEVIYE = { TEMIZ: 0, OK: 0, UYARI: 1, WARN: 1, ALARM: 2 };
+const MESAJ = [
+  { baslik: 'Hava temiz', metin: 'Ortam güvenli.' },
+  { baslik: 'DİKKAT: Hava kirleniyor',
+    metin: 'Gaz veya duman seviyesi yükseliyor. Ortamı havalandırın ve kaynağı kontrol edin.' },
+  { baslik: 'TEHLİKE: Gaz algılandı!',
+    metin: 'Ortamı hemen terk edin ve pencereleri açın. Elektrik düğmelerine dokunmayın, ateş yakmayın. Acil: 112 · Doğalgaz arıza: 187' },
+];
+const onceki = {};          // cihaz id -> son bilinen seviye
+let onaylanan = {};          // cihaz id -> sesi susturulan seviye
+let sesZamanlayici = null, baslikZamanlayici = null;
+const asilBaslik = document.title;
+
+function seviyeOf(d) {
+  if (!d || !d.son || now() - d.son > ONLINE_MS) return 0;  // çevrim dışı cihaz uyarı üretmez
+  return SEVIYE[String(d.durum || '').toUpperCase()] || 0;
+}
+
+function bildirimIzniIste() {
+  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+  sesBaglami();  // tarayıcılar sesi ancak bir dokunuştan sonra açar
+}
+
+let ac = null;
+function sesBaglami() {
+  try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {}
+  return ac;
+}
+function bip(frekans, sure, bas) {
+  const c = sesBaglami(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'square'; o.frequency.value = frekans;
+  g.gain.setValueAtTime(0.0001, c.currentTime + bas);
+  g.gain.exponentialRampToValueAtTime(0.25, c.currentTime + bas + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + bas + sure);
+  o.connect(g).connect(c.destination); o.start(c.currentTime + bas); o.stop(c.currentTime + bas + sure + 0.05);
+}
+function sesCal(sev) {
+  if (sev >= 2) { [0, 0.25, 0.5].forEach((t) => bip(1760, 0.18, t)); }
+  else if (sev === 1) { bip(880, 0.25, 0); bip(660, 0.3, 0.3); }
+}
+
+function bildir(sev, ad, ust) {
+  const m = MESAJ[sev];
+  const baslik = (sev === 0 ? 'Tehlike geçti · ' : '') + m.baslik + ' – ' + ad;
+  try {
+    if (window.Hava && typeof window.Hava.bildir === 'function') window.Hava.bildir(sev, baslik, m.metin);
+    else if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(baslik, { body: m.metin, tag: 'hava-' + ust, renotify: true, requireInteraction: sev >= 2 });
+    }
+  } catch (e) {}
+  try { if (navigator.vibrate && sev > 0) navigator.vibrate(sev >= 2 ? [400, 150, 400, 150, 400] : [250, 120, 250]); } catch (e) {}
+}
+
+function serit() {
+  let el = document.getElementById('tehlikeSerit');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'tehlikeSerit';
+    el.setAttribute('role', 'alert');
+    document.body.prepend(el);
+  }
+  return el;
+}
+
+function tehlikeKontrol(list) {
+  let enYuksek = 0, kim = [];
+  Object.keys(list).forEach((id) => {
+    const d = list[id] || {};
+    const sev = seviyeOf(d);
+    const eski = onceki[id];
+    onceki[id] = sev;
+    if (sev > 0) {
+      if (sev > enYuksek) { enYuksek = sev; kim = []; }
+      if (sev === enYuksek) kim.push(d.ad || id);
+    }
+    if (eski === undefined) { if (sev > 0) { bildir(sev, d.ad || id, id); delete onaylanan[id]; } return; }
+    if (sev > eski) { bildir(sev, d.ad || id, id); delete onaylanan[id]; }
+    else if (sev === 0 && eski > 0) { bildir(0, d.ad || id, id); delete onaylanan[id]; }
+  });
+  goster(enYuksek, kim, list);
+}
+
+function goster(sev, kim, list) {
+  const el = serit();
+  clearInterval(sesZamanlayici); sesZamanlayici = null;
+  clearInterval(baslikZamanlayici); baslikZamanlayici = null;
+  document.title = asilBaslik;
+  document.documentElement.classList.toggle('tehlike-var', sev > 0);
+  if (sev === 0) { el.className = 'gizli'; el.innerHTML = ''; return; }
+  const m = MESAJ[sev];
+  const susturuldu = Object.keys(list).every((id) => seviyeOf(list[id]) < sev || onaylanan[id] >= sev);
+  el.className = sev >= 2 ? 'alarm' : 'uyari';
+  el.innerHTML = '<div class="ts-ikon">' + (sev >= 2 ? '🚨' : '⚠️') + '</div>' +
+    '<div class="ts-yazi"><b>' + esc(m.baslik) + '</b><span>' + esc(kim.join(', ')) + ' · ' + esc(m.metin) + '</span></div>' +
+    (susturuldu ? '' : '<button class="ts-btn" type="button">Gördüm</button>');
+  const b = el.querySelector('.ts-btn');
+  if (b) b.onclick = () => {
+    Object.keys(list).forEach((id) => { const s = seviyeOf(list[id]); if (s > 0) onaylanan[id] = s; });
+    goster(sev, kim, list);
+  };
+  if (!susturuldu) {
+    sesCal(sev);
+    sesZamanlayici = setInterval(() => sesCal(sev), sev >= 2 ? 2500 : 15000);
+  }
+  let ac2 = false;
+  const ust = (sev >= 2 ? '🚨 TEHLİKE' : '⚠️ DİKKAT') + ' – ' + kim.join(', ');
+  document.title = ust;
+  baslikZamanlayici = setInterval(() => { ac2 = !ac2; document.title = ac2 ? asilBaslik : ust; }, 1000);
+}
+// Çevrim dışı olan cihazların uyarısı zamanla düşsün
+setInterval(() => { if (Object.keys(devices).length) tehlikeKontrol(devices); }, 15000);
+document.addEventListener('click', () => sesBaglami(), { once: true });
 
 show('vLoading');
