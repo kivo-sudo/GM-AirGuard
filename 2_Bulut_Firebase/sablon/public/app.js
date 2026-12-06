@@ -23,6 +23,53 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+function hexToRgbFg(x) {
+  const h = String(x || '').replace('#', '');
+  if (h.length !== 6) return { rgb: '45,212,191', fg: '#041b17' };
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return { rgb: `${r},${g},${b}`, fg: (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.58 ? '#071312' : '#ffffff' };
+}
+function applyCloudTheme(theme, acc, rgb, fg) {
+  const r = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', r);
+  const mt = $('metaTheme');
+  if (mt) mt.setAttribute('content', r === 'light' ? '#f3f4f6' : '#090a0c');
+  const ds = document.documentElement.style;
+  if (acc) {
+    const m = rgb && fg ? { rgb, fg } : hexToRgbFg(acc);
+    ds.setProperty('--acc', acc);
+    ds.setProperty('--ar', m.rgb);
+    ds.setProperty('--af', m.fg);
+  } else {
+    ['--acc', '--ar', '--af'].forEach((k) => ds.removeProperty(k));
+  }
+}
+function syncSavedCloudTheme() {
+  try {
+    const t = localStorage.getItem('gm-theme') || 'auto';
+    const r = t === 'auto' ? (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
+    const a = localStorage.getItem('gm-acc') || '';
+    applyCloudTheme(r, a);
+  } catch (e) {}
+}
+syncSavedCloudTheme();
+try {
+  if (window.matchMedia) {
+    matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+      if ((localStorage.getItem('gm-theme') || 'auto') === 'auto') syncSavedCloudTheme();
+    });
+  }
+} catch (e) {}
+window.HAVA_THEME = applyCloudTheme;
+if ($('pwToggle')) {
+  $('pwToggle').addEventListener('click', () => {
+    const p = $('pass');
+    const showPw = p.type === 'password';
+    p.type = showPw ? 'text' : 'password';
+    $('pwToggle').textContent = showPw ? 'Gizle' : 'Göster';
+  });
+}
+
 let offset = 0;
 onValue(ref(db, '.info/serverTimeOffset'), (s) => { offset = s.val() || 0; });
 const now = () => Date.now() + offset;
@@ -111,7 +158,7 @@ function renderList() {
   $('devs').innerHTML = ids.map((id) => {
     const d = devices[id] || {};
     const on = d.son && now() - d.son < ONLINE_MS;
-    const durum = on ? (d.durum || '') : 'çevrim dışı';
+    const durum = on ? (d.durum || 'Normal') : 'Çevrim dışı';
     return '<div class="card dev ' + (on ? 'on ' : '') + esc(d.durum) + '" data-id="' + esc(id) + '">' +
       '<div class="top"><span class="dot"></span><b>' + esc(d.ad || id) + '</b><span class="st">' + esc(durum) + '</span></div>' +
       '<div class="vals">' +

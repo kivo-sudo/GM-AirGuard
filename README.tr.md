@@ -6,7 +6,7 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 
 *Geleceğin Mühendisleri adlı öğrenci grubu tarafından yapılmıştır.*
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.4.0-38E8FF)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.5.0-2DD4BF)
 
 ## ⬇️ Uygulamayı indir
 

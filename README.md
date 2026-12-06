@@ -6,7 +6,7 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 *Developed by the student group "Geleceğin Mühendisleri" (Engineers of the Future).*
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.4.0-38E8FF)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.5.0-2DD4BF)
 
 ## ⬇️ Download the app
 

@@ -18,8 +18,8 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Hava Monitörü")]
 [assembly: System.Reflection.AssemblyProduct("Hava Monitörü")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
 
 namespace HavaMonitor
 {
@@ -131,9 +131,9 @@ namespace HavaMonitor
         }
         volatile bool scanning;
 
-        static readonly Color Bg = Color.FromArgb(11, 18, 32);
-        static readonly Color Card = Color.FromArgb(20, 30, 50);
-        static readonly Color Accent = Color.FromArgb(56, 232, 255);
+        static readonly Color Bg = Color.FromArgb(9, 10, 12);
+        static readonly Color Card = Color.FromArgb(17, 19, 23);
+        static readonly Color Accent = Color.FromArgb(45, 212, 191);
         static readonly Color Fg = Color.FromArgb(226, 232, 240);
         static readonly Color Mut = Color.FromArgb(148, 163, 184);
 

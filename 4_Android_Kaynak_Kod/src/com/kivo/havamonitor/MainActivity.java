@@ -59,11 +59,11 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("hava", MODE_PRIVATE);
 
         Window w = getWindow();
-        w.setStatusBarColor(Color.parseColor("#0B1220"));
-        w.setNavigationBarColor(Color.parseColor("#0B1220"));
+        w.setStatusBarColor(Color.parseColor("#090A0C"));
+        w.setNavigationBarColor(Color.parseColor("#090A0C"));
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#0B1220"));
+        web.setBackgroundColor(Color.parseColor("#090A0C"));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
