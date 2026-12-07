@@ -17,9 +17,9 @@ if (-not (Test-Path $ico)) {
         $g = [System.Drawing.Graphics]::FromImage($bmp)
         $g.SmoothingMode = 'AntiAlias'
         $g.Clear([System.Drawing.Color]::Transparent)
-        $bg = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(11, 18, 32))
+        $bg = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(9, 10, 12))
         $g.FillEllipse($bg, 0, 0, $s - 1, $s - 1)
-        $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(56, 232, 255)), ([Math]::Max(1.5, $s / 14))
+        $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(45, 212, 191)), ([Math]::Max(1.5, $s / 14))
         $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
         $u = $s / 24.0
         $g.DrawLine($pen, 5 * $u, 9 * $u, 15 * $u, 9 * $u)

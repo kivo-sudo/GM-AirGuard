@@ -99,7 +99,15 @@ $('loginForm').addEventListener('submit', async (e) => {
   }
 });
 $('outBtn').addEventListener('click', () => { closePanel(); signOut(auth); });
-$('backBtn').addEventListener('click', () => { closePanel(); showList(); });
+$('backBtn').addEventListener('click', () => {
+  if (history.state && history.state.cihaz) { history.back(); return; }
+  closePanel(); showList();
+});
+window.addEventListener('popstate', () => {
+  const id = new URLSearchParams(location.search).get('cihaz');
+  if (id && devices[id]) { if (curId !== id) openDevice(id, true); }
+  else if (curId) { closePanel(); showList(null, true); }
+});
 
 let listUnsub = null;
 onAuthStateChanged(auth, (u) => {
@@ -119,12 +127,12 @@ onAuthStateChanged(auth, (u) => {
 
 // ------------------------------------------------------------------ cihaz listesi
 let devices = {};
-function showList(autoOpen) {
+function showList(autoOpen, skipHistory) {
   show('vList');
   $('backBtn').classList.add('hidden');
   $('conn').classList.add('hidden');
   $('barTitle').textContent = 'Hava Monitörü';
-  history.replaceState(null, '', location.pathname);
+  if (!skipHistory && !autoOpen) history.replaceState(null, '', location.pathname);
   if (listUnsub) return;
   listUnsub = onValue(ref(db, 'cihazlar'), (s) => {
     devices = s.val() || {};
@@ -262,7 +270,7 @@ async function template() {
   return tplCache;
 }
 
-async function openDevice(id) {
+async function openDevice(id, fromPop) {
   curId = id;
   stats = { ok: 0, fail: 0, lastMs: 0 };
   const d = devices[id] || {};
@@ -273,7 +281,12 @@ async function openDevice(id) {
   $('panelLoad').classList.remove('hidden');
   $('backBtn').classList.remove('hidden');
   $('barTitle').textContent = d.ad || id;
-  history.replaceState(null, '', '?cihaz=' + encodeURIComponent(id));
+  if (!fromPop) {
+    const qId = new URLSearchParams(location.search).get('cihaz');
+    const target = '?cihaz=' + encodeURIComponent(id);
+    if (qId !== id) history.pushState({ cihaz: id }, '', target);
+    else history.replaceState({ cihaz: id }, '', target);
+  }
   const on = d.son && now() - d.son < ONLINE_MS;
   $('panelLoadTxt').textContent = on ? 'Cihaza bağlanılıyor…' :
     'Cihaz şu an çevrim dışı görünüyor (son görülme: ' + (d.son ? ago(now() - d.son) : '-') + '). Yine de bağlanmaya çalışılıyor…';

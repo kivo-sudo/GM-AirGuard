@@ -13,13 +13,13 @@ Yukarıdaki bağlantıya dokunun; APK telefonunuza hemen iner.
 3. **Yükle**'ye dokunun. Google Play Protect uyarı verirse **Yine de yükle**'yi seçin.
 4. Uygulamayı açın.
    - Evde, cihazla aynı Wi-Fi'deyseniz cihaz otomatik bulunur.
-   - Dışarıdaysanız **İnternetten (bulut)** bölümüne `hava-monitor.web.app` yazın.
+   - Dışarıdaysanız **İnternetten (bulut)** bölümündeki **İnternetten bağlan** düğmesine dokunun.
 
 | | |
 |---|---|
 | Gerekli sürüm | Android 5.0 ve üzeri |
-| Boyut | ~25 KB |
-| İzinler | Yalnızca internet ve Wi-Fi durumu |
+| Boyut | ~321 KB |
+| İzinler | İnternet, Wi-Fi durumu, bildirim ve titreşim (tehlike uyarıları) |
 
 > iPhone/iPad APK kuramaz. iOS kullanıcıları Safari'de **https://hava-monitor.web.app** adresini açıp **Paylaş → Ana Ekrana Ekle** yapabilir.
 

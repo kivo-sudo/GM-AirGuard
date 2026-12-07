@@ -40,10 +40,12 @@ a{color:var(--acc)}
 <h2>Klasörde ne var?</h2>
 <table>
 <tr><th>Klasör</th><th>İçerik</th></tr>
-<tr><td><code>1_ESP32_Firmware\HavaMonitor</code></td><td>Cihaz yazılımı (v1.5.0). <code>HavaMonitor.ino</code> açılır; <code>bulut.ino</code> ve <code>webpages.h</code> otomatik gelir.</td></tr>
+<tr><td><code>1_ESP32_Firmware\HavaMonitor</code></td><td>Cihaz yazılımı (v1.5.1). <code>HavaMonitor.ino</code> açılır; <code>bulut.ino</code> ve <code>webpages.h</code> otomatik gelir.</td></tr>
 <tr><td><code>2_Bulut_Firebase</code></td><td>Bulut paneli ve <code>KURULUM.bat</code> (Firebase kurulumu, tekrar çalıştırılabilir).</td></tr>
 <tr><td><code>0_Windows_Indir</code></td><td><code>HavaMonitor-Windows-Kurulum.exe</code> – Windows kurulum sihirbazı.</td></tr>
-<tr><td><code>0_Android_Indir</code></td><td><code>HavaMonitor-Android.apk</code> – Android uygulaması.</td></tr><tr><td><code>3_Windows_Kaynak_Kod</code> / <code>4_Android_Kaynak_Kod</code></td><td>Uygulamaların kaynak kodları.</td></tr>
+<tr><td><code>0_Android_Indir</code></td><td><code>HavaMonitor-Android.apk</code> – Android uygulaması.</td></tr>
+<tr><td><code>0_Linux_Indir</code></td><td><code>HavaMonitor-Linux.AppImage</code> ve <code>HavaMonitor-Linux.tar.gz</code> – Linux uygulaması.</td></tr>
+<tr><td><code>3_Windows_Kaynak_Kod</code> / <code>4_Android_Kaynak_Kod</code> / <code>5_Linux_Kaynak_Kod</code></td><td>Uygulamaların kaynak kodları.</td></tr>
 <tr><td><code>CIHAZ_BILGILERI.txt</code></td><td>Kurulumdan sonra oluşur: panel adresi ve cihaza girilecek bilgiler. <b>Kimseyle paylaşmayın.</b></td></tr>
 </table>
 
@@ -63,7 +65,7 @@ a{color:var(--acc)}
 <p>Ayarlarınız (Wi-Fi, eşikler, LCD) silinmez; cihaz kaldığı yerden devam eder.</p>
 
 <h2>2. Firebase kurulumu</h2>
-<p>Bu adımı Claude ile birlikte yapıyorsanız onun yönlendirmesini izleyin. Tek başınıza yapacaksanız:</p>
+<p>Firebase projesini ve bulut panelini oluşturmak için:</p>
 <ol>
 <li><a href="https://console.firebase.google.com">console.firebase.google.com</a> adresinde Google hesabınızla <b>Proje oluştur</b> deyin (Google Analytics gerekmez).</li>
 <li>Sol menü <b>Derleme (Build) → Authentication → Başlayın → E-posta/Şifre → Etkinleştir</b>.</li>
@@ -80,7 +82,7 @@ a{color:var(--acc)}
 <h2>3. Cihazı buluta bağlayın</h2>
 <ol>
 <li>Cihazla <b>aynı Wi-Fi'deyken</b> yerel paneli açın (Windows uygulaması, telefon uygulaması veya tarayıcıda cihazın IP adresi).</li>
-<li><b>Kontroller → Bulut bağlantısı</b> düğmesine basın (veya <code>http://&lt;cihaz-ip&gt;/bulut</code>).</li>
+<li><b>Hızlı İşlemler → Bulut bağlantısı</b> düğmesine basın (veya <code>http://&lt;cihaz-ip&gt;/bulut</code>).</li>
 <li><b>Bulut bağlantısı açık</b> kutusunu işaretleyin, <code>CIHAZ_BILGILERI.txt</code> içindeki 4 bilgiyi kopyalayıp yapıştırın, <b>Kaydet</b>.</li>
 <li>Durum birkaç saniye içinde <b>bağlı</b> olur. Yeniden başlatma gerekmez.</li>
 </ol>
@@ -89,7 +91,8 @@ a{color:var(--acc)}
 <ul>
 <li><b>Tarayıcı:</b> <code>https://&lt;proje&gt;.web.app</code> → e-posta/şifre → cihazı seçin.</li>
 <li><b>Windows:</b> <code>HavaMonitor.exe</code> → alttaki “İnternetten (bulut)” kutusuna adresi bir kez yazın → <b>Bulut paneli</b>.</li>
-<li><b>Android:</b> uygulamada “İnternetten (bulut)” kutusuna adresi bir kez yazın → <b>Aç</b>. (Yeni APK eski sürümün üstüne kurulur.)</li>
+<li><b>Android:</b> uygulamada “İnternetten (bulut)” bölümündeki <b>İnternetten bağlan</b> düğmesine dokunun. (Yeni APK eski sürümün üstüne kurulur.)</li>
+<li><b>Linux:</b> <code>HavaMonitor-Linux.AppImage</code> dosyasını çalıştırın veya <code>HavaMonitor-Linux.tar.gz</code> ile kurup menüden / terminalden <code>hava-monitor</code> açın.</li>
 </ul>
 <div class="note"><b>Güvenlik için yalnızca evde yapılabilenler:</b> fabrika ayarlarına dönme, .bin yükleme, kurulum sihirbazı, Wi-Fi tarama ve bulut ayarları. Bunlar yanlışlıkla yapılırsa cihaz internetten erişilemez hale gelebilir. Buluttan Wi-Fi adını değiştirirseniz de uygulama ayrıca onay ister.</div>
 

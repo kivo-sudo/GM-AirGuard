@@ -18,8 +18,8 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Hava Monitörü")]
 [assembly: System.Reflection.AssemblyProduct("Hava Monitörü")]
-[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.1.0")]
 
 namespace HavaMonitor
 {
@@ -328,7 +328,7 @@ namespace HavaMonitor
             var kart = new Panel { Location = new Point(20, 12), Size = new Size(372, 40), BackColor = Card, Cursor = Cursors.Hand };
             kart.Paint += (s, e) =>
             {
-                using (var p = new Pen(Color.FromArgb(48, 64, 96)))
+                using (var p = new Pen(Color.FromArgb(38, 44, 54)))
                     e.Graphics.DrawRectangle(p, 0, 0, kart.Width - 1, kart.Height - 1);
             };
             var ikon = new PictureBox { Location = new Point(10, 8), Size = new Size(24, 24), SizeMode = PictureBoxSizeMode.Zoom, Cursor = Cursors.Hand };
@@ -350,7 +350,7 @@ namespace HavaMonitor
                 catch (Exception ex) { SetStatus("GitHub açılamadı: " + ex.Message); }
             };
             kart.Click += ac; ikon.Click += ac; yazi.Click += ac;
-            EventHandler isikla = delegate { kart.BackColor = Color.FromArgb(28, 42, 68); };
+            EventHandler isikla = delegate { kart.BackColor = Color.FromArgb(26, 30, 38); };
             EventHandler sondur = delegate { if (!kart.ClientRectangle.Contains(kart.PointToClient(Cursor.Position))) kart.BackColor = Card; };
             foreach (Control c in new Control[] { kart, ikon, yazi }) { c.MouseEnter += isikla; c.MouseLeave += sondur; }
             kart.Controls.Add(ikon); kart.Controls.Add(yazi);

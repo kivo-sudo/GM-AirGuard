@@ -1,8 +1,8 @@
 ﻿# Hava Monitörü Android APK derleme betiği (Gradle'sız: aapt2 + javac + d8 + apksigner)
-# Gerekli: C:\Users\karah\android-build altında JDK 17 ve Android SDK (build-tools 34, android-34)
+# Gerekli: C:\Users\<kullanıcı>\android-build altında JDK 17 ve Android SDK (build-tools 34, android-34)
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$tools = 'C:\Users\karah\android-build'
+$tools = Join-Path $env:USERPROFILE 'android-build'
 $env:JAVA_HOME = (Get-ChildItem "$tools\jdk" -Directory | Select-Object -First 1).FullName
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $bt = "$tools\sdk\build-tools\34.0.0"

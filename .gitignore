@@ -11,8 +11,11 @@ GONDERILECEK_Cihaz_Yazilimi.zip
 2_Bulut_Firebase/araclar/
 4_Android_Kaynak_Kod/build/
 3_Windows_Kaynak_Kod/cikti/
+__pycache__/
+*.pyc
 *.exe
 *.apk
+*.AppImage
 *.bin
 *.idsig
 .firebase/
@@ -22,6 +25,7 @@ database-debug.log
 # ---- İndirilebilir hazır uygulamalar (bilerek depoda) ----
 !0_Android_Indir/HavaMonitor-Android.apk
 !0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe
+!0_Linux_Indir/HavaMonitor-Linux.AppImage
 
 # ---- Sistem ----
 Thumbs.db

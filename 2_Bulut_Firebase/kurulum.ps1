@@ -91,27 +91,39 @@ Bilgi "Veritabanı: $dbUrl"
 # ------------------------------------------------------------------ 3. Hesaplar
 Baslik '3/5  Giriş hesapları'
 $apiKey = $cfg.apiKey
+function KimlikIstek([string]$islem, [string]$govde) {
+    $wc = New-Object Net.WebClient
+    $wc.Headers['Content-Type'] = 'application/json'
+    $wc.Encoding = [Text.Encoding]::UTF8
+    try {
+        $r = $wc.UploadString("https://identitytoolkit.googleapis.com/v1/accounts:${islem}?key=$apiKey", $govde) | ConvertFrom-Json
+        return @{ uid = $r.localId; hata = $null }
+    } catch [Net.WebException] {
+        $hata = $_.Exception.Message
+        if ($_.Exception.Response) {
+            $sr = New-Object IO.StreamReader($_.Exception.Response.GetResponseStream())
+            $txt = $sr.ReadToEnd()
+            try { $hata = ($txt | ConvertFrom-Json).error.message } catch { $hata = $txt }
+        }
+        return @{ uid = $null; hata = "$hata" }
+    }
+}
 function Hesap([string]$email, [string]$sifre) {
     $govde = @{ email = $email; password = $sifre; returnSecureToken = $true } | ConvertTo-Json
     foreach ($islem in 'signUp', 'signInWithPassword') {
         while ($true) {
-            try {
-                $r = Invoke-RestMethod -Method Post -ContentType 'application/json' -Body $govde `
-                    -Uri "https://identitytoolkit.googleapis.com/v1/accounts:${islem}?key=$apiKey"
-                return $r.localId
-            } catch {
-                $msg = ''
-                try { $msg = (($_.ErrorDetails.Message | ConvertFrom-Json).error.message) } catch { $msg = $_.Exception.Message }
-                if ($msg -match 'EMAIL_EXISTS') { break }   # zaten var -> giriş yap
-                if ($msg -match 'OPERATION_NOT_ALLOWED|CONFIGURATION_NOT_FOUND|PASSWORD_LOGIN_DISABLED') {
-                    Bekle ('E-posta/şifre girişi kapalı. Firebase konsolunda: Derleme (Build) > Authentication > "Başlayın" > ' +
-                           'Sign-in method > "E-posta/Şifre" > Etkinleştir > Kaydet. https://console.firebase.google.com/project/' + $ProjeId + '/authentication/providers')
-                    continue
-                }
-                if ($msg -match 'INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD') { throw "$email zaten kayıtlı ama şifre farklı. Doğru şifreyi girin veya Firebase konsolundan şifreyi sıfırlayın." }
-                if ($msg -match 'WEAK_PASSWORD') { throw 'Şifre en az 6 karakter olmalı.' }
-                throw "Hesap işlemi başarısız ($email): $msg"
+            $r = KimlikIstek $islem $govde
+            if ($r.uid) { return $r.uid }
+            $msg = $r.hata
+            if ($msg -match 'EMAIL_EXISTS') { break }   # zaten var -> giriş yap
+            if ($msg -match 'OPERATION_NOT_ALLOWED|CONFIGURATION_NOT_FOUND|PASSWORD_LOGIN_DISABLED') {
+                Bekle ('E-posta/şifre girişi kapalı. Firebase konsolunda: Derleme (Build) > Authentication > "Başlayın" > ' +
+                       'Sign-in method > "E-posta/Şifre" > Etkinleştir > Kaydet. https://console.firebase.google.com/project/' + $ProjeId + '/authentication/providers')
+                continue
             }
+            if ($msg -match 'INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD') { throw "$email zaten kayıtlı ama şifre farklı. Doğru şifreyi girin veya Firebase konsolundan şifreyi sıfırlayın." }
+            if ($msg -match 'WEAK_PASSWORD') { throw 'Şifre en az 6 karakter olmalı.' }
+            throw "Hesap işlemi başarısız ($email): $msg"
         }
     }
 }
@@ -196,7 +208,7 @@ PANEL ADRESİ (telefon / bilgisayar):
 
 CİHAZA GİRİLECEK BİLGİLER
   Cihazla aynı Wi-Fi'deyken tarayıcıda cihazın yerel panelini açın:
-  Kontroller > "Bulut bağlantısı"  (veya http://<cihaz-ip>/bulut)
+  Hızlı İşlemler > "Bulut bağlantısı"  (veya http://<cihaz-ip>/bulut)
   "Bulut bağlantısı açık" kutusunu işaretleyip şunları yapıştırın:
 
   API anahtarı       : $apiKey
@@ -232,7 +244,7 @@ if (Test-Path $paket) { Remove-Item -Recurse -Force $paket }
 New-Item -ItemType Directory -Force $paket | Out-Null
 Copy-Item $fwKlasor (Join-Path $paket 'HavaMonitor') -Recurse
 $oku = @"
-HAVA MONİTÖRÜ v1.5.0 - CİHAZA YÜKLEME
+HAVA MONİTÖRÜ v1.5.1 - CİHAZA YÜKLEME
 =====================================
 1. Arduino IDE'de HavaMonitor\HavaMonitor.ino dosyasını açın.
 2. Araçlar > Kart Yöneticisi: "esp32" (Espressif) paketi
@@ -245,7 +257,7 @@ HAVA MONİTÖRÜ v1.5.0 - CİHAZA YÜKLEME
 4. Yükle. Cihaz Wi-Fi'ye bağlanınca kendiliğinden buluta bağlanır;
    başka bir şey girmeniz gerekmez. Mevcut ayarlar silinmez.
 
-Kontrol: cihazın yerel panelinde Kontroller > "Bulut bağlantısı" -> Durum: bağlı
+Kontrol: cihazın yerel panelinde Hızlı İşlemler > "Bulut bağlantısı" -> Durum: bağlı
 Panel: $panel
 
 Bu klasör cihaz şifresini içerir; başkalarıyla paylaşmayın.

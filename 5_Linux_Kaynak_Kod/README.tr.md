@@ -11,6 +11,7 @@
 | `hava-monitor.svg` | Uygulama simgesi. |
 | `BENIOKU.txt` | Paketin içindeki kısa anlatım. |
 | `build.ps1` | Windows'ta `..\0_Linux_Indir\HavaMonitor-Linux.tar.gz` paketini üretir; satır sonlarını LF'ye çevirir. |
+| `build-appimage.sh` | Linux'ta hem `..\0_Linux_Indir\HavaMonitor-Linux.tar.gz` paketini hem `..\0_Linux_Indir\HavaMonitor-Linux.AppImage` dosyasını üretir. |
 
 ## Nasıl çalışır
 

@@ -11,6 +11,7 @@
 | `hava-monitor.svg` | App icon. |
 | `BENIOKU.txt` | Short instructions shipped in the package. |
 | `build.ps1` | Builds `..\0_Linux_Indir\HavaMonitor-Linux.tar.gz` on Windows, converting line endings to LF. |
+| `build-appimage.sh` | Builds both `..\0_Linux_Indir\HavaMonitor-Linux.tar.gz` and `..\0_Linux_Indir\HavaMonitor-Linux.AppImage` on Linux. |
 
 ## How it works
 
