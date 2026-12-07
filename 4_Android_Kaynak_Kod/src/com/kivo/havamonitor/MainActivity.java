@@ -52,6 +52,8 @@ public class MainActivity extends Activity {
 
     private static final String PICKER = "file:///android_asset/baglan.html";
     private static final int FILE_REQ = 41;
+    /** İnternetten bağlanılan bulut paneli (kullanıcıya gösterilmez). */
+    private static final String BULUT = "https://hava-monitor.web.app";
 
     private WebView web;
     private SharedPreferences prefs;
@@ -223,7 +225,7 @@ public class MainActivity extends Activity {
             public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                 if (Build.VERSION.SDK_INT >= 23 && req.isForMainFrame()
                         && !req.getUrl().toString().startsWith("file:")) {
-                    showPicker("Cihaza ulaşılamadı: " + req.getUrl().getHost());
+                    showPicker(hataMesaji(req.getUrl().getHost()));
                 }
             }
 
@@ -231,7 +233,7 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView v, int code, String desc, String failingUrl) {
                 if (Build.VERSION.SDK_INT < 23 && failingUrl != null && !failingUrl.startsWith("file:")) {
-                    showPicker("Cihaza ulaşılamadı: " + Uri.parse(failingUrl).getHost());
+                    showPicker(hataMesaji(Uri.parse(failingUrl).getHost()));
                 }
             }
         });
@@ -273,6 +275,13 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, u));
         } catch (Exception ignored) { }
         return true;
+    }
+
+    /** Bulut adresi hata mesajında da görünmesin. */
+    private static String hataMesaji(String host) {
+        if (host != null && host.equalsIgnoreCase(Uri.parse(BULUT).getHost()))
+            return "İnternet üzerinden bağlanılamadı. İnternet bağlantınızı kontrol edin.";
+        return "Cihaza ulaşılamadı: " + host;
     }
 
     private static String hostOnly(String h) {
@@ -439,22 +448,14 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** Uygulamaya gömülü bulut (Firebase) panelini açar; o sitenin içindeki gezinme uygulamada kalır. */
         @JavascriptInterface
-        public String cloudUrl() {
-            return prefs.getString("bulut", "");
-        }
-
-        /** Bulut (Firebase) panelini açar; o sitenin içindeki gezinme uygulamada kalır. */
-        @JavascriptInterface
-        public void openUrl(final String url) {
-            final Uri u = Uri.parse(url);
-            if (u.getHost() == null || !("https".equals(u.getScheme()) || "http".equals(u.getScheme()))) return;
-            prefs.edit().putString("bulut", url).apply();
+        public void openCloud() {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
-                    deviceHost = u.getHost();
+                    deviceHost = Uri.parse(BULUT).getHost();
                     izlemeyiDurdur();   // bulutta uyarıyı panel (app.js) bildirir
-                    web.loadUrl(url);
+                    web.loadUrl(BULUT);
                 }
             });
         }

@@ -70,11 +70,8 @@ input:focus{border-color:var(--acc)}
 
 <div class="card">
   <h2>İnternetten (bulut)</h2>
-  <div class="row">
-    <input id="cloud" placeholder="ör. hava-ev.web.app" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <button class="pri" onclick="cloud()">Aç</button>
-  </div>
-  <div class="hint">Evden uzaktayken kullanın. Adres, kurulumda oluşan CIHAZ_BILGILERI.txt dosyasında yazar.</div>
+  <button class="pri" onclick="cloud()">İnternetten bağlan</button>
+  <div class="hint">Evden uzaktayken kullanın.</div>
 </div>
 
 <script>
@@ -95,15 +92,9 @@ function onScanDone(found,nets){
   $('scanBtn').disabled=false;$('prog').style.width='100%';
   if(found>0)msg(found+' cihaz bulundu. Açmak için dokunun.');
   else if(nets===0)msg('Wi-Fi bağlantısı bulunamadı. Wi-Fi\'yi açıp tekrar deneyin.',true);
-  else if(Hava.cloudUrl())msg('Yerel ağda cihaz yok. Evden uzaktaysanız aşağıdaki "İnternetten (bulut)" bölümünü kullanın.',true);
-  else msg('Cihaz bulunamadı. Aynı ağda olduğunuzdan emin olun veya IP\'yi elle girin.',true);
+  else msg('Cihaz bulunamadı. Aynı ağda olduğunuzdan emin olun, IP\'yi elle girin veya evden uzaktaysanız "İnternetten bağlan" düğmesini kullanın.',true);
 }
-function cloud(){
-  var u=$('cloud').value.trim();if(!u)return;
-  if(!/^https?:\/\//i.test(u))u='https://'+u;
-  msg('Bulut paneli açılıyor…');Hava.openUrl(u);
-}
-$('cloud').addEventListener('keydown',function(e){if(e.key==='Enter')cloud()});
+function cloud(){msg('İnternetten bağlanılıyor…');Hava.openCloud()}
 function startScan(){$('scanBtn').disabled=true;$('prog').style.width='0';msg('Ağ taranıyor…');Hava.scan()}
 var pendingAuto=false;
 function onProbe(host,txt){
@@ -119,7 +110,6 @@ $('ip').addEventListener('keydown',function(e){if(e.key==='Enter')manual()});
   var q=new URLSearchParams(location.search);
   var last=Hava.lastHost();
   if(last)$('ip').value=last;
-  $('cloud').value=Hava.cloudUrl()||'';
   if(q.get('msg'))msg(q.get('msg'),true);
   if(q.get('manual'))return;
   if(!Hava.shouldAuto())return;

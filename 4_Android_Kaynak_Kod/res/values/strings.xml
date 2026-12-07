@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Hava Monitörü</string>
-    <color name="ic_bg">#090A0C</color>
+    <color name="ic_bg">#1E5A70</color>
 </resources>
