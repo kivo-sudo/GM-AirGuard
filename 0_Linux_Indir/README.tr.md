@@ -1,6 +1,6 @@
 [🇬🇧 English](README.md) | **🇹🇷 Türkçe**
 
-# 🐧 Linux için indir
+# <img src="../docs/logolar/linux-tux.svg" alt="Linux" height="42" align="center"> &nbsp;Linux için indir
 
 ### ⬇️ [HavaMonitor-Linux.tar.gz](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz)
 
