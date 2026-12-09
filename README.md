@@ -6,7 +6,7 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 *Developed by the student group "Geleceğin Mühendisleri" (Engineers of the Future).*
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.5.0-2DD4BF)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.5.1-2DD4BF)
 
 ## ⬇️ Download the app
 
@@ -14,7 +14,7 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 |---|---|---|
 | <img src="docs/logolar/android.svg" alt="Android" height="30" align="center"> &nbsp;**Android** | [**HavaMonitor-Android.apk**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk) | [Step by step](0_Android_Indir) |
 | <img src="docs/logolar/windows.svg" alt="Windows" height="26" align="center"> &nbsp;**Windows** | [**HavaMonitor-Windows-Kurulum.exe**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe) | [Step by step](0_Windows_Indir) |
-| <img src="docs/logolar/linux-tux.svg" alt="Linux" height="32" align="center"> &nbsp;**Linux** | [**HavaMonitor-Linux.tar.gz**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz) | [Step by step](0_Linux_Indir) |
+| <img src="docs/logolar/linux-tux.svg" alt="Linux" height="32" align="center"> &nbsp;**Linux** | [**HavaMonitor-Linux.AppImage**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage) · [**HavaMonitor-Linux.tar.gz**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz) | [Step by step](0_Linux_Indir) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logolar/apple-beyaz.svg"><img src="docs/logolar/apple.svg" alt="iPhone" height="28" align="center"></picture> &nbsp;**Browser / iPhone** | [hava-monitor.web.app](https://hava-monitor.web.app) | No installation needed |
 
 > The apps' interface is currently in Turkish.
@@ -23,10 +23,10 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 - **Sensors:** MQ-2 gas, DHT11 temperature/humidity, IR and LDR light sensors, combined into a single **danger index** (0–100).
 - **Alerts:** 20x4 LCD, traffic-light LEDs and a buzzer on the device. **The apps warn you too:** when the air gets polluted or gas is detected, they show a flashing banner, play an alarm and send a notification that says what to do.
-- **Local web dashboard:** live charts (5 min – 1 year), settings, LCD layout editor and calibration.
+- **Local web dashboard:** live charts (live, 10 min – 1 year), settings, LCD layout editor and calibration.
 - **Internet access:** password-protected login through Firebase. The cloud dashboard is identical to the local one.
 - **Wireless updates:** CiftPulsar OTA (Wi-Fi + BLE).
-- **Apps:** Windows (`.exe`), Android (`.apk`) and Linux (`.tar.gz`). They find the device automatically on the local network and use the cloud dashboard when you are away from home.
+- **Apps:** Windows (`.exe`), Android (`.apk`) and Linux (`.AppImage`, `.tar.gz`). They find the device automatically on the local network and use the cloud dashboard when you are away from home.
 
 ## Architecture
 
@@ -88,9 +88,16 @@ To add or remove dashboard users, run `2_Bulut_Firebase/KULLANICI.bat`.
 3_Windows_Kaynak_Kod\build.ps1
 # Android (JDK 17 + Android SDK build-tools 34)
 4_Android_Kaynak_Kod\build.ps1
+# Linux tar.gz (on Windows)
+5_Linux_Kaynak_Kod\build.ps1
 ```
 
-Build outputs are written directly to the `0_Windows_Indir` and `0_Android_Indir` folders.
+```bash
+# Linux tar.gz + AppImage (on Linux; requires python3, tar, mksquashfs, appimagetool)
+bash 5_Linux_Kaynak_Kod/build-appimage.sh
+```
+
+Build outputs are written directly to `0_Windows_Indir`, `0_Android_Indir` and `0_Linux_Indir`.
 
 ## Private files
 

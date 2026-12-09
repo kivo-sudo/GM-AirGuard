@@ -9,7 +9,7 @@
 | `src/.../MainActivity.java` | WebView-based app: network scan, local dashboard, cloud dashboard |
 | `assets/baglan.html` | Start screen (device picker) |
 | `res/` | Icons and strings |
-| `AndroidManifest.xml` | Permissions: internet, network and Wi-Fi state |
+| `AndroidManifest.xml` | Permissions: internet, network/Wi-Fi state, notifications and vibration |
 | `build.ps1` | Build without Gradle: aapt2 → javac → d8 → zipalign → apksigner |
 
 ## Building

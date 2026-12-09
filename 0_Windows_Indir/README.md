@@ -24,7 +24,7 @@ The setup wizard:
 | | |
 |---|---|
 | Requires | Windows 10 / 11 |
-| Size | ~55 KB |
+| Size | ~476 KB |
 | Installed to | `%LOCALAPPDATA%\Programs\Hava Monitoru` |
 
 > The app's interface is in Turkish.

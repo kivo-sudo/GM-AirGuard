@@ -16,8 +16,8 @@ if (Test-Path $Cikti) { Remove-Item -Recurse -Force $Cikti }
 Copy-Item $sablon $Cikti -Recurse
 Remove-Item (Join-Path $Cikti 'database.rules.sablon.json')
 
-# Not: Firebase ücretsiz planı .apk/.exe barındırmaz; /indir sayfası dosyaları
-# GitHub'daki en son release'ten indirir (releases/latest/download/...).
+# Not: Firebase ücretsiz planı .apk/.exe/.AppImage barındırmaz; /indir sayfası dosyaları
+# doğrudan GitHub deposundaki 0_*_Indir/ klasörlerinden (raw/main/...) indirir.
 
 # 1) Yerel paneli çıkar
 $src = [IO.File]::ReadAllText((Resolve-Path $webpages), [Text.Encoding]::UTF8)

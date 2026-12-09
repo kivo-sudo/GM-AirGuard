@@ -2,7 +2,16 @@
 
 # <img src="../docs/logolar/linux-tux.svg" alt="Linux" height="42" align="center"> &nbsp;Download for Linux
 
-### ⬇️ [HavaMonitor-Linux.tar.gz](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz)
+### ⬇️ Option 1 (Portable, x86_64): [HavaMonitor-Linux.AppImage](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage)
+
+```bash
+chmod +x HavaMonitor-Linux.AppImage
+./HavaMonitor-Linux.AppImage
+```
+
+You can also pass `--izle 192.168.1.50` or `--surum` directly to the AppImage.
+
+### ⬇️ Option 2 (Menu installer, x86_64 / ARM / Raspberry Pi): [HavaMonitor-Linux.tar.gz](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz)
 
 ## Installation (1 minute, no admin rights needed)
 
@@ -24,7 +33,7 @@ The app:
 hava-monitor --izle 192.168.1.50
 ```
 
-## Uninstalling
+## Uninstalling (`tar.gz` install)
 
 ```bash
 bash ~/.local/share/hava-monitor/kaldir.sh
@@ -34,7 +43,7 @@ bash ~/.local/share/hava-monitor/kaldir.sh
 |---|---|
 | Requires | Python 3 (preinstalled on Ubuntu, Debian, Fedora, Mint, Raspberry Pi OS) |
 | Optional | `libnotify-bin` for desktop notifications |
-| Size | ~11 KB |
+| Size | AppImage: ~1.2 MB · tar.gz: ~163 KB |
 
 > The app's interface is in Turkish.
 

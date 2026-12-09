@@ -6,3 +6,4 @@
 *.tar.gz binary
 *.apk    binary
 *.exe    binary
+*.AppImage binary

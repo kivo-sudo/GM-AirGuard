@@ -13,13 +13,13 @@ Tap the link above and the APK downloads straight to your phone.
 3. Tap **Install**. If Google Play Protect shows a warning, choose **Install anyway**.
 4. Open the app.
    - At home, on the same Wi-Fi as the device, it finds the device automatically.
-   - Away from home, type `hava-monitor.web.app` in the **İnternetten (bulut)** section.
+   - Away from home, tap **İnternetten bağlan** in the **İnternetten (bulut)** section.
 
 | | |
 |---|---|
 | Requires | Android 5.0 or later |
-| Size | ~25 KB |
-| Permissions | Internet and Wi-Fi state only |
+| Size | ~321 KB |
+| Permissions | Internet, Wi-Fi state, notifications and vibration (danger alerts) |
 
 > The app's interface is in Turkish.
 >

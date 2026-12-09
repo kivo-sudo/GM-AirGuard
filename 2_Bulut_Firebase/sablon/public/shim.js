@@ -34,6 +34,7 @@
       body = new URLSearchParams(body).toString(); ct = 'application/x-www-form-urlencoded';
     }
     return P.HAVA_TUNNEL(m, u.pathname + u.search, body == null ? '' : String(body), ct).then(function (r) {
+      if (m === 'POST' && u.pathname === '/reboot' && (r.c || 200) < 400 && P.HAVA_REBOOTING) P.HAVA_REBOOTING();
       return new Response(r.b == null ? '' : r.b, { status: r.c || 200, headers: { 'Content-Type': r.t || 'text/plain' } });
     });
   };

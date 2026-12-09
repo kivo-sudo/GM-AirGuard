@@ -16,15 +16,15 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Hava Monitörü Kurulumu")]
 [assembly: AssemblyProduct("Hava Monitörü")]
 [assembly: AssemblyCompany("Geleceğin Mühendisleri")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.5.1.0")]
+[assembly: AssemblyFileVersion("1.5.1.0")]
 
 namespace HavaKurulum
 {
     static class Bilgi
     {
         public const string Ad = "Hava Monitörü";
-        public const string Surum = "1.5.0";
+        public const string Surum = "1.5.1";
         public const string Yayinci = "Geleceğin Mühendisleri";
         public const string Web = "https://github.com/kivo-sudo/HAVA-internet-control-system";
         public const string RegYol = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HavaMonitor";
@@ -34,11 +34,11 @@ namespace HavaKurulum
         public static string BaslatKisayol { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Ad + ".lnk"); } }
         public static string MasaustuKisayol { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Ad + ".lnk"); } }
 
-        public static readonly Color Bg = Color.FromArgb(11, 18, 32);
-        public static readonly Color Kart = Color.FromArgb(20, 30, 50);
-        public static readonly Color Vurgu = Color.FromArgb(56, 232, 255);
-        public static readonly Color Yazi = Color.FromArgb(226, 232, 240);
-        public static readonly Color Soluk = Color.FromArgb(148, 163, 184);
+        public static readonly Color Bg = Color.FromArgb(9, 10, 12);
+        public static readonly Color Kart = Color.FromArgb(17, 19, 23);
+        public static readonly Color Vurgu = Color.FromArgb(45, 212, 191);
+        public static readonly Color Yazi = Color.FromArgb(242, 244, 247);
+        public static readonly Color Soluk = Color.FromArgb(142, 150, 166);
     }
 
     static class Islem
@@ -194,7 +194,7 @@ namespace HavaKurulum
             {
                 bar.Visible = false;
                 aciklama.Text = "Kurulum yapılamadı: " + ex.Message;
-                aciklama.ForeColor = Color.FromArgb(251, 113, 133);
+                aciklama.ForeColor = Color.FromArgb(239, 68, 68);
                 btnAna.Text = "Tekrar dene"; btnAna.Enabled = true; btnIptal.Enabled = true; chkMasaustu.Enabled = true;
             }
         }

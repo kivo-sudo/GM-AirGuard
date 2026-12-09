@@ -24,7 +24,7 @@ Kurulum sihirbazı:
 | | |
 |---|---|
 | Gerekli sürüm | Windows 10 / 11 |
-| Boyut | ~55 KB |
+| Boyut | ~476 KB |
 | Kurulum yeri | `%LOCALAPPDATA%\Programs\Hava Monitoru` |
 
 Kaynak kod: [`3_Windows_Kaynak_Kod`](../3_Windows_Kaynak_Kod/README.tr.md)

@@ -31,7 +31,7 @@ import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-SURUM = "1.5.0"
+SURUM = "1.5.1"
 GITHUB = "https://github.com/kivo-sudo/HAVA-internet-control-system"
 AYAR_KLASORU = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "hava-monitor")
 AYAR_DOSYASI = os.path.join(AYAR_KLASORU, "ayarlar.json")
@@ -223,7 +223,7 @@ class Tarayici:
     def _tara(self, son_host):
         onekler = yerel_agler()
         adresler = []
-        for h in ([son_host] if son_host else []) + ["192.168.4.1", "gasmon.local"]:
+        for h in ([son_host] if son_host else []) + ["192.168.4.1", "hava-n2111-01.local", "gasmon.local"]:
             if h not in adresler:
                 adresler.append(h)
         for on in onekler:

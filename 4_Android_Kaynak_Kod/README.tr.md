@@ -9,7 +9,7 @@
 | `src/.../MainActivity.java` | WebView tabanlı uygulama: ağ taraması, yerel panel, bulut paneli |
 | `assets/baglan.html` | Başlangıç (cihaz seçme) ekranı |
 | `res/` | Simge ve metinler |
-| `AndroidManifest.xml` | İzinler: internet, ağ/Wi-Fi durumu |
+| `AndroidManifest.xml` | İzinler: internet, ağ/Wi-Fi durumu, bildirim ve titreşim |
 | `build.ps1` | Gradle'sız derleme: aapt2 → javac → d8 → zipalign → apksigner |
 
 ## Derleme
