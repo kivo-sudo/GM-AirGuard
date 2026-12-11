@@ -6,7 +6,7 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 *Developed by the student group "Geleceğin Mühendisleri" (Engineers of the Future).*
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.5.1-2DD4BF)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.6.0-2DD4BF)
 
 ## ⬇️ Download the app
 
@@ -22,8 +22,8 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 ## Features
 
 - **Sensors:** MQ-2 gas, DHT11 temperature/humidity, IR and LDR light sensors, combined into a single **danger index** (0–100).
-- **Alerts:** 20x4 LCD, traffic-light LEDs and a buzzer on the device. **The apps warn you too:** when the air gets polluted or gas is detected, they show a flashing banner, play an alarm and send a notification that says what to do.
-- **Local web dashboard:** live charts (live, 10 min – 1 year), settings, LCD layout editor and calibration.
+- **Alerts:** 320x240 ILI9341 SPI TFT display, traffic-light LEDs and a buzzer on the device. **The apps warn you too:** when the air gets polluted or gas is detected, they show a flashing banner, play an alarm and send a notification that says what to do.
+- **Local web dashboard:** live charts (live, 10 min – 1 year), settings, TFT layout editor and calibration.
 - **Internet access:** password-protected login through Firebase. The cloud dashboard is identical to the local one.
 - **Wireless updates:** CiftPulsar OTA (Wi-Fi + BLE).
 - **Apps:** Windows (`.exe`), Android (`.apk`) and Linux (`.AppImage`, `.tar.gz`). They find the device automatically on the local network and use the cloud dashboard when you are away from home.
@@ -51,7 +51,7 @@ Home routers block incoming connections, so the device **connects out** to Fireb
 | [`0_Android_Indir`](0_Android_Indir) | **Ready-to-install Android app (APK)** |
 | [`0_Windows_Indir`](0_Windows_Indir) | **Ready-to-run Windows setup wizard** |
 | [`0_Linux_Indir`](0_Linux_Indir) | **Linux package (Python 3)** |
-| [`1_ESP32_Firmware/HavaMonitor`](1_ESP32_Firmware/HavaMonitor) | Arduino firmware (`HavaMonitor.ino`, `bulut.ino`, `webpages.h`) |
+| [`1_ESP32_Firmware/HavaMonitor`](1_ESP32_Firmware/HavaMonitor) | Arduino firmware (`HavaMonitor.ino`, `bulut.ino`, `ekran.ino`, `webpages.h`) |
 | [`2_Bulut_Firebase`](2_Bulut_Firebase) | Cloud dashboard (`sablon/`), setup (`KURULUM.bat`) and user management (`KULLANICI.bat`) |
 | [`3_Windows_Kaynak_Kod`](3_Windows_Kaynak_Kod) | Source code of the Windows app and its setup wizard (C#) |
 | [`4_Android_Kaynak_Kod`](4_Android_Kaynak_Kod) | Source code of the Android app (Java, built without Gradle) |
@@ -62,11 +62,11 @@ Home routers block incoming connections, so the device **connects out** to Fireb
 
 ### 1. Firmware
 
-- **Arduino IDE** → board: **ESP32 Dev Module**
+- **Arduino IDE** → board: **Deneyap Kart** (or **ESP32 Dev Module**)
 - **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. The firmware is about 1.4 MB, so the default partition is too small.
-- **Libraries:** LiquidCrystal I2C · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
+- **Libraries:** Adafruit GFX Library · Adafruit ILI9341 · Adafruit BusIO · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
 
-> **Note:** The CiftPulsarOTA library does not compile with ESP32 Arduino core 3.3 or 4.0 because the `collectHeaders` signature changed. Use an older 3.x core.
+> **Note:** On the generic ESP32 package, CiftPulsarOTA requires a 3.x core older than 3.3 (`collectHeaders` signature changed). On the **Deneyap Gelistirme Kartlari** (`2.0.1`) core it compiles as-is.
 
 ### 2. Cloud (Firebase)
 

@@ -40,7 +40,7 @@ a{color:var(--acc)}
 <h2>Klasörde ne var?</h2>
 <table>
 <tr><th>Klasör</th><th>İçerik</th></tr>
-<tr><td><code>1_ESP32_Firmware\HavaMonitor</code></td><td>Cihaz yazılımı (v1.5.1). <code>HavaMonitor.ino</code> açılır; <code>bulut.ino</code> ve <code>webpages.h</code> otomatik gelir.</td></tr>
+<tr><td><code>1_ESP32_Firmware\HavaMonitor</code></td><td>Cihaz yazılımı (v1.6.0). <code>HavaMonitor.ino</code> açılır; <code>bulut.ino</code>, <code>ekran.ino</code> ve <code>webpages.h</code> otomatik gelir.</td></tr>
 <tr><td><code>2_Bulut_Firebase</code></td><td>Bulut paneli ve <code>KURULUM.bat</code> (Firebase kurulumu, tekrar çalıştırılabilir).</td></tr>
 <tr><td><code>0_Windows_Indir</code></td><td><code>HavaMonitor-Windows-Kurulum.exe</code> – Windows kurulum sihirbazı.</td></tr>
 <tr><td><code>0_Android_Indir</code></td><td><code>HavaMonitor-Android.apk</code> – Android uygulaması.</td></tr>
@@ -51,11 +51,11 @@ a{color:var(--acc)}
 
 <h2>1. Cihaz yazılımını yükleyin</h2>
 <ol>
-<li>Arduino IDE'yi açın. Kart olarak <b>ESP32 Dev Module</b> seçili olsun. <b>Kart Yöneticisi</b>'nde “esp32” paketini güncellemeyin: eski firmware'i (v1.3.0) derlediğiniz sürüm kalsın. CiftPulsarOTA kütüphanesi yeni ESP32 sürümleriyle (3.3 ve 4.0) derlenmiyor.</li>
+<li>Arduino IDE'yi açın. Kart olarak <b>Deneyap Kart</b> (veya <b>ESP32 Dev Module</b>) seçili olsun. Genel ESP32 paketinde 3.3 / 4.0 sürümlerine geçmeyin (CiftPulsarOTA derlenmez); <b>Deneyap Geliştirme Kartları (2.0.1)</b> paketi doğrudan çalışır.</li>
 <li><b>Araçlar → Partition Scheme</b>: <b id="part">Minimal SPIFFS (1.9MB APP with OTA)</b> seçin. Yazılım büyüdüğü için varsayılan bölüm yetmez.</li>
 <li>Kütüphane Yöneticisi'nden (Ctrl+Shift+I) şunların kurulu olduğundan emin olun:
   <ul>
-  <li>LiquidCrystal I2C (Frank de Brabander)</li>
+  <li>Adafruit GFX Library + Adafruit ILI9341 + Adafruit BusIO (320×240 SPI TFT ekran)</li>
   <li>DHT sensor library + Adafruit Unified Sensor (Adafruit)</li>
   <li>CiftPulsarOTA (bcan77) – daha önce kullandığınız</li>
   <li><b>ArduinoJson (Benoit Blanchon)</b> – <i>yeni</i></li>

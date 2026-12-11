@@ -6,7 +6,7 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 
 *Geleceğin Mühendisleri adlı öğrenci grubu tarafından yapılmıştır.*
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.5.1-2DD4BF)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.6.0-2DD4BF)
 
 ## ⬇️ Uygulamayı indir
 
@@ -20,8 +20,8 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 ## Özellikler
 
 - **Sensörler:** MQ-2 gaz, DHT11 sıcaklık/nem, IR ve LDR ışık sensörleri; birleşik **tehlike endeksi** (0–100)
-- **Uyarı:** Cihazda 20x4 LCD, trafik ışığı LED'leri ve buzzer var. **Uygulamalar da uyarır:** hava kirlendiğinde veya gaz algılandığında yanıp sönen şerit gösterir, sesli alarm çalar ve ne yapılacağını söyleyen bir bildirim gönderir.
-- **Yerel web paneli:** canlı grafikler (canlı, 10 dk – 1 yıl), ayarlar, LCD düzenleyici, kalibrasyon
+- **Uyarı:** Cihazda 320x240 ILI9341 SPI TFT ekran, trafik ışığı LED'leri ve buzzer var. **Uygulamalar da uyarır:** hava kirlendiğinde veya gaz algılandığında yanıp sönen şerit gösterir, sesli alarm çalar ve ne yapılacağını söyleyen bir bildirim gönderir.
+- **Yerel web paneli:** canlı grafikler (canlı, 10 dk – 1 yıl), ayarlar, ekran düzenleyici, kalibrasyon
 - **İnternetten erişim:** Firebase üzerinden şifreli giriş; yerel panelin birebir aynısı
 - **Kablosuz güncelleme:** CiftPulsar OTA (Wi-Fi + BLE)
 - **Uygulamalar:** Windows (`.exe`), Android (`.apk`) ve Linux (`.AppImage`, `.tar.gz`); yerel ağda cihazı otomatik bulur, dışarıdayken bulut paneline bağlanır
@@ -46,7 +46,7 @@ Ev modemi dışarıdan bağlantıya izin vermediği için cihaz Firebase'e **ken
 | [`0_Android_Indir`](0_Android_Indir/README.tr.md) | **Hazır Android uygulaması (APK)** |
 | [`0_Windows_Indir`](0_Windows_Indir/README.tr.md) | **Hazır Windows kurulum sihirbazı** |
 | [`0_Linux_Indir`](0_Linux_Indir/README.tr.md) | **Linux paketi (Python 3)** |
-| [`1_ESP32_Firmware/HavaMonitor`](1_ESP32_Firmware/HavaMonitor) | Arduino firmware'i (`HavaMonitor.ino`, `bulut.ino`, `webpages.h`) |
+| [`1_ESP32_Firmware/HavaMonitor`](1_ESP32_Firmware/HavaMonitor) | Arduino firmware'i (`HavaMonitor.ino`, `bulut.ino`, `ekran.ino`, `webpages.h`) |
 | [`2_Bulut_Firebase`](2_Bulut_Firebase) | Bulut paneli (`sablon/`), kurulum (`KURULUM.bat`) ve kullanıcı yönetimi (`KULLANICI.bat`) |
 | [`3_Windows_Kaynak_Kod`](3_Windows_Kaynak_Kod/README.tr.md) | Windows uygulaması ve kurulum sihirbazının kaynak kodu (C#) |
 | [`4_Android_Kaynak_Kod`](4_Android_Kaynak_Kod/README.tr.md) | Android uygulamasının kaynak kodu (Java, Gradle'sız derleme) |
@@ -57,11 +57,11 @@ Ev modemi dışarıdan bağlantıya izin vermediği için cihaz Firebase'e **ken
 
 ### 1. Firmware
 
-- **Arduino IDE** → kart: **ESP32 Dev Module**
+- **Arduino IDE** → kart: **Deneyap Kart** (veya **ESP32 Dev Module**)
 - **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. Firmware yaklaşık 1,4 MB; varsayılan bölüm yetmez.
-- **Kütüphaneler:** LiquidCrystal I2C · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
+- **Kütüphaneler:** Adafruit GFX Library · Adafruit ILI9341 · Adafruit BusIO · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
 
-> **Not:** CiftPulsarOTA kütüphanesi ESP32 Arduino çekirdeğinin 3.3 ve 4.0 sürümleriyle derlenmiyor (`collectHeaders` imzası değişti). Daha eski bir 3.x çekirdek kullanın.
+> **Not:** Genel ESP32 çekirdeğinde CiftPulsarOTA için 3.3 öncesi bir 3.x sürümü gerekir (`collectHeaders` imzası değişti). **Deneyap Geliştirme Kartları (`2.0.1`)** paketinde doğrudan derlenir.
 
 ### 2. Bulut (Firebase)
 

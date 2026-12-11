@@ -244,16 +244,16 @@ if (Test-Path $paket) { Remove-Item -Recurse -Force $paket }
 New-Item -ItemType Directory -Force $paket | Out-Null
 Copy-Item $fwKlasor (Join-Path $paket 'HavaMonitor') -Recurse
 $oku = @"
-HAVA MONİTÖRÜ v1.5.1 - CİHAZA YÜKLEME
+HAVA MONİTÖRÜ v1.6.0 - CİHAZA YÜKLEME
 =====================================
 1. Arduino IDE'de HavaMonitor\HavaMonitor.ino dosyasını açın.
-2. Araçlar > Kart Yöneticisi: "esp32" (Espressif) paketi
-   ÖNEMLİ: Eski firmware'i (v1.3.0) hangi ESP32 paket sürümüyle derlediyseniz onu kullanın;
+2. Araçlar > Kart Yöneticisi: Deneyap Kart için "Deneyap Gelistirme Kartlari" (2.0.1)
+   veya genel ESP32 paketinin eski 3.x sürümünü kullanın;
    CiftPulsarOTA kütüphanesi yeni ESP32 sürümleriyle (3.3 ve 4.0) derlenmiyor.
-   Kart: ESP32 Dev Module
+   Kart: Deneyap Kart (veya ESP32 Dev Module)
    Araçlar > Partition Scheme: Minimal SPIFFS (1.9MB APP with OTA)
-3. Kütüphaneler (Ctrl+Shift+I): LiquidCrystal I2C, DHT sensor library,
-   Adafruit Unified Sensor, CiftPulsarOTA, ArduinoJson (YENİ)
+3. Kütüphaneler (Ctrl+Shift+I): Adafruit GFX Library, Adafruit ILI9341, Adafruit BusIO,
+   DHT sensor library, Adafruit Unified Sensor, CiftPulsarOTA, ArduinoJson (YENİ)
 4. Yükle. Cihaz Wi-Fi'ye bağlanınca kendiliğinden buluta bağlanır;
    başka bir şey girmeniz gerekmez. Mevcut ayarlar silinmez.
 

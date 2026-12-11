@@ -1,92 +1,69 @@
-// ESP32 + 20x4 I2C LCD (HD44780 + PCF8574 backpack) + MQ-2 Gas Sensor + Traffic LEDs
+// ESP32 (Deneyap Kart) + 320x240 ILI9341 SPI TFT + MQ-2 Gas Sensor + Traffic LEDs
 // Firmware: first-boot step-by-step setup portal, calibration, run mode with
-// selectable LCD layout (classic / compact / custom) + modern web dashboard.
+// selectable TFT layout (classic / compact / custom) + modern web dashboard.
 // OTA: CiftPulsar dual-mode (WiFi HTTP + BLE) + automatic version check against
 //      https://mth.tc/havaguncel (redirects to the CiftPulsar release page).
 //
 // BULUT: bulut.ino -> Google Firebase üzerinden internetten izleme/kontrol.
 //   Ayarlar: http://<cihaz-ip>/bulut  (kurulum: KURULUM_REHBERI.html)
 //
-// Sketch files: HavaMonitor.ino + bulut.ino + webpages.h (HTML/CSS live there; Arduino's
-// sketch preprocessor corrupts huge raw strings inside .ino files, so the pages
-// MUST stay in the header or compilation fails with bogus errors like
-// "'async function' does not name a type").
+// Sketch files: HavaMonitor.ino + bulut.ino + ekran.ino + fonts_montserrat.h +
+// qrcodegen.h + qrcodegen.c + webpages.h (HTML/CSS live in webpages.h; Arduino's
+// sketch preprocessor corrupts huge raw strings inside .ino files).
 //
-// Board: ESP32 Dev Module in Arduino IDE
+// Board: Deneyap Kart in Arduino IDE (Minimal SPIFFS 1.9MB APP with OTA)
 // Libraries required:
-//   "LiquidCrystal I2C" by Frank de Brabander  (the "avr" warning is harmless,
-//    it works fine on ESP32)
+//   "Adafruit GFX Library" + "Adafruit ILI9341" + "Adafruit BusIO"
 //   "DHT sensor library" by Adafruit + "Adafruit Unified Sensor"
 //   "CiftPulsarOTA" by Bilgin Demir CAN (bcan77) - WiFi + BLE OTA receiver
 //   "ArduinoJson" by Benoit Blanchon (v7) - bulut bağlantısı
-//   (built-in: WiFi, WebServer, DNSServer, Preferences, ESPmDNS, HTTPClient, Update)
+//   (built-in: SPI, WiFi, WebServer, DNSServer, Preferences, ESPmDNS, HTTPClient, Update)
 //
 // OTA usage:
 //   WiFi (all browsers): http://<ESP_IP>/update  OR  https://bcan77.github.io/ciftpulsar-ota/
 //   BLE  (Chrome/Edge):  https://bcan77.github.io/ciftpulsar-ota/ -> BLE tab -> CiftPulsar-...
-//   The web terminal also reads GET /version and POSTs to /update (CiftPulsar routes).
 //
-// Wiring: (UNCHANGED pindefs)
-//   LCD VCC -> ESP32 VIN (5V)  *** LCD needs 5V for contrast, do NOT use 3V3 ***
-//   LCD GND -> ESP32 GND
-//   LCD SDA -> SDA (default 21 on most ESP32 DevKits)
-//   LCD SCL -> SCL (default 22 on most ESP32 DevKits)
+// Wiring on Base Deneyap Kart:
+//   ILI9341 320x240 SPI TFT (display only - touch & SD pins not connected):
+//     TFT VCC / LED -> 3V3 (or 5V VCC if module regulator / open J1 is used)
+//     TFT GND       -> GND
+//     TFT SCK/CLK   -> D5   (GPIO 19)
+//     TFT MOSI/SDI  -> D7   (GPIO 5)
+//     TFT MISO/SDO  -> D6   (GPIO 18, optional for display-only)
+//     TFT CS        -> D1   (GPIO 22)
+//     TFT DC/RS     -> DAC1 (GPIO 25)
+//     TFT RST/RESET -> DAC2 (GPIO 26)
 //
-//   MQ-2 VCC -> 5V (VIN) *** sensor heater needs 5V, needs 30s-2min warmup ***
-//   MQ-2 GND -> GND
-//   MQ-2 AO  -> A0 (analog out)
-//   MQ-2 DO  -> D0 (digital out, LOW = gas detected, threshold set by onboard pot)
-//
-//   LEDS (with 220 ohm resistor to GND, HIGH = ON):
-//   RED    -> D15
-//   YELLOW -> D14
-//   GREEN  -> D13
-//
-//   BUZZER (active or passive 5V/3V3 buzzer, + to D12 via 100 ohm, - to GND):
-//   BUZZER -> D12
-//
-//   DHT11 (3-pin module, 10k pullup on DATA if bare sensor):
-//   DHT VCC -> 3V3, GND -> GND, DATA -> D4
+//   Sensors / LEDs / Buzzer (UNCHANGED):
+//     MQ-2 VCC -> 5V (VIN), GND -> GND, AO -> A0 (GPIO 36 via divider), DO -> D0 (GPIO 23)
+//     IR photodiode -> A1 (GPIO 39), LDR -> A2 (GPIO 34)
+//     RED LED -> D15 (GPIO 27), YELLOW LED -> D14 (GPIO 14), GREEN LED -> D13 (GPIO 12)
+//     BUZZER -> D12 (GPIO 13)
+//     DHT11 VCC -> 3V3, GND -> GND, DATA -> D4 (GPIO 21)
 //
 //   WARNING: MQ-2 AO can output up to 5V. ESP32 ADC max is 3.3V!
 //   Use a voltage divider (e.g. 10k + 20k) on AO, or you WILL damage the ESP32.
 //   Simplest divider: MQ2-AO -- 10k -- ESP32-A0 -- 20k -- GND
-//   NOTE: GPIO0 (D0) is a boot-strapping pin. If MQ-2 DO holds it LOW at power-on
-//   the ESP32 may fail to boot. Firmware uses INPUT_PULLUP on D0 to be safe.
 //
-// LCD layouts (20x4, Turkish, screen type picked in setup step 3, changeable later):
-//   Klasik:
-//     ISI:25.3 C [OK]
-//     HAVA: 1234 [#######]
-//     NEM: 45.0%
-//     <IP / Calisma Suresi / GUNCELLEME VAR! - 15s rotate>
-//   Kompakt:
-//     [GasMon]
-//     25.3 C / %45 / 1234
-//     ---- TEMIZ ----
-//     <IP / SSID / Sure / Surum - 15s rotate>
-//   Alarmda satir 0/2 yanip soner, alt satir IP'ye sabitlenir.
+// TFT layouts (320x240, Turkish, screen type picked in setup step 4, changeable later):
+//   Klasik   : Danger Index hero card + Temp/Hum + live gas sparkline + IR/LDR/Buzzer
+//   Kompakt  : High-contrast 3 metric tiles + full-width status banner + gas bar
+//   Ozel     : 4 custom token cards edited from the web panel (/api/lcd)
 //
 // First-boot flow:
-//   1. Flash -> AP "GasMon-Setup" (pass "12345678"), LCD shows join info.
-//   2. Join, open http://192.168.4.1 -> wizard (WiFi -> Esikler -> Cihaz -> Ozet).
+//   1. Flash -> AP "GasMon-Setup" (pass "12345678"), TFT shows join info.
+//   2. Join, open http://192.168.4.1 -> wizard (6 steps).
 //   3. Device joins WiFi, warms up + calibrates baseline, checks sensors, runs.
 //   4. Dashboard at DHCP IP (or gasmon.local). WiFi fails -> fallback AP.
 //
-// Firmware update check: settings page accepts an "OTA version URL" serving a
-// plain-text version like "v1.0.0" (the default https://mth.tc/havaguncel
-// redirects to the CiftPulsar release page). Checked every 6h in STA mode
-// (+2 min after boot, +manual button). The parser tolerates a leading "v",
-// JSON {"version":"x.y.z"} and redirects. Manual .bin upload at /update.
-//
 // Serial keys @115200: 'b' toggle buzzer, '1' buzzer ON, '0' buzzer OFF,
 //                       'r' reboot, 'w' factory reset (wipe WiFi/settings).
-//
-// If LCD shows nothing: adjust blue contrast pot on backpack.
-// I2C address auto-detected: 0x27 or 0x3F.
 
-#include <Wire.h>
-#include <LiquidCrystal_I2C.h>
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_ILI9341.h>
+#include "fonts_montserrat.h"
+#include "qrcodegen.h"
 #include <DHT.h>
 #include <WiFi.h>
 #include <WebServer.h>
@@ -112,13 +89,17 @@
 #define BULUT_SIFRE   ""
 #endif
 
-// ESP32 default I2C pins - change if you wired differently
-#define SDA_PIN SDA
-#define SCL_PIN SCL
+// --- 320x240 ILI9341 TFT Pinleri (Base Deneyap Kart bos SPI + GPIO pinleri) ---
+#define TFT_SCLK 19  // Deneyap D5 (SCK)
+#define TFT_MOSI 5   // Deneyap D7 (MOSI)
+#define TFT_MISO 18  // Deneyap D6 (MISO, yalnizca ekran icin istege bagli)
+#define TFT_CS   22  // Deneyap D1
+#define TFT_DC   25  // Deneyap DAC1
+#define TFT_RST  26  // Deneyap DAC2
 
 // --- Pinler (direkt, aynı kalacak) ---  *** SAKIN DEĞİŞTİRME!!!!!!! ***
-#define AO A0   // MQ-2 AO -> A0 = GPIO36
-#define D0 D0   // MQ-2 DO -> D0 = GPIO0
+#define AO A0   // MQ-2 AO -> A0
+#define D0 D0   // MQ-2 DO -> D0
 #define D13 D13  // yesil LED
 #define D14 D14 // sarı LED
 #define D15 D15  // kırmızı LED
@@ -127,8 +108,8 @@
 #define IR_PIN A1   // generic IR photodiode (analog level) -> A1
 #define LDR_PIN A2  // LDR module (bright = HIGH ADC on this wiring) -> A2
 
-// ESP32 core 3.x removed the D0..D15 / A1..A2 aliases. These constants let the
-// self-referential macros above resolve without touching the wiring block.
+// Generic ESP32 core 3.x fallback constants (Deneyap Kart defines all of these in pins_arduino.h)
+#if !defined(ARDUINO_DYDK) && !defined(ARDUINO_DYDK1A) && !defined(ARDUINO_DYDK1Av2) && !defined(ARDUINO_DYDKv2) && !defined(ARDUINO_DYDKG)
 static const uint8_t D0 = 0;
 static const uint8_t D4 = 4;
 static const uint8_t D12 = 12;
@@ -137,6 +118,7 @@ static const uint8_t D14 = 14;
 static const uint8_t D15 = 15;
 static const uint8_t A1 = 37;
 static const uint8_t A2 = 38;
+#endif
 #define DHTTYPE DHT11
 DHT dht(D4, DHTTYPE);
 
@@ -146,7 +128,7 @@ DHT dht(D4, DHTTYPE);
 #define LED_OFF LOW
 
 // ---------- Firmware / constants ----------
-#define FIRMWARE_VERSION "1.5.1"
+#define FIRMWARE_VERSION "1.6.0"
 static const char* DEFAULT_UPDATE_URL = "https://mth.tc/havaguncel";
 static const char* OTA_PORTAL_URL = "https://bcan77.github.io/ciftpulsar-ota/";
 static const char* AP_SSID = "GasMon-Setup";
@@ -155,8 +137,7 @@ static const IPAddress AP_IP(192, 168, 4, 1);
 static const int STA_TIMEOUT_SEC = 20;
 static const int HIST_N = 240;                // 5s raw ring: 20 min (covers 10m range)
 static const unsigned long HIST_INTERVAL_MS = 5000;
-static const unsigned long INFO_ROTATE_MS = 15000;  // LCD bottom-row rotation
-static const uint8_t LCD_ADDRS[] = {0x27, 0x3F};
+static const unsigned long INFO_ROTATE_MS = 15000;  // TFT bottom-row rotation
 // Long-range history tiers (runtime-relative, RAM rings + LittleFS backup)
 static const int MIN_N = 1440;   // 1-min avg ring: up to 24h  (1h/12h/1d ranges)
 static const int HR_N = 720;     // 1-hour avg ring: up to 30d (7d/30d ranges)
@@ -284,7 +265,7 @@ int stIrPersist = 0, stLdrPersist = 0;
 int stDhtTick = 0;
 
 // ---------- Objects ----------
-LiquidCrystal_I2C* lcd = nullptr;
+Adafruit_ILI9341 tft(TFT_CS, TFT_DC, TFT_RST);
 WebServer server(80);
 DNSServer dnsServer;
 Preferences prefs;
@@ -293,9 +274,6 @@ CiftPulsarOTABLE cpBle(cpOta);
 String bleName = "CiftPulsar-GasMon";
 volatile bool otaBusy = false;
 unsigned long otaLastDraw = 0;
-
-// Optional custom char: smiley
-byte smiley[8] = {0b00000, 0b01010, 0b01010, 0b00000, 0b10001, 0b01110, 0b00000, 0b00000};
 
 // ============================== small helpers ==============================
 String escHtml(const String& s) {
@@ -369,28 +347,6 @@ String mgmtIP() {
   return AP_IP.toString();
 }
 
-void printPadded(LiquidCrystal_I2C* l, const String& s) {
-  l->print(s);
-  int pad = 20 - (int)s.length();
-  for (int i = 0; i < pad; i++) l->print(' ');
-}
-
-void lcdRow(uint8_t r, const String& s) {
-  if (!lcd) return;
-  lcd->setCursor(0, r);
-  printPadded(lcd, s.substring(0, 20));
-}
-
-// Center short text in 20 cols (right side padded by lcdRow)
-String center20(const String& s) {
-  if ((int)s.length() >= 20) return s.substring(0, 20);
-  String o = "";
-  int pad = (20 - (int)s.length()) / 2;
-  for (int i = 0; i < pad; i++) o += ' ';
-  o += s;
-  return o;
-}
-
 // Scroll long text in a w-wide window, steady if it fits
 String marquee(const String& s, int w) {
   if ((int)s.length() <= w) return s;
@@ -446,14 +402,6 @@ int readMQ2AnalogAveraged(uint8_t samples = 10) {
     delay(5);
   }
   return (int)(sum / samples);
-}
-
-uint8_t scanForLCD() {
-  for (uint8_t i = 0; i < sizeof(LCD_ADDRS); i++) {
-    Wire.beginTransmission(LCD_ADDRS[i]);
-    if (Wire.endTransmission() == 0) return LCD_ADDRS[i];
-  }
-  return 0;
 }
 
 void recomputeThresholds() {
@@ -599,17 +547,6 @@ String expandLcdRow(const String& src) {
   if (devMode == MODE_STA) o.replace("{SSID}", WiFi.SSID()); else o.replace("{SSID}", String(AP_SSID));
   o.replace("{BAR}", barGraph(lastPct));
   return o;
-}
-
-void drawCustom() {
-  String rows[4] = {cfgLcd0, cfgLcd1, cfgLcd2, cfgLcd3};
-  bool alarmFlash = (level == 2 && (millis()/500)%2==0);
-  for (uint8_t r = 0; r < 4; r++) {
-    String e = expandLcdRow(rows[r]);
-    if (alarmFlash && r == 0) e = "!! " + levelName(level) + " !!";
-    if ((int)e.length() > 20) e = marquee(e, 20);
-    lcdRow(r, e);
-  }
 }
 
 // ============================== firmware update check ==============================
@@ -942,7 +879,7 @@ void handleSave() {
   Serial.printf("Config saved: name=%s ssid=%s warnD=%d alarmD=%d warmup=%d ui=%d buzz=%d upd=%s\n",
     cfgName.c_str(), cfgSsid.c_str(), cfgWarnDelta, cfgAlarmDelta, cfgWarmupSec, cfgUi, cfgBuzzer, cfgUpdateUrl.c_str());
   // Friendly waiting page: polls for the device to come back, tells the user
-  // to check the LCD for the new address (AP drops when STA succeeds).
+  // to check the TFT for the new address (AP drops when STA succeeds).
   server.send(200, "text/html",
     "<!DOCTYPE html><html lang='tr'><head><meta charset='utf-8'>"
     "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
@@ -953,11 +890,11 @@ void handleSave() {
     ".spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.12);border-top-color:#2dd4bf;border-radius:50%;margin:18px auto;animation:s .9s linear infinite}"
     "@keyframes s{to{transform:rotate(360deg)}}</style></head><body><div class='c'>"
     "<h2 id='t'>Kaydedildi. Cihaz yeniden başlatılıyor…</h2><div class='spin'></div>"
-    "<p id='m'>Cihaz kalibre oluyor, sonra LCD ekranda yeni adres görünecek. Lütfen bekleyin.</p>"
+    "<p id='m'>Cihaz kalibre oluyor, sonra TFT ekranda yeni adres görünecek. Lütfen bekleyin.</p>"
     "</div><script>let n=0,iv=setInterval(async()=>{n++;try{const r=await fetch('/api/status',{cache:'no-store'});"
     "if(r.ok){clearInterval(iv);document.getElementById('t').textContent='Cihaz geri geldi!';"
     "document.getElementById('m').innerHTML=\"<a href='/' style='color:#2dd4bf;font-weight:700'>Panele git</a>\";location.href='/';}}catch(e){}"
-    "if(n>30){clearInterval(iv);document.getElementById('m').textContent='Cihaz yeni WiFi ağına geçti. LCD ekrandaki IP adresini tarayıcınıza yazın.';}},2000)</script>"
+    "if(n>30){clearInterval(iv);document.getElementById('m').textContent='Cihaz yeni WiFi ağına geçti. Cihaz ekranındaki IP adresini tarayıcınıza yazın.';}},2000)</script>"
     "</body></html>");
   rebootWithNotice(cfgSsid.length() ? ("WiFi:" + cfgSsid).substring(0, 20) : "Ayarlar kaydedildi");
 }
@@ -978,19 +915,24 @@ void handleTestWifi() {
   String pass = server.arg("pass");
   if (!ssid.length()) { server.send(200, "application/json", "{\"ok\":false,\"err\":\"empty\"}"); return; }
   Serial.printf("WiFi test: %s\n", ssid.c_str());
-  if (lcd) { lcd->clear(); lcdRow(0, "WiFi deneniyor...   "); lcdRow(1, ssid.substring(0, 20)); }
   WiFi.mode(WIFI_AP_STA);
   WiFi.begin(ssid.c_str(), pass.c_str());
   bool ok = false; int rssi = 0; String ip = "";
-  for (int i = 0; i < 12; i++) {
+  for (int t = 0; t < 120; t++) {
+    ekranWifiTest(ssid, (uint8_t)t);
     if (WiFi.status() == WL_CONNECTED) { ok = true; rssi = WiFi.RSSI(); ip = WiFi.localIP().toString(); break; }
-    delay(1000);
     if (dnsActive) dnsServer.processNextRequest();
+    delay(100);
   }
   WiFi.disconnect(true);
   // Restore setup AP (mode switch drops softAP state)
   startAP("wifitest-restore");
-  if (lcd) { lcd->clear(); }
+  ekranBilgi(ok ? "WIFI TEST BASARILI" : "WIFI TEST BASARISIZ",
+             ssid,
+             ok ? ("IP: " + ip + " (" + String(rssi) + " dBm)") : "Ad veya sifre hatali",
+             "Kurulum ekrani geri geliyor...");
+  delay(900);
+  ekranSifirla();
   Serial.printf("WiFi test %s rssi=%d ip=%s\n", ok ? "OK" : "FAIL", rssi, ip.c_str());
   if (ok) server.send(200, "application/json",
     "{\"ok\":true,\"rssi\":" + String(rssi) + ",\"ip\":\"" + ip + "\"}");
@@ -1178,6 +1120,7 @@ void handleApiLcd() {
     prefs.putString("lcd2", cfgLcd2); prefs.putString("lcd3", cfgLcd3);
     prefs.putInt("ui", cfgUi);
     prefs.end();
+    ekranSifirla();
     server.send(200, "application/json", "{\"ok\":true}");
     return;
   }
@@ -1270,34 +1213,23 @@ void startOtaServices() {
   cpOta.onStart([](const String& filename, size_t size) {
     otaBusy = true;
     Serial.printf("[OTA] start: %s (%u bytes)\n", filename.c_str(), (unsigned)size);
-    if (lcd) {
-      lcd->clear();
-      lcdRow(0, "OTA guncelleme      ");
-      lcdRow(1, filename.substring(0, 20));
-      lcdRow(2, "Yukleniyor...       ");
-      lcdRow(3, "KAPATMAYIN!         ");
-    }
+    ekranOtaBasla(filename);
   });
   cpOta.onProgress([](size_t progress, size_t total) {
     unsigned long now = millis();
-    if (!lcd || now - otaLastDraw < 1000) return;
+    if (now - otaLastDraw < 400) return;
     otaLastDraw = now;
     int pct = total ? (int)((progress * 100ULL) / total) : 0;
-    lcdRow(2, "Yukleniyor %" + String(pct) + "        ");
-    lcdRow(3, "KAPATMAYIN!         ");
+    ekranOtaIlerleme(pct);
   });
   cpOta.onEnd([](bool ok) {
     otaBusy = false;
     Serial.printf("[OTA] end: %s\n", ok ? "OK" : "FAIL");
-    if (lcd) {
-      lcdRow(2, ok ? "Tamamlandi.         " : "BASARISIZ!          ");
-      lcdRow(3, ok ? "Yeniden basliyor... " : "Panele donun.       ");
-    }
+    ekranOtaBitti(ok);
   });
   cpOta.onError([](const String& msg) {
     Serial.printf("[OTA] error: %s\n", msg.c_str());
-    if (!cpOta.isUpdating()) otaBusy = false;
-    if (lcd && !cpOta.isUpdating()) lcdRow(3, "OTA hatasi!         ");
+    if (!cpOta.isUpdating()) { otaBusy = false; ekranOtaHata(msg); }
   });
 
   cpOta.begin(false);
@@ -1373,24 +1305,20 @@ bool trySTAConnect() {
   WiFi.setAutoReconnect(true);
   WiFi.begin(cfgSsid.c_str(), cfgPass.c_str());
   Serial.printf("Connecting to %s ...\n", cfgSsid.c_str());
-  lcd->clear();
-  for (int s = 0; s < STA_TIMEOUT_SEC; s++) {
+  for (int t = 0; t < STA_TIMEOUT_SEC * 10; t++) {
     if (WiFi.status() == WL_CONNECTED) break;
-    lcdRow(0, "WiFi baglaniyor...  ");
-    lcdRow(1, cfgSsid.substring(0, 20));
-    String dots = "";
-    for (int i = 0; i < (s % 4); i++) dots += ".";
-    lcdRow(2, "Deneniyor" + dots + "    ");
-    lcdRow(3, "Olmazsa AP acilir   ");
-    Serial.printf("  wifi ... %d/%ds\n", s + 1, STA_TIMEOUT_SEC);
-    setLEDs(false, (s % 2 == 0), false);
-    delay(1000);
+    ekranWifiBaglan(cfgSsid, t / 10 + 1, STA_TIMEOUT_SEC, (uint8_t)t);
+    if (t % 10 == 0) Serial.printf("  wifi ... %d/%ds\n", t / 10 + 1, STA_TIMEOUT_SEC);
+    setLEDs(false, ((t / 5) % 2 == 0), false);
+    delay(100);
   }
   setLEDs(false, false, false);
   if (WiFi.status() == WL_CONNECTED) {
     staIP = WiFi.localIP().toString();
     wifiRssi = WiFi.RSSI();
     Serial.printf("STA connected: %s RSSI=%d\n", staIP.c_str(), wifiRssi);
+    ekranWifiBaglandi(staIP);
+    delay(900);
     return true;
   }
   Serial.println("STA connect failed -> fallback AP");
@@ -1439,34 +1367,6 @@ String row3Text() {
   return "IP:" + mgmtIP();
 }
 
-void drawMainMenu() {
-  // Row 0: ISI + status. On alarm it flashes "!! GAZ KACAGI !!".
-  if (level == 2 && (millis() / 500) % 2 == 0) {
-    lcdRow(0, "!! GAZ KACAGI !!");
-  } else if (isnan(dhtTempC)) {
-    lcdRow(0, "ISI:--.- C [HATA]");
-  } else {
-    String r0 = "ISI:" + String(dhtTempC, 1) + " C ";
-    r0 += (level == 2) ? "[GAZ!]" : (level == 1 ? "[UYARI]" : "[OK]");
-    lcdRow(0, r0);
-  }
-  // Row 1: HAVA + AO + 7-char bar => exactly 20 cols
-  char aoBuf[5];
-  snprintf(aoBuf, sizeof(aoBuf), "%4d", constrain(lastAO, 0, 9999));
-  int bars = map(constrain(lastPct, 0, 100), 0, 100, 0, 7);
-  String r1 = "HAVA: " + String(aoBuf) + " [";
-  for (int i = 0; i < 7; i++) r1 += (i < bars) ? "#" : "-";
-  r1 += "]";
-  lcdRow(1, r1);
-  // Row 2: NEM
-  if (isnan(dhtHum)) lcdRow(2, "NEM: --.-%");
-  else lcdRow(2, "NEM: " + String(dhtHum, 1) + "%");
-  // Row 3: rotating info (IP / uptime / update), marquee if too long.
-  // During alarm the IP stays pinned so the panel is always reachable.
-  if (level == 2) lcdRow(3, "IP:" + mgmtIP());
-  else lcdRow(3, marquee(row3Text(), 20));
-}
-
 String compactRow3(int p) {
   bool sta = (devMode == MODE_STA);
   // order: IP, [SSID if STA], Sure, Surum
@@ -1480,53 +1380,17 @@ String compactRow3(int p) {
   return updateAvail ? ("Guncelleme: v" + latestVer) : "En Guncel Surum!";
 }
 
-void drawCompact() {
-  // Row 0: [DEVICE NAME], centered (marquee if too long)
-  String nm = "[" + cfgName + "]";
-  lcdRow(0, ((int)nm.length() > 20) ? marquee(nm, 20) : center20(nm));
-  // Row 1: 25.3 C / %45 / 1234
-  String t = isnan(dhtTempC) ? "--.-" : String(dhtTempC, 1);
-  String hh = isnan(dhtHum) ? "--" : String(dhtHum, 0);
-  char aoBuf[6];
-  snprintf(aoBuf, sizeof(aoBuf), "%4d", constrain(lastAO, 0, 9999));
-  lcdRow(1, t + " C / %" + hh + " / " + String(aoBuf));
-  // Row 2: ---- TEMIZ/UYARI/TEHLIKE ---- (flashes on danger)
-  String st = (level == 2) ? "TEHLIKE" : (level == 1 ? "UYARI" : "TEMIZ");
-  if (level == 2 && (millis() / 500) % 2 == 0) lcdRow(2, center20("!!!! " + st + " !!!!"));
-  else lcdRow(2, center20("---- " + st + " ----"));
-  // Row 3: rotating info, IP pinned during alarm
-  if (level == 2) lcdRow(3, "IP : " + mgmtIP());
-  else lcdRow(3, marquee(compactRow3(infoPage), 20));
-}
-
-void updateRunLCD() {
-  unsigned long now = millis();
-  int pages;
-  if (cfgUi == 2) pages = 1;
-  else if (cfgUi == 1) pages = (devMode == MODE_STA) ? 4 : 3;
-  else pages = updateAvail ? 3 : 2;
-  if (now - lastInfoMs > INFO_ROTATE_MS) {
-    lastInfoMs = now;
-    infoPage = (infoPage + 1) % pages;
-  }
-  if (infoPage >= pages) infoPage = 0;
-  if (cfgUi == 2) drawCustom();
-  else if (cfgUi == 1) drawCompact();
-  else drawMainMenu();
-  lcd->backlight();
-}
-
 // ============================== calibration ==============================
 void warmupAndCalibrate() {
   // Warmup countdown
+  unsigned long totalWarmMs = (unsigned long)cfgWarmupSec * 1000UL;
+  uint8_t wTick = 0;
   for (int s = cfgWarmupSec; s > 0; s--) {
-    lcdRow(0, "MQ-2 isiniyor...    ");
-    lcdRow(1, "Bekle " + String(s) + "sn        ");
-    lcdRow(2, barGraph(map(cfgWarmupSec - s, 0, max(cfgWarmupSec, 1), 0, 100)));
-    lcdRow(3, "Sensor dengeleniyor ");
     Serial.printf("MQ-2 warmup: %ds\n", s);
     setLEDs(false, (s % 2 == 0), false);
     for (int k = 0; k < 10; k++) {  // keep portal alive during warmup
+      unsigned long remMs = (unsigned long)(s - 1) * 1000UL + (unsigned long)(10 - k) * 100UL;
+      ekranIsinma(remMs, totalWarmMs, wTick++);
       if (dnsActive) dnsServer.processNextRequest();
       server.handleClient();
       delay(100);
@@ -1535,19 +1399,17 @@ void warmupAndCalibrate() {
   setLEDs(false, false, false);
 
   // Baseline in clean air
-  lcd->clear();
-  lcdRow(0, "Temiz hava ayari    ");
-  lcdRow(1, "Havayi temiz tut... ");
   Serial.println("Calibrating MQ-2 baseline in clean air...");
   long sum = 0;
   int mn = 99999, mx = -99999;
   const int calSamples = 20;
+  uint8_t calTick = 0;
   for (int i = 0; i < calSamples; i++) {
     int v = readMQ2AnalogAveraged(5);
     sum += v;
     mn = min(mn, v); mx = max(mx, v);
-    lcdRow(2, "Ornek " + String(i + 1) + "/" + String(calSamples) + "      ");
-    lcdRow(3, "AO=" + String(v) + "           ");
+    ekranKalibrasyon("TEMIZ HAVA AYARI", "Gaz sensoru baz olcumu", i + 1, calSamples * 2,
+                     "AO = " + String(v), calTick++);
     Serial.printf(" cal %d/%d AO=%d\n", i + 1, calSamples, v);
     if (dnsActive) dnsServer.processNextRequest();
     server.handleClient();
@@ -1561,7 +1423,8 @@ void warmupAndCalibrate() {
     irSum += iv; ldrSum += lv;
     irMn = min(irMn, iv); irMx = max(irMx, iv);
     ldrMn = min(ldrMn, lv); ldrMx = max(ldrMx, lv);
-    lcdRow(3, "IR=" + String(iv) + " LDR=" + String(lv));
+    ekranKalibrasyon("TEMIZ HAVA AYARI", "Ortam IR / Isik olcumu", calSamples + i + 1, calSamples * 2,
+                     "IR:" + String(iv) + "  LDR:" + String(lv), calTick++);
     if (dnsActive) dnsServer.processNextRequest();
     server.handleClient();
   }
@@ -1599,28 +1462,23 @@ void warmupAndCalibrate() {
   Serial.printf("IR base=%d W=%d A=%d | LDR base=%d W=%d A=%d\n",
     IR_BASE, IR_WARN_RAW, IR_ALARM_RAW, LDR_BASE, LDR_WARN_RAW, LDR_ALARM_RAW);
 
-  lcd->clear();
-  lcdRow(0, "Baz AO:" + String(MQ2_BASELINE));
-  lcdRow(1, "U:" + String(MQ2_WARN_RAW) + " A:" + String(MQ2_ALARM_RAW));
-  lcdRow(2, dhtOK ? "DHT11: Tamam        " : "DHT11: HATA D4?     ");
-  lcdRow(3, mqOK ? "MQ-2: Tamam basliyor" : "MQ-2: KABLOYA BAK!  ");
-  delay(3000);
-  lcd->clear();
+  ekranKalibrasyonOzet();
+  delay(3800);
+  ekranSifirla();
 }
 
 void doQuickRecal() {
   needRecal = false;
   calibrating = true;
   Serial.println("Quick recalibration...");
-  lcd->clear();
-  lcdRow(0, "Yeniden ayar...     ");
   long sum = 0, irS = 0, ldrS = 0;
   for (int i = 0; i < 10; i++) {
     int v = readMQ2AnalogAveraged(5);
     int iv = readAnalogAveraged(IR_PIN, 5);
     int lv = readAnalogAveraged(LDR_PIN, 5);
     sum += v; irS += iv; ldrS += lv;
-    lcdRow(2, "AO=" + String(v) + "           ");
+    ekranKalibrasyon("YENIDEN KALIBRASYON", "Temiz hava baz seviyesi", i + 1, 10,
+                     "AO:" + String(v) + "  IR:" + String(iv), (uint8_t)i);
     delay(200);
   }
   MQ2_BASELINE = (int)(sum / 10);
@@ -1629,34 +1487,25 @@ void doQuickRecal() {
   persistConfig(true);
   recomputeThresholds();
   Serial.printf("New baseline AO=%d W=%d A=%d | IR=%d LDR=%d\n", MQ2_BASELINE, MQ2_WARN_RAW, MQ2_ALARM_RAW, cfgIrBase, cfgLdrBase);
-  lcdRow(3, "Tamam.");
+  ekranBilgi("KALIBRASYON TAMAM", "Yeni Baz AO: " + String(MQ2_BASELINE),
+             "Uyari: " + String(MQ2_WARN_RAW) + "  Alarm: " + String(MQ2_ALARM_RAW), "Izleme devam ediyor...");
   delay(1200);
-  lcd->clear();
+  ekranSifirla();
   calibrating = false;
 }
 
 // ============================== setup-mode loop (never returns except via reboot) ==============================
 void setupModeLoop() {
   Serial.println("Setup mode: join AP and open http://192.168.4.1");
-  unsigned long lastPage = 0;
-  bool page = false;
+  uint8_t apStep = 0;
+  unsigned long lastApTick = 0;
   while (true) {
     if (dnsActive) dnsServer.processNextRequest();
     server.handleClient();
     unsigned long now = millis();
-    if (!otaBusy) {
-      if (now - lastPage > 2500) { lastPage = now; page = !page; }
-      if (!page) {
-        lcdRow(0, "== KURULUM MODU ==  ");
-        lcdRow(1, "WiFi:" + String(AP_SSID).substring(0, 15));
-        lcdRow(2, "IP: 192.168.4.1     ");
-        lcdRow(3, "Baglan, kurulum yap ");
-      } else {
-        lcdRow(0, "== KURULUM MODU ==  ");
-        lcdRow(1, "SIFRE:" + String(AP_PASS).substring(0, 14));
-        lcdRow(2, "Adres: 192.168.4.1  ");
-        lcdRow(3, "'Net yok' normal,k al");
-      }
+    if (!otaBusy && (now - lastApTick >= 100 || lastApTick == 0)) {
+      lastApTick = now;
+      ekranKurulumModu(apStep++);
       setLEDs(false, (now / 500) % 2 == 0, false);
     }
     // Serial keys still work in setup
@@ -1665,21 +1514,15 @@ void setupModeLoop() {
       if (c == 'w' || c == 'W') { factoryReset(); rebootWithNotice("Fabrika ayarlari"); }
       if (c == 'r' || c == 'R') { rebootWithNotice("Seriden istendi"); }
     }
-    delay(50);
+    delay(20);
   }
 }
 
 // ============================== restart notice ==============================
 // Every reboot path shows this first so the user isn't left guessing.
 void showRestartScreen(const String& why) {
-  if (!lcd) { delay(800); return; }
-  lcd->clear();
-  lcdRow(0, "Yeniden baslatiliyor");
-  lcdRow(1, why.substring(0, 20));
-  lcdRow(2, "Lutfen bekleyin...   ");
-  lcdRow(3, (String("v") + FIRMWARE_VERSION + " " + cfgName).substring(0, 20));
   setLEDs(false, true, false);
-  delay(1500);
+  ekranYenidenBaslat(why);
 }
 
 void rebootWithNotice(const String& why) {
@@ -1811,7 +1654,6 @@ void sensorTaskFn(void* arg) {
       else if (level == 1) setLEDs(false, true, false);
       else setLEDs(true, false, false);
       handleBuzzer(level);
-      if (lcd) lcd->backlight();
 
       static unsigned long lastLogMs = 0;
       if (now - lastLogMs >= 5000) {
@@ -1832,9 +1674,11 @@ void setup() {
   bootMs = millis();
   Serial.begin(115200);
   delay(500);
-  Serial.println("\nESP32 Gas Monitor (20x4 LCD + MQ-2 + DHT11 + IR + LDR + web panel)");
+  Serial.println("\nESP32 Gas Monitor (ILI9341 320x240 TFT + MQ-2 + DHT11 + IR + LDR + web panel)");
   Serial.printf("Pins: AO=A0=%d D0=%d IR=A1=%d LDR=A2=%d RED=D15=%d YEL=D14=%d GRN=D13=%d BZ=D12=%d DHT=D4=%d\n",
     (int)AO, (int)D0, (int)IR_PIN, (int)LDR_PIN, (int)D15, (int)D14, (int)D13, (int)D12, (int)D4);
+  Serial.printf("TFT: SCK=%d MOSI=%d MISO=%d CS=%d DC=%d RST=%d\n",
+    TFT_SCLK, TFT_MOSI, TFT_MISO, TFT_CS, TFT_DC, TFT_RST);
   Serial.println("Serial: 'b' buzzer, '1'/'0' on/off, 'r' reboot, 'w' factory reset");
 
   for (int i = 0; i < HIST_N; i++) { histAO[i] = -1; histT[i] = NAN; histH[i] = NAN; histIR[i] = 0; histLDR[i] = 0; histDI[i] = 0; }
@@ -1848,6 +1692,8 @@ void setup() {
 
   loadConfig();
 
+  ekranBaslat();
+
   dht.begin();
   pinMode(D12, OUTPUT);
   digitalWrite(D12, LOW);
@@ -1860,38 +1706,8 @@ void setup() {
   pinMode(D0, INPUT_PULLUP);  // MQ-2 DO (LOW = gas)
   analogReadResolution(12);
   analogSetAttenuation(ADC_11db);
-  // Core 0: fast sensor sampling; loop() stays on core 1 for web/LCD/tiers.
+  // Core 0: fast sensor sampling; loop() stays on core 1 for web/TFT/tiers.
   xTaskCreatePinnedToCore(sensorTaskFn, "sens", 6144, NULL, 1, NULL, 0);
-
-  Wire.begin(SDA_PIN, SCL_PIN);
-  Wire.setClock(100000);
-
-  uint8_t addr = scanForLCD();
-  if (addr == 0) {
-    Serial.println("ERROR: No LCD found on I2C bus! Retrying...");
-    pinMode(2, OUTPUT);
-    unsigned long lastRetry = 0;
-    while (addr == 0) {
-      digitalWrite(2, millis() % 400 < 200);
-      if (millis() - lastRetry > 2000) {
-        lastRetry = millis();
-        addr = scanForLCD();
-        Serial.println("Retrying I2C scan...");
-      }
-      delay(50);
-    }
-  }
-  Serial.printf("LCD found at 0x%02X\n", addr);
-  lcd = new LiquidCrystal_I2C(addr, 20, 4);
-  lcd->init();
-  lcd->backlight();
-  lcd->clear();
-  lcd->createChar(0, smiley);
-  lcdRow(0, String(cfgName).substring(0, 20));
-  lcdRow(1, "Aciliyor...         ");
-  lcdRow(2, "AO->A0 DO->D0 DHT-D4");
-  lcdRow(3, "Ayar kontrol...     ");
-  delay(1200);
 
   // ---- First boot? -> setup AP + portal ----
   if (!cfgDone) {
@@ -1900,7 +1716,7 @@ void setup() {
     setupWebRoutes();
     startOtaServices();
     MDNS.begin(sanitizeHostname(cfgName).c_str());
-    lcd->clear();
+    ekranKurulumModu(0);
     setupModeLoop();  // blocks until user saves (which reboots)
   }
 
@@ -1910,12 +1726,10 @@ void setup() {
   } else {
     devMode = MODE_FALLBACK;
     startFallbackAP();
-    lcd->clear();
-    lcdRow(0, "WiFi olmadi!         ");
-    lcdRow(1, "Yedek AP acik       ");
-    lcdRow(2, "IP:192.168.4.1      ");
-    lcdRow(3, "Ayarlari kontrol et ");
-    delay(3000);
+    for (int t = 0; t < 30; t++) {
+      ekranYedekAP((uint8_t)t);
+      delay(100);
+    }
   }
   tierLoad();  // restore long-range history survived from previous runtime
   setupWebRoutes();
@@ -1931,7 +1745,7 @@ void setup() {
   warmupAndCalibrate();
   calibrating = false;
   lastUpdTry = 0;  // allow the first automatic check ~2 min after boot
-  lcd->clear();
+  ekranSifirla();
   Serial.println("Running. Open the web panel for history + settings.");
 }
 
@@ -2012,10 +1826,10 @@ void loop() {
     }
   }
 
-  // LCD refresh 500ms (paused while OTA draws its own progress screen)
+  // TFT refresh 500ms (paused while OTA draws its own progress screen)
   if (now - lastLcdMs >= 500 && !otaBusy) {
     lastLcdMs = now;
-    updateRunLCD();
+    ekranGuncelle();
   }
 
   delay(5);
