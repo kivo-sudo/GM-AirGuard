@@ -19,7 +19,7 @@ The setup wizard:
 
 ## Uninstalling
 
-**Settings → Apps → Hava Monitörü → Uninstall**
+**Settings → Apps → GM AirGuard → Uninstall**
 
 | | |
 |---|---|

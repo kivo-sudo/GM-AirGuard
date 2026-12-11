@@ -1,4 +1,4 @@
-// Hava Monitörü - Windows istemcisi
+// GM AirGuard - Windows istemcisi
 // ESP32 hava kalitesi cihazını yerel ağda bulur ve cihazın kendi web panelini
 // ayrı bir uygulama penceresinde (Microsoft Edge --app modu) açar.
 // Derleme: build.ps1 (.NET Framework 4.x csc.exe, ek indirme gerekmez)
@@ -16,8 +16,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("Hava Monitörü")]
-[assembly: System.Reflection.AssemblyProduct("Hava Monitörü")]
+[assembly: System.Reflection.AssemblyTitle("GM AirGuard")]
+[assembly: System.Reflection.AssemblyProduct("GM AirGuard")]
 [assembly: System.Reflection.AssemblyVersion("1.5.1.0")]
 [assembly: System.Reflection.AssemblyFileVersion("1.5.1.0")]
 
@@ -137,7 +137,7 @@ namespace HavaMonitor
 
         public MainForm()
         {
-            Text = "Hava Monitörü";
+            Text = "GM AirGuard";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             ClientSize = new Size(560, 528);
             MinimumSize = new Size(480, 482);
@@ -219,7 +219,7 @@ namespace HavaMonitor
             Controls.Add(durumSerit);
 
             tepsi.Icon = Icon ?? SystemIcons.Application;
-            tepsi.Text = "Hava Monitörü";
+            tepsi.Text = "GM AirGuard";
             tepsi.Visible = true;
             tepsi.DoubleClick += delegate { Show(); WindowState = FormWindowState.Normal; Activate(); };
             tepsi.BalloonTipClicked += delegate { Show(); WindowState = FormWindowState.Normal; Activate(); };
@@ -301,9 +301,9 @@ namespace HavaMonitor
             durumSerit.ForeColor = sev == 0 ? Color.FromArgb(34, 197, 94) : Color.White;
             if (sev >= 2) { if (!yanipSaati.Enabled) yanipSaati.Start(); }
             else { yanipSaati.Stop(); durumSerit.BackColor = sev == 1 ? Color.FromArgb(180, 83, 9) : Card; }
-            tepsi.Text = ("Hava Monitörü – " + ad + ": " + BASLIK[sev]);
+            tepsi.Text = ("GM AirGuard – " + ad + ": " + BASLIK[sev]);
             if (tepsi.Text.Length > 63) tepsi.Text = tepsi.Text.Substring(0, 63);
-            Text = sev > 0 ? (sev >= 2 ? "🚨 TEHLİKE – " : "⚠ DİKKAT – ") + ad + " · Hava Monitörü" : "Hava Monitörü";
+            Text = sev > 0 ? (sev >= 2 ? "🚨 TEHLİKE – " : "⚠ DİKKAT – ") + ad + " · GM AirGuard" : "GM AirGuard";
         }
 
         void Uyar(int sev, string ad, int onceki)

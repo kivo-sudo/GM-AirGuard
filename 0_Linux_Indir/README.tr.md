@@ -20,7 +20,7 @@ tar xzf HavaMonitor-Linux.tar.gz
 bash hava-monitor/kur.sh
 ```
 
-Ardından uygulama menüsünden **Hava Monitörü**'nü açın ya da terminalde `hava-monitor` yazın.
+Ardından uygulama menüsünden **GM AirGuard**'ı açın ya da terminalde `hava-monitor` yazın.
 
 Uygulama:
 - yerel ağdaki cihazı bulur ve panelini açar;

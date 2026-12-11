@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hava Monitörü Linux paketleme betiği:
+# GM AirGuard Linux paketleme betiği:
 #   1) ../0_Linux_Indir/HavaMonitor-Linux.tar.gz   (tüm mimariler)
 #   2) ../0_Linux_Indir/HavaMonitor-Linux.AppImage (x86_64 taşınabilir tek dosya)
 # Gerekenler: python3, tar, mksquashfs, appimagetool (APPIMAGETOOL veya PATH içinde)
@@ -65,9 +65,9 @@ cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
 if ! command -v python3 >/dev/null 2>&1; then
-  MSG="Hava Monitörü için Python 3 gerekiyor (ör. sudo apt install python3)."
+  MSG="GM AirGuard için Python 3 gerekiyor (ör. sudo apt install python3)."
   echo "$MSG" >&2
-  command -v notify-send >/dev/null 2>&1 && notify-send -a "Hava Monitörü" -u critical "Python 3 eksik" "$MSG" || true
+  command -v notify-send >/dev/null 2>&1 && notify-send -a "GM AirGuard" -u critical "Python 3 eksik" "$MSG" || true
   exit 1
 fi
 exec python3 "$HERE/usr/bin/hava-monitor.py" "$@"
@@ -77,7 +77,7 @@ chmod 755 "$APPDIR/AppRun"
 cat > "$APPDIR/hava-monitor.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Hava Monitörü
+Name=GM AirGuard
 GenericName=Hava kalitesi izleme
 Comment=Hava kalitesi cihazını izler, tehlikede uyarır
 Exec=hava-monitor

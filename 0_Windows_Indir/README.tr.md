@@ -19,7 +19,7 @@ Kurulum sihirbazı:
 
 ## Kaldırma
 
-**Ayarlar → Uygulamalar → Hava Monitörü → Kaldır**
+**Ayarlar → Uygulamalar → GM AirGuard → Kaldır**
 
 | | |
 |---|---|

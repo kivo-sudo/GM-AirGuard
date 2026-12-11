@@ -44,7 +44,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Hava Monitörü - Android istemcisi.
+ * GM AirGuard - Android istemcisi.
  * Yerel ağdaki ESP32 hava kalitesi cihazını bulur (assets/baglan.html) ve
  * cihazın kendi web panelini tam ekran WebView içinde açar.
  */

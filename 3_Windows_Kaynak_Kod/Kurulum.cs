@@ -1,4 +1,4 @@
-// Hava Monitörü - Windows kurulum sihirbazı
+// GM AirGuard - Windows kurulum sihirbazı
 // İçine gömülü HavaMonitor.exe'yi kullanıcının klasörüne kurar (yönetici izni gerekmez):
 //   %LOCALAPPDATA%\Programs\Hava Monitoru\HavaMonitor.exe
 // Başlat menüsü + (isteğe bağlı) masaüstü kısayolu oluşturur ve
@@ -9,12 +9,13 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Hava Monitörü Kurulumu")]
-[assembly: AssemblyProduct("Hava Monitörü")]
+[assembly: AssemblyTitle("GM AirGuard Kurulumu")]
+[assembly: AssemblyProduct("GM AirGuard")]
 [assembly: AssemblyCompany("Geleceğin Mühendisleri")]
 [assembly: AssemblyVersion("1.5.1.0")]
 [assembly: AssemblyFileVersion("1.5.1.0")]
@@ -23,7 +24,7 @@ namespace HavaKurulum
 {
     static class Bilgi
     {
-        public const string Ad = "Hava Monitörü";
+        public const string Ad = "GM AirGuard";
         public const string Surum = "1.5.1";
         public const string Yayinci = "Geleceğin Mühendisleri";
         public const string Web = "https://github.com/kivo-sudo/HAVA-internet-control-system";
@@ -33,6 +34,10 @@ namespace HavaKurulum
         public static string Kaldirici { get { return Path.Combine(Klasor, "Kaldir.exe"); } }
         public static string BaslatKisayol { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Ad + ".lnk"); } }
         public static string MasaustuKisayol { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Ad + ".lnk"); } }
+        // Eski adla (Hava Monitörü) kalmış kısayollar: güncellemede ve kaldırmada silinir
+        public static string[] EskiKisayollar { get { return new[] {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Hava Monit\u00f6r\u00fc.lnk"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Hava Monit\u00f6r\u00fc.lnk") }; } }
 
         public static readonly Color Bg = Color.FromArgb(9, 10, 12);
         public static readonly Color Kart = Color.FromArgb(17, 19, 23);
@@ -83,6 +88,8 @@ namespace HavaKurulum
             if (!string.Equals(Path.GetFullPath(ben), Path.GetFullPath(Bilgi.Kaldirici), StringComparison.OrdinalIgnoreCase))
                 File.Copy(ben, Bilgi.Kaldirici, true);
 
+            foreach (var l in Bilgi.EskiKisayollar)
+                try { if (File.Exists(l)) File.Delete(l); } catch { }
             Kisayol(Bilgi.BaslatKisayol, Bilgi.Exe);
             if (masaustu) Kisayol(Bilgi.MasaustuKisayol, Bilgi.Exe);
             else if (File.Exists(Bilgi.MasaustuKisayol)) File.Delete(Bilgi.MasaustuKisayol);
@@ -106,7 +113,7 @@ namespace HavaKurulum
         public static void Kaldir()
         {
             UygulamayiKapat();
-            foreach (var l in new[] { Bilgi.BaslatKisayol, Bilgi.MasaustuKisayol })
+            foreach (var l in new[] { Bilgi.BaslatKisayol, Bilgi.MasaustuKisayol }.Concat(Bilgi.EskiKisayollar))
                 try { if (File.Exists(l)) File.Delete(l); } catch { }
             try { Registry.CurrentUser.DeleteSubKeyTree(Bilgi.RegYol); } catch { }
             try { if (File.Exists(Bilgi.Exe)) File.Delete(Bilgi.Exe); } catch { }
@@ -144,11 +151,11 @@ namespace HavaKurulum
             aciklama.SetBounds(30, 72, 440, 70); aciklama.ForeColor = Bilgi.Soluk;
             bool kurulu = File.Exists(Bilgi.Exe);
             aciklama.Text = kurulu
-                ? "Bilgisayarınızda Hava Monitörü zaten kurulu. \"Güncelle\"ye basarak bu sürümü kurabilirsiniz; ayarlarınız korunur."
+                ? "Bilgisayarınızda GM AirGuard zaten kurulu. \"Güncelle\"ye basarak bu sürümü kurabilirsiniz; ayarlarınız korunur."
                 : "Hava kalitesi cihazınızı yerel ağda veya internetten izlemek için uygulama bilgisayarınıza kurulacak. Yönetici izni gerekmez.";
 
             chkMasaustu.SetBounds(30, 150, 440, 26); chkMasaustu.Text = "Masaüstüne kısayol oluştur"; chkMasaustu.Checked = true;
-            chkBaslat.SetBounds(30, 150, 440, 26); chkBaslat.Text = "Hava Monitörü'nü şimdi başlat"; chkBaslat.Checked = true; chkBaslat.Visible = false;
+            chkBaslat.SetBounds(30, 150, 440, 26); chkBaslat.Text = "GM AirGuard'ı şimdi başlat"; chkBaslat.Checked = true; chkBaslat.Visible = false;
             bar.SetBounds(30, 186, 440, 8); bar.Style = ProgressBarStyle.Marquee; bar.Visible = false;
 
             Stil(btnAna, kurulu ? "Güncelle" : "Kur", true); btnAna.SetBounds(330, 236, 140, 40);
@@ -186,8 +193,8 @@ namespace HavaKurulum
                 bitti = true;
                 bar.Visible = false; chkMasaustu.Visible = false; chkBaslat.Visible = true;
                 baslik.Text = "Kurulum tamamlandı";
-                aciklama.Text = "Hava Monitörü'nü Başlat menüsünden" + (chkMasaustu.Checked ? " veya masaüstündeki simgeden" : "") +
-                                " açabilirsiniz. Kaldırmak için: Ayarlar > Uygulamalar > Hava Monitörü.";
+                aciklama.Text = "GM AirGuard'ı Başlat menüsünden" + (chkMasaustu.Checked ? " veya masaüstündeki simgeden" : "") +
+                                " açabilirsiniz. Kaldırmak için: Ayarlar > Uygulamalar > GM AirGuard.";
                 btnAna.Text = "Bitir"; btnAna.Enabled = true; btnIptal.Visible = false;
             }
             catch (Exception ex)
@@ -211,10 +218,10 @@ namespace HavaKurulum
             bool sessiz = Array.Exists(args, a => a.Equals("/sessiz", StringComparison.OrdinalIgnoreCase));
             if (kaldir)
             {
-                if (!sessiz && MessageBox.Show("Hava Monitörü bilgisayarınızdan kaldırılsın mı?", "Hava Monitörü",
+                if (!sessiz && MessageBox.Show("GM AirGuard bilgisayarınızdan kaldırılsın mı?", "GM AirGuard",
                         MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 1;
                 Islem.Kaldir();
-                if (!sessiz) MessageBox.Show("Hava Monitörü kaldırıldı.", "Hava Monitörü", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (!sessiz) MessageBox.Show("GM AirGuard kaldırıldı.", "GM AirGuard", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 0;
             }
             if (sessiz) { Islem.Kur(true); return 0; }

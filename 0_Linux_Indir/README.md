@@ -20,7 +20,7 @@ tar xzf HavaMonitor-Linux.tar.gz
 bash hava-monitor/kur.sh
 ```
 
-Then open **Hava Monitörü** from your applications menu, or type `hava-monitor` in a terminal.
+Then open **GM AirGuard** from your applications menu, or type `hava-monitor` in a terminal.
 
 The app:
 - finds the device on your local network and opens its dashboard;

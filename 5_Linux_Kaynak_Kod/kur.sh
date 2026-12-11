@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hava Monitörü - Linux kurulumu (yönetici izni gerekmez)
+# GM AirGuard - Linux kurulumu (yönetici izni gerekmez)
 # Kullanım:  bash kur.sh
 set -e
 KAYNAK="$(cd "$(dirname "$0")" && pwd)"
@@ -28,7 +28,7 @@ chmod 755 "$BIN/hava-monitor"
 cat > "$APPS/hava-monitor.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Hava Monitörü
+Name=GM AirGuard
 GenericName=Hava kalitesi izleme
 Comment=Hava kalitesi cihazını izler, tehlikede uyarır
 Exec="$BIN/hava-monitor"
@@ -42,8 +42,8 @@ update-desktop-database "$APPS" >/dev/null 2>&1 || true
 gtk-update-icon-cache "$VERI/icons/hicolor" >/dev/null 2>&1 || true
 
 echo ""
-echo "Hava Monitörü kuruldu."
-echo "  Açmak için: uygulama menüsünde 'Hava Monitörü' veya terminalde: hava-monitor"
+echo "GM AirGuard kuruldu."
+echo "  Açmak için: uygulama menüsünde 'GM AirGuard' veya terminalde: hava-monitor"
 echo "  Kaldırmak için: bash \"$HEDEF/kaldir.sh\""
 if ! command -v notify-send >/dev/null 2>&1; then
   echo ""

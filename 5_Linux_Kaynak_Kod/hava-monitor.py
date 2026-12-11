@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Hava Monitörü - Linux istemcisi
+GM AirGuard - Linux istemcisi
 Geleceğin Mühendisleri öğrenci grubu tarafından yapılmıştır.
 https://github.com/kivo-sudo/HAVA-internet-control-system
 
@@ -76,7 +76,7 @@ def seviye(durum):
 
 
 def yokla(host, zaman_asimi=1.0):
-    """Adres bir Hava Monitörü cihazıysa /api/status bilgisini döndürür, değilse None."""
+    """Adres bir GM AirGuard (GM AirGuard) cihazıysa /api/status bilgisini döndürür, değilse None."""
     try:
         with urllib.request.urlopen("http://%s/api/status" % host, timeout=zaman_asimi) as r:
             if r.status != 200:
@@ -127,7 +127,7 @@ def masaustu_bildirimi(sev, baslik, metin):
         aciliyet = "critical" if sev >= 2 else ("normal" if sev == 1 else "low")
         ikon = "dialog-error" if sev >= 2 else ("dialog-warning" if sev == 1 else "dialog-information")
         try:
-            subprocess.Popen(["notify-send", "-a", "Hava Monitörü", "-u", aciliyet, "-i", ikon, baslik, metin],
+            subprocess.Popen(["notify-send", "-a", "GM AirGuard", "-u", aciliyet, "-i", ikon, baslik, metin],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError:
             pass
@@ -283,7 +283,7 @@ def tarayicida_ac(url):
 # ------------------------------------------------------------------ yerel web arayüzü
 SAYFA = r"""<!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hava Monitörü</title>
+<title>GM AirGuard</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232dd4bf'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23041b17' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
 :root{--bg:#090a0c;--s1:#111317;--s2:#171a20;--ln:rgba(255,255,255,.1);--fg:#f2f4f7;--mut:#8e96a6;--acc:#2dd4bf;--af:#041b17;--ok:#22c55e}
@@ -323,7 +323,7 @@ input:focus{outline:none;border-color:var(--acc)}.hint{color:var(--mut);font-siz
 <div class="hint">Kurulum modunda (GasMon-Setup ağına bağlıyken) adres: 192.168.4.1. IP adresi cihazın ekranında da görünür.</div></div>
 <div class="card"><h2>İnternetten (bulut)</h2><div class="row"><input id="bulut" placeholder="ör. hava-monitor.web.app"><button class="b" id="bulutAc">Aç</button></div>
 <div class="hint">Evden uzaktayken kullanın.</div></div>
-<div class="alt"><span>Hava Monitörü __SURUM__ · Linux</span><a href="#" id="cikis">Uygulamayı kapat</a></div>
+<div class="alt"><span>GM AirGuard __SURUM__ · Linux</span><a href="#" id="cikis">Uygulamayı kapat</a></div>
 </main><script>
 var $=function(i){return document.getElementById(i)};var asil=document.title,onceki=null,susturuldu=-1,sesT=null,basT=null,ac=null;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -361,7 +361,7 @@ $('tara').onclick=function(){$('tara').disabled=true;post('/api/tara')};
 $('baglan').onclick=function(){var h=$('ip').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(h){msg('Bağlanılıyor: '+h+' …');ac2(h)}};
 $('ip').onkeydown=function(e){if(e.key==='Enter')$('baglan').click()};
 $('bulutAc').onclick=function(){var u=$('bulut').value.trim();if(u)post('/api/bulut',{url:u}).then(function(r){msg(r.mesaj)})};
-$('cikis').onclick=function(e){e.preventDefault();post('/api/cikis').then(function(){document.body.innerHTML='<main><h1>Hava Monitörü kapatıldı</h1><p class="sub">Bu pencereyi kapatabilirsiniz.</p></main>'})};
+$('cikis').onclick=function(e){e.preventDefault();post('/api/cikis').then(function(){document.body.innerHTML='<main><h1>GM AirGuard kapatıldı</h1><p class="sub">Bu pencereyi kapatabilirsiniz.</p></main>'})};
 yenile();setInterval(yenile,2000);
 </script></body></html>"""
 
@@ -468,7 +468,7 @@ def arayuz():
     port = uyg.sunucu.server_address[1]
     ayar_yaz(port=port)
     url = "http://127.0.0.1:%d/" % port
-    print("Hava Monitörü %s çalışıyor: %s  (kapatmak için Ctrl+C)" % (SURUM, url), flush=True)
+    print("GM AirGuard %s çalışıyor: %s  (kapatmak için Ctrl+C)" % (SURUM, url), flush=True)
     son = a.get("son_host")
     if son and yokla(son, 2.5):
         uyg.ac(son)
@@ -485,7 +485,7 @@ def arayuz():
 
 
 def terminalden_izle(host):
-    print("Hava Monitörü %s · %s izleniyor (Ctrl+C ile çıkış)" % (SURUM, host), flush=True)
+    print("GM AirGuard %s · %s izleniyor (Ctrl+C ile çıkış)" % (SURUM, host), flush=True)
     iz = Izleyici()
     iz.baslat(host)
     eski = None
@@ -502,12 +502,12 @@ def terminalden_izle(host):
 
 
 def main():
-    p = argparse.ArgumentParser(prog="hava-monitor", description="Hava Monitörü - Linux istemcisi")
+    p = argparse.ArgumentParser(prog="hava-monitor", description="GM AirGuard - Linux istemcisi")
     p.add_argument("--izle", metavar="ADRES", help="arayüz olmadan, terminalden izle (ör. 192.168.1.50)")
     p.add_argument("--surum", action="store_true", help="sürümü yaz")
     a = p.parse_args()
     if a.surum:
-        print("Hava Monitörü", SURUM)
+        print("GM AirGuard", SURUM)
     elif a.izle:
         terminalden_izle(a.izle)
     else:
