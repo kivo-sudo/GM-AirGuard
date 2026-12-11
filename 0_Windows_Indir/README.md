@@ -6,6 +6,16 @@
 
 Click the link above to download the setup file.
 
+### ⌨️ Or install with one command
+
+Open Command Prompt (cmd) or PowerShell and paste:
+
+```
+powershell -c "irm https://hava-monitor.web.app/kur.ps1 | iex"
+```
+
+It downloads and installs the app, creates the shortcuts and opens it.
+
 ## Installation (1 minute)
 
 1. Double-click the downloaded **HavaMonitor-Windows-Kurulum.exe**.

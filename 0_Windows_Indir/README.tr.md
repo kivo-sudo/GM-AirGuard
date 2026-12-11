@@ -6,6 +6,16 @@
 
 Yukarıdaki bağlantıya tıklayın; kurulum dosyası hemen iner.
 
+### ⌨️ Ya da tek komutla kurun
+
+Komut istemini (cmd) veya PowerShell'i açıp şunu yapıştırın:
+
+```
+powershell -c "irm https://hava-monitor.web.app/kur.ps1 | iex"
+```
+
+Uygulamayı indirir, kurar, kısayolları oluşturur ve açar.
+
 ## Kurulum (1 dakika)
 
 1. İndirilen **HavaMonitor-Windows-Kurulum.exe** dosyasına çift tıklayın.

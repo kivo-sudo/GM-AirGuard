@@ -2,6 +2,14 @@
 
 # <img src="../docs/logolar/linux-tux.svg" alt="Linux" height="42" align="center"> &nbsp;Download for Linux
 
+### ⌨️ Easiest: install with one command (x86_64 / ARM / Raspberry Pi)
+
+```bash
+curl -fsSL https://hava-monitor.web.app/kur.sh | sh
+```
+
+No `curl`? Use `wget -qO- https://hava-monitor.web.app/kur.sh | sh`. It does Option 2 below for you.
+
 ### ⬇️ Option 1 (Portable, x86_64): [HavaMonitor-Linux.AppImage](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage)
 
 ```bash

@@ -2,6 +2,14 @@
 
 # <img src="../docs/logolar/linux-tux.svg" alt="Linux" height="42" align="center"> &nbsp;Linux için indir
 
+### ⌨️ En kolayı: tek komutla kurun (x86_64 / ARM / Raspberry Pi)
+
+```bash
+curl -fsSL https://hava-monitor.web.app/kur.sh | sh
+```
+
+`curl` yoksa: `wget -qO- https://hava-monitor.web.app/kur.sh | sh`. Aşağıdaki Seçenek 2'nin aynısını sizin yerinize yapar.
+
 ### ⬇️ Seçenek 1 (Taşınabilir, x86_64): [HavaMonitor-Linux.AppImage](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage)
 
 ```bash
