@@ -1,6 +1,6 @@
 [🇬🇧 English](README.md) | **🇹🇷 Türkçe**
 
-# 📱 Android uygulamasını indir
+# <img src="../docs/logolar/android.svg" alt="Android" height="40" align="center"> &nbsp;Android uygulamasını indir
 
 ### ⬇️ [HavaMonitor-Android.apk](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk)
 

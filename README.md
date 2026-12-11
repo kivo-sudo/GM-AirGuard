@@ -12,10 +12,10 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 | | File | Installation |
 |---|---|---|
-| 📱 **Android** | [**HavaMonitor-Android.apk**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk) | [Step by step](0_Android_Indir) |
-| 💻 **Windows** | [**HavaMonitor-Windows-Kurulum.exe**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe) | [Step by step](0_Windows_Indir) |
-| 🐧 **Linux** | [**HavaMonitor-Linux.AppImage**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage) · [**HavaMonitor-Linux.tar.gz**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz) | [Step by step](0_Linux_Indir) |
-| 🌐 **Browser / iPhone** | [hava-monitor.web.app](https://hava-monitor.web.app) | No installation needed |
+| <img src="docs/logolar/android.svg" alt="Android" height="30" align="center"> &nbsp;**Android** | [**HavaMonitor-Android.apk**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk) | [Step by step](0_Android_Indir) |
+| <img src="docs/logolar/windows.svg" alt="Windows" height="26" align="center"> &nbsp;**Windows** | [**HavaMonitor-Windows-Kurulum.exe**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe) | [Step by step](0_Windows_Indir) |
+| <img src="docs/logolar/linux-tux.svg" alt="Linux" height="32" align="center"> &nbsp;**Linux** | [**HavaMonitor-Linux.AppImage**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage) · [**HavaMonitor-Linux.tar.gz**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz) | [Step by step](0_Linux_Indir) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logolar/apple-beyaz.svg"><img src="docs/logolar/apple.svg" alt="iPhone" height="28" align="center"></picture> &nbsp;**Browser / iPhone** | [hava-monitor.web.app](https://hava-monitor.web.app) | No installation needed |
 
 > The apps' interface is currently in Turkish.
 
@@ -121,3 +121,5 @@ The free Firebase **Spark** plan is enough:
 ## License
 
 [MIT](LICENSE) © Geleceğin Mühendisleri - HAVAv2 Project Team
+
+<sub>Logos: Tux by Larry Ewing (lewing@isc.tamu.edu) with The GIMP. The Android robot is reproduced from work created and shared by Google, used under the [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) license. Windows and Apple logos are trademarks of their respective owners and are used here only to show which platforms are supported. Logo files come from [Wikimedia Commons](https://commons.wikimedia.org).</sub>
