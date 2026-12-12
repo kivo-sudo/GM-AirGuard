@@ -10,7 +10,7 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 
 *Geleceğin Mühendisleri adlı öğrenci grubu tarafından yapılmıştır.*
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.6.0-2DD4BF)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.6.1-2DD4BF)
 
 ## ⬇️ Uygulamayı indir
 
@@ -23,12 +23,26 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 
 ## Özellikler
 
-- **Sensörler:** MQ-2 gaz, DHT11 sıcaklık/nem, IR ve LDR ışık sensörleri; birleşik **tehlike endeksi** (0–100)
+- **Sensörler:** MQ-2 gaz, DHT22 sıcaklık/nem, IR ve LDR ışık sensörleri; birleşik **tehlike endeksi** (0–100)
 - **Uyarı:** Cihazda 320x240 ILI9341 SPI TFT ekran, trafik ışığı LED'leri ve buzzer var. **Uygulamalar da uyarır:** hava kirlendiğinde veya gaz algılandığında yanıp sönen şerit gösterir, sesli alarm çalar ve ne yapılacağını söyleyen bir bildirim gönderir.
 - **Yerel web paneli:** canlı grafikler (canlı, 10 dk – 1 yıl), ayarlar, ekran düzenleyici, kalibrasyon
 - **İnternetten erişim:** Firebase üzerinden şifreli giriş; yerel panelin birebir aynısı
 - **Kablosuz güncelleme:** CiftPulsar OTA (Wi-Fi + BLE)
 - **Uygulamalar:** Windows (`.exe`), Android (`.apk`) ve Linux (`.AppImage`, `.tar.gz`); yerel ağda cihazı otomatik bulur, dışarıdayken bulut paneline bağlanır
+
+## Donanım (HAVA v.2)
+
+| Konum | Parça | Ölçü |
+|---|---|---|
+| Kutu içi | Deneyap Kart | 63,50 × 25,40 mm |
+| Kutu içi | 2 × breadboard (birbirine bağlı) | 93,50 × 39,50 mm |
+| Kutu dışı | MQ-2 gaz ve duman sensörü | Ø 20 mm |
+| Kutu dışı | DHT22 sıcaklık ve nem sensörü | 15,00 × 12,50 mm |
+| Kutu dışı | 2,8" TFT LCD ekran (ILI9341, 320×240) | 68,50 × 50,00 mm |
+| Kutu dışı | Kırmızı, sarı ve yeşil LED | Ø 5 mm (her biri) |
+| Kutu dışı | IR alıcı/verici LED (alev algılama) | Ø 5 mm |
+| Kutu dışı | Buzzer | Ø 11 mm |
+| Kutu dışı | LDR ışık sensörü | 4,45 × 3,81 mm |
 
 ## Mimari
 

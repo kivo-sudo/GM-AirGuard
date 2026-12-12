@@ -10,7 +10,7 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 *Developed by the student group "Geleceğin Mühendisleri" (Engineers of the Future).*
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.6.0-2DD4BF)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.6.1-2DD4BF)
 
 ## ⬇️ Download the app
 
@@ -25,12 +25,26 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 ## Features
 
-- **Sensors:** MQ-2 gas, DHT11 temperature/humidity, IR and LDR light sensors, combined into a single **danger index** (0–100).
+- **Sensors:** MQ-2 gas, DHT22 temperature/humidity, IR and LDR light sensors, combined into a single **danger index** (0–100).
 - **Alerts:** 320x240 ILI9341 SPI TFT display, traffic-light LEDs and a buzzer on the device. **The apps warn you too:** when the air gets polluted or gas is detected, they show a flashing banner, play an alarm and send a notification that says what to do.
 - **Local web dashboard:** live charts (live, 10 min – 1 year), settings, TFT layout editor and calibration.
 - **Internet access:** password-protected login through Firebase. The cloud dashboard is identical to the local one.
 - **Wireless updates:** CiftPulsar OTA (Wi-Fi + BLE).
 - **Apps:** Windows (`.exe`), Android (`.apk`) and Linux (`.AppImage`, `.tar.gz`). They find the device automatically on the local network and use the cloud dashboard when you are away from home.
+
+## Hardware (HAVA v.2)
+
+| Location | Part | Size |
+|---|---|---|
+| Inside the box | Deneyap Kart | 63.50 × 25.40 mm |
+| Inside the box | 2 × breadboard (joined) | 93.50 × 39.50 mm |
+| Outside the box | MQ-2 gas and smoke sensor | Ø 20 mm |
+| Outside the box | DHT22 temperature and humidity sensor | 15.00 × 12.50 mm |
+| Outside the box | 2.8" TFT LCD (ILI9341, 320×240) | 68.50 × 50.00 mm |
+| Outside the box | Red, yellow and green LEDs | Ø 5 mm each |
+| Outside the box | IR receiver/emitter LED (flame detection) | Ø 5 mm |
+| Outside the box | Buzzer | Ø 11 mm |
+| Outside the box | LDR light sensor | 4.45 × 3.81 mm |
 
 ## Architecture
 
