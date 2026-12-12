@@ -34,17 +34,17 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 ## Hardware (HAVA v.2)
 
-| Location | Part | Size |
+| Position | Part | Size |
 |---|---|---|
-| Inside the box | Deneyap Kart | 63.50 × 25.40 mm |
-| Inside the box | 2 × breadboard (joined) | 93.50 × 39.50 mm |
-| Outside the box | MQ-2 gas and smoke sensor | Ø 20 mm |
-| Outside the box | DHT22 temperature and humidity sensor | 15.00 × 12.50 mm |
-| Outside the box | 2.8" TFT LCD (ILI9341, 320×240) | 68.50 × 50.00 mm |
-| Outside the box | Red, yellow and green LEDs | Ø 5 mm each |
-| Outside the box | IR receiver/emitter LED (flame detection) | Ø 5 mm |
-| Outside the box | Buzzer | Ø 11 mm |
-| Outside the box | LDR light sensor | 4.45 × 3.81 mm |
+| Inside the case | Deneyap Kart | 63.50 × 25.40 mm |
+| Inside the case | 2 × breadboard (joined) | 93.50 × 39.50 mm |
+| Mounted on the outside of the case | MQ-2 gas and smoke sensor | Ø 20 mm |
+| Mounted on the outside of the case | DHT22 temperature and humidity sensor | 15.00 × 12.50 mm |
+| Mounted on the outside of the case | 2.8" TFT LCD (ILI9341, 320×240) | 68.50 × 50.00 mm |
+| Mounted on the outside of the case | Red, yellow and green LEDs | Ø 5 mm each |
+| Mounted on the outside of the case | IR receiver/emitter LED (flame detection) | Ø 5 mm |
+| Mounted on the outside of the case | Buzzer | Ø 11 mm |
+| Mounted on the outside of the case | LDR light sensor | 4.45 × 3.81 mm |
 
 ## Architecture
 
