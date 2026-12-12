@@ -10,7 +10,7 @@ curl -fsSL https://hava-monitor.web.app/kur.sh | sh
 
 No `curl`? Use `wget -qO- https://hava-monitor.web.app/kur.sh | sh`. It does Option 2 below for you.
 
-### ⬇️ Option 1 (Portable, x86_64): [HavaMonitor-Linux.AppImage](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage)
+### ⬇️ Option 1 (Portable, x86_64): [HavaMonitor-Linux.AppImage](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage)
 
 ```bash
 chmod +x HavaMonitor-Linux.AppImage
@@ -19,7 +19,7 @@ chmod +x HavaMonitor-Linux.AppImage
 
 You can also pass `--izle 192.168.1.50` or `--surum` directly to the AppImage.
 
-### ⬇️ Option 2 (Menu installer, x86_64 / ARM / Raspberry Pi): [HavaMonitor-Linux.tar.gz](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz)
+### ⬇️ Option 2 (Menu installer, x86_64 / ARM / Raspberry Pi): [HavaMonitor-Linux.tar.gz](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz)
 
 ## Installation (1 minute, no admin rights needed)
 

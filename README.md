@@ -1,6 +1,10 @@
 **🇬🇧 English** | [🇹🇷 Türkçe](README.tr.md)
 
-# Hava Monitörü (Air Monitor)
+<img src="logo.png" alt="GM AirGuard" width="96" align="right">
+
+# GM AirGuard
+
+Software of the **Hassas Akıllı Ventilasyon Aygıtı (HAVA) v.2** project: the device firmware and the **GM AirGuard** apps.
 
 An ESP32-based device that monitors air quality, temperature, humidity and light. It has its own web dashboard and can also be monitored and controlled **over the internet** through Google Firebase. Windows, Android and Linux apps are included.
 
@@ -12,9 +16,9 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 | | File | Installation |
 |---|---|---|
-| <img src="docs/logolar/android.svg" alt="Android" height="30" align="center"> &nbsp;**Android** | [**HavaMonitor-Android.apk**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk) | [Step by step](0_Android_Indir) |
-| <img src="docs/logolar/windows.svg" alt="Windows" height="26" align="center"> &nbsp;**Windows** | [**HavaMonitor-Windows-Kurulum.exe**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe) | [Step by step](0_Windows_Indir) |
-| <img src="docs/logolar/linux-tux.svg" alt="Linux" height="32" align="center"> &nbsp;**Linux** | [**HavaMonitor-Linux.AppImage**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage) · [**HavaMonitor-Linux.tar.gz**](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz) | [Step by step](0_Linux_Indir) |
+| <img src="docs/logolar/android.svg" alt="Android" height="30" align="center"> &nbsp;**Android** | [**HavaMonitor-Android.apk**](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Android_Indir/HavaMonitor-Android.apk) | [Step by step](0_Android_Indir) |
+| <img src="docs/logolar/windows.svg" alt="Windows" height="26" align="center"> &nbsp;**Windows** | [**HavaMonitor-Windows-Kurulum.exe**](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe) | [Step by step](0_Windows_Indir) |
+| <img src="docs/logolar/linux-tux.svg" alt="Linux" height="32" align="center"> &nbsp;**Linux** | [**HavaMonitor-Linux.AppImage**](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage) · [**HavaMonitor-Linux.tar.gz**](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz) | [Step by step](0_Linux_Indir) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logolar/apple-beyaz.svg"><img src="docs/logolar/apple.svg" alt="iPhone" height="28" align="center"></picture> &nbsp;**Browser / iPhone** | [hava-monitor.web.app](https://hava-monitor.web.app) | No installation needed |
 
 > The apps' interface is currently in Turkish.

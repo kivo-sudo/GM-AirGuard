@@ -2,7 +2,7 @@
 
 # <img src="../docs/logolar/android.svg" alt="Android" height="40" align="center"> &nbsp;Download the Android app
 
-### ⬇️ [HavaMonitor-Android.apk](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk)
+### ⬇️ [HavaMonitor-Android.apk](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Android_Indir/HavaMonitor-Android.apk)
 
 Tap the link above and the APK downloads straight to your phone.
 

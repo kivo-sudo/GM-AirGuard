@@ -2,7 +2,7 @@
 
 # <img src="../docs/logolar/windows.svg" alt="Windows" height="34" align="center"> &nbsp;Windows uygulamasını indir
 
-### ⬇️ [HavaMonitor-Windows-Kurulum.exe](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe)
+### ⬇️ [HavaMonitor-Windows-Kurulum.exe](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe)
 
 Yukarıdaki bağlantıya tıklayın; kurulum dosyası hemen iner.
 

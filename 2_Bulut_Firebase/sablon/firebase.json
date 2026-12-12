@@ -4,10 +4,10 @@
     "public": "public",
     "ignore": ["firebase.json", "**/.*"],
     "redirects": [
-      { "source": "/apk", "destination": "https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Android_Indir/HavaMonitor-Android.apk", "type": 302 },
-      { "source": "/exe", "destination": "https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe", "type": 302 },
-      { "source": "/linux", "destination": "https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz", "type": 302 },
-      { "source": "/appimage", "destination": "https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage", "type": 302 }
+      { "source": "/apk", "destination": "https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Android_Indir/HavaMonitor-Android.apk", "type": 302 },
+      { "source": "/exe", "destination": "https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe", "type": 302 },
+      { "source": "/linux", "destination": "https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz", "type": 302 },
+      { "source": "/appimage", "destination": "https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage", "type": 302 }
     ],
     "headers": [
       { "source": "**/*.@(html|js|css)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },

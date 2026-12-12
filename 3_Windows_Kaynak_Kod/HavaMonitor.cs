@@ -321,7 +321,7 @@ namespace HavaMonitor
             uyariPenceresi.Show();
         }
 
-        const string GITHUB_URL = "https://github.com/kivo-sudo/HAVA-internet-control-system";
+        const string GITHUB_URL = "https://github.com/kivo-sudo/GM-AirGuard";
 
         Control GithubKarti()
         {

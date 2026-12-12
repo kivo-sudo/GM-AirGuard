@@ -3,7 +3,7 @@
 """
 GM AirGuard - Linux istemcisi
 Geleceğin Mühendisleri öğrenci grubu tarafından yapılmıştır.
-https://github.com/kivo-sudo/HAVA-internet-control-system
+https://github.com/kivo-sudo/GM-AirGuard
 
 Yalnızca Python 3 standart kütüphanesini kullanır (ek paket gerekmez).
   - Yerel ağdaki ESP32 hava kalitesi cihazını bulur, panelini tarayıcıda açar.
@@ -32,7 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SURUM = "1.5.1"
-GITHUB = "https://github.com/kivo-sudo/HAVA-internet-control-system"
+GITHUB = "https://github.com/kivo-sudo/GM-AirGuard"
 AYAR_KLASORU = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "hava-monitor")
 AYAR_DOSYASI = os.path.join(AYAR_KLASORU, "ayarlar.json")
 

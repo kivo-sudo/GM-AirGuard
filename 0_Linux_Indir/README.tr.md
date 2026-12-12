@@ -10,7 +10,7 @@ curl -fsSL https://hava-monitor.web.app/kur.sh | sh
 
 `curl` yoksa: `wget -qO- https://hava-monitor.web.app/kur.sh | sh`. Aşağıdaki Seçenek 2'nin aynısını sizin yerinize yapar.
 
-### ⬇️ Seçenek 1 (Taşınabilir, x86_64): [HavaMonitor-Linux.AppImage](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage)
+### ⬇️ Seçenek 1 (Taşınabilir, x86_64): [HavaMonitor-Linux.AppImage](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Linux_Indir/HavaMonitor-Linux.AppImage)
 
 ```bash
 chmod +x HavaMonitor-Linux.AppImage
@@ -19,7 +19,7 @@ chmod +x HavaMonitor-Linux.AppImage
 
 İsterseniz `--izle 192.168.1.50` veya `--surum` seçeneklerini doğrudan AppImage'a verebilirsiniz.
 
-### ⬇️ Seçenek 2 (Menü kurulumu, x86_64 / ARM / Raspberry Pi): [HavaMonitor-Linux.tar.gz](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz)
+### ⬇️ Seçenek 2 (Menü kurulumu, x86_64 / ARM / Raspberry Pi): [HavaMonitor-Linux.tar.gz](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Linux_Indir/HavaMonitor-Linux.tar.gz)
 
 ## Kurulum (1 dakika, yönetici izni gerekmez)
 

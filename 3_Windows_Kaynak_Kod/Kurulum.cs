@@ -27,7 +27,7 @@ namespace HavaKurulum
         public const string Ad = "GM AirGuard";
         public const string Surum = "1.5.1";
         public const string Yayinci = "Geleceğin Mühendisleri";
-        public const string Web = "https://github.com/kivo-sudo/HAVA-internet-control-system";
+        public const string Web = "https://github.com/kivo-sudo/GM-AirGuard";
         public const string RegYol = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HavaMonitor";
         public static string Klasor { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Hava Monitoru"); } }
         public static string Exe { get { return Path.Combine(Klasor, "HavaMonitor.exe"); } }

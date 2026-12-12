@@ -2,7 +2,7 @@
 
 # <img src="../docs/logolar/windows.svg" alt="Windows" height="34" align="center"> &nbsp;Download the Windows app
 
-### ⬇️ [HavaMonitor-Windows-Kurulum.exe](https://github.com/kivo-sudo/HAVA-internet-control-system/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe)
+### ⬇️ [HavaMonitor-Windows-Kurulum.exe](https://github.com/kivo-sudo/GM-AirGuard/raw/main/0_Windows_Indir/HavaMonitor-Windows-Kurulum.exe)
 
 Click the link above to download the setup file.
 

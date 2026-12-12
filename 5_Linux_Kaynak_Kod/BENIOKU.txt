@@ -1,6 +1,6 @@
 GM AIRGUARD - LINUX
 Geleceğin Mühendisleri öğrenci grubu tarafından yapılmıştır.
-https://github.com/kivo-sudo/HAVA-internet-control-system
+https://github.com/kivo-sudo/GM-AirGuard
 
 KURULUM / INSTALL
   bash kur.sh
