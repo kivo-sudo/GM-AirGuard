@@ -1,0 +1,15 @@
+{
+  "aciklama": "Cihaz yazılımının (1_ESP32_Firmware) Arduino bağımlılıkları. GitHub Arduino kütüphanelerini kendiliğinden tanımadığı için bu liste .github/workflows/bagimliliklar.yml ile Bağımlılıklar (Dependency graph) sayfasına bildirilir. Yeni kütüphane eklerseniz buraya da ekleyin.",
+  "dosya": "1_ESP32_Firmware/HavaMonitor/HavaMonitor.ino",
+  "paketler": [
+    { "ad": "Adafruit GFX Library", "purl": "pkg:github/adafruit/Adafruit-GFX-Library" },
+    { "ad": "Adafruit ILI9341", "purl": "pkg:github/adafruit/Adafruit_ILI9341" },
+    { "ad": "Adafruit BusIO", "purl": "pkg:github/adafruit/Adafruit_BusIO" },
+    { "ad": "DHT sensor library", "purl": "pkg:github/adafruit/DHT-sensor-library" },
+    { "ad": "Adafruit Unified Sensor", "purl": "pkg:github/adafruit/Adafruit_Sensor" },
+    { "ad": "ArduinoJson", "purl": "pkg:github/bblanchon/ArduinoJson@7" },
+    { "ad": "CiftPulsarOTA", "purl": "pkg:github/bcan77/ciftpulsar-ota" },
+    { "ad": "QR Code generator (projeye dahil)", "purl": "pkg:github/nayuki/QR-Code-generator" },
+    { "ad": "Montserrat yazı tipi (projeye dahil)", "purl": "pkg:github/JulietaUla/Montserrat" }
+  ]
+}

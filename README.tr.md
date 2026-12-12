@@ -112,6 +112,30 @@ bash 5_Linux_Kaynak_Kod/build-appimage.sh
 
 Çıktılar doğrudan `0_Windows_Indir`, `0_Android_Indir` ve `0_Linux_Indir` klasörlerine yazılır.
 
+## Bağımlılıklar
+
+Bu listeler GitHub'ın **Insights → Dependency graph** (Bağımlılıklar) sayfasında da görünür: web paneli için [`2_Bulut_Firebase/sablon/package.json`](2_Bulut_Firebase/sablon/package.json), cihaz yazılımı için [`.github/bagimliliklar.json`](.github/bagimliliklar.json) (GitHub Actions ile bildirilir).
+
+**Cihaz yazılımı (Arduino IDE'de kurulmalı)**
+
+| Kütüphane | Ne için | Kaynak |
+|---|---|---|
+| Adafruit GFX Library | Ekran çizimi | [adafruit/Adafruit-GFX-Library](https://github.com/adafruit/Adafruit-GFX-Library) |
+| Adafruit ILI9341 | 2,8" TFT ekran | [adafruit/Adafruit_ILI9341](https://github.com/adafruit/Adafruit_ILI9341) |
+| Adafruit BusIO | Ekran haberleşmesi (SPI) | [adafruit/Adafruit_BusIO](https://github.com/adafruit/Adafruit_BusIO) |
+| DHT sensor library | DHT22 sıcaklık-nem | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
+| Adafruit Unified Sensor | DHT kütüphanesinin gerektirdiği | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) |
+| ArduinoJson (v7) | Uygulama ve bulutla veri alışverişi | [bblanchon/ArduinoJson](https://github.com/bblanchon/ArduinoJson) |
+| CiftPulsarOTA | Wi-Fi + Bluetooth ile kablosuz güncelleme | [bcan77.github.io/ciftpulsar-ota](https://bcan77.github.io/ciftpulsar-ota/) |
+
+Kart paketi: **Deneyap Geliştirme Kartları 2.0.1**. Wi-Fi, web sunucusu, mDNS, LittleFS ve Preferences bu paketle gelir, ayrıca kurulmaz.
+
+**Projenin içinde hazır gelenler (kurulum gerekmez):** QR kod üretici [nayuki/QR-Code-generator](https://github.com/nayuki/QR-Code-generator) (MIT) ve [Montserrat](https://github.com/JulietaUla/Montserrat) yazı tipi (SIL Open Font License 1.1).
+
+**Web paneli:** Firebase JavaScript SDK **10.14.1** (sayfa açılırken Google'ın sunucusundan yüklenir).
+
+**Uygulamalar:** dış bağımlılık yok. Windows yalnızca .NET Framework 4 (Windows'ta hazır), Android yalnızca Android'in kendi kütüphaneleri, Linux yalnızca Python 3 standart kütüphanesi kullanır.
+
 ## Gizli dosyalar
 
 Şu dosyalar `.gitignore` ile depo dışında tutulur ve **asla paylaşılmamalıdır**:

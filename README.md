@@ -117,6 +117,30 @@ bash 5_Linux_Kaynak_Kod/build-appimage.sh
 
 Build outputs are written directly to `0_Windows_Indir`, `0_Android_Indir` and `0_Linux_Indir`.
 
+## Dependencies
+
+These lists also appear on GitHub's **Insights → Dependency graph** page: [`2_Bulut_Firebase/sablon/package.json`](2_Bulut_Firebase/sablon/package.json) for the web dashboard and [`.github/bagimliliklar.json`](.github/bagimliliklar.json) for the device firmware (submitted by a GitHub Actions workflow).
+
+**Device firmware (install in the Arduino IDE)**
+
+| Library | Used for | Source |
+|---|---|---|
+| Adafruit GFX Library | Drawing on the display | [adafruit/Adafruit-GFX-Library](https://github.com/adafruit/Adafruit-GFX-Library) |
+| Adafruit ILI9341 | 2.8" TFT display | [adafruit/Adafruit_ILI9341](https://github.com/adafruit/Adafruit_ILI9341) |
+| Adafruit BusIO | Display communication (SPI) | [adafruit/Adafruit_BusIO](https://github.com/adafruit/Adafruit_BusIO) |
+| DHT sensor library | DHT22 temperature and humidity | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
+| Adafruit Unified Sensor | Required by the DHT library | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) |
+| ArduinoJson (v7) | Data exchange with the apps and the cloud | [bblanchon/ArduinoJson](https://github.com/bblanchon/ArduinoJson) |
+| CiftPulsarOTA | Wireless updates over Wi-Fi and Bluetooth | [bcan77.github.io/ciftpulsar-ota](https://bcan77.github.io/ciftpulsar-ota/) |
+
+Board package: **Deneyap Geliştirme Kartları 2.0.1**. Wi-Fi, the web server, mDNS, LittleFS and Preferences come with this package and need no separate install.
+
+**Included in the repository (no install needed):** the QR code generator [nayuki/QR-Code-generator](https://github.com/nayuki/QR-Code-generator) (MIT) and the [Montserrat](https://github.com/JulietaUla/Montserrat) font (SIL Open Font License 1.1).
+
+**Web dashboard:** Firebase JavaScript SDK **10.14.1** (loaded from Google's servers when the page opens).
+
+**Apps:** no external dependencies. Windows uses only .NET Framework 4 (built into Windows), Android only the Android platform libraries, and Linux only the Python 3 standard library.
+
 ## Private files
 
 These files are excluded with `.gitignore` and **must never be shared**:

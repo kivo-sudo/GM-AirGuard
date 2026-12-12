@@ -1,0 +1,9 @@
+{
+  "name": "hava-bulut-paneli",
+  "private": true,
+  "description": "HAVA v.2 bulut paneli (hava-monitor.web.app). Firebase kütüphanesi sayfada gstatic.com'dan yüklenir; bu dosya yalnızca bağımlılığı belgeler, npm install gerekmez.",
+  "license": "MIT",
+  "dependencies": {
+    "firebase": "10.14.1"
+  }
+}
