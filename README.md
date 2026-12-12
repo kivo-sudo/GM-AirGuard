@@ -44,7 +44,7 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 | Mounted on the outside of the case | Red, yellow and green LEDs | Ø 5 mm each |
 | Mounted on the outside of the case | IR receiver/emitter LED (flame detection) | Ø 5 mm |
 | Mounted on the outside of the case | Buzzer | Ø 11 mm |
-| Mounted on the outside of the case | LDR light sensor | 4.45 × 3.81 mm |
+| Mounted on the outside of the case | LDR light sensor | 4.19 × 3.56 mm |
 
 ## Architecture
 

@@ -42,7 +42,7 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 | Kutu dışı | Kırmızı, sarı ve yeşil LED | Ø 5 mm (her biri) |
 | Kutu dışı | IR alıcı/verici LED (alev algılama) | Ø 5 mm |
 | Kutu dışı | Buzzer | Ø 11 mm |
-| Kutu dışı | LDR ışık sensörü | 4,45 × 3,81 mm |
+| Kutu dışı | LDR ışık sensörü | 4,19 × 3,56 mm |
 
 ## Mimari
 
