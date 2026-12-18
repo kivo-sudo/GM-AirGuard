@@ -15,6 +15,9 @@ $webpages = Join-Path $PSScriptRoot '..\1_ESP32_Firmware\HavaMonitor\webpages.h'
 if (Test-Path $Cikti) { Remove-Item -Recurse -Force $Cikti }
 Copy-Item $sablon $Cikti -Recurse
 Remove-Item (Join-Path $Cikti 'database.rules.sablon.json')
+Remove-Item (Join-Path $Cikti 'i18n-bulut.js')
+# Türkçe / İngilizce: cihazın çeviri betiği + bulut metinleri -> public/i18n.js
+& (Join-Path $PSScriptRoot 'i18n-olustur.ps1') -Public (Join-Path $Cikti 'public')
 
 # Not: Firebase ücretsiz planı .apk/.exe/.AppImage barındırmaz; /indir sayfası dosyaları
 # doğrudan GitHub deposundaki 0_*_Indir/ klasörlerinden (raw/main/...) indirir.

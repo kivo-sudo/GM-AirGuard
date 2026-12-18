@@ -190,6 +190,9 @@ void bulutYerel(const String& m, const String& p, const String& b, const String&
   if (!h.begin(c, "http://127.0.0.1" + p)) { code = 502; tip = "text/plain"; govde = "yerel hata"; return; }
   const char* keys[] = {"Content-Type"};
   h.collectHeaders(keys, 1);
+  // Bulut kullanıcısı Firebase ile zaten giriş yaptı: cihazın iç anahtarıyla
+  // iki aşamalı doğrulamadan geçer (eslesme.ino)
+  h.addHeader("X-GM-Auth", eslesmeIcToken());
   if (m == "POST") {
     h.addHeader("Content-Type", ct.length() ? ct : String("application/x-www-form-urlencoded"));
     code = h.POST(b);
@@ -363,7 +366,7 @@ void handleBulutPage() {
   unsigned long ago = bulutSonBasari ? (millis() - bulutSonBasari) / 1000 : 0;
   String h = F("<!DOCTYPE html><html lang='tr'><head><meta charset='utf-8'>"
     "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
-    "<meta name='theme-color' content='#090a0c'><title>Bulut bağlantısı</title>"
+    "<meta name='theme-color' content='#090a0c'><title>Bulut bağlantısı</title><script src='/i18n.js'></script>"
     "<style>:root{--bg:#090a0c;--s1:#111317;--s2:#171a20;--ln:rgba(255,255,255,.12);--txt:#f2f4f7;--mut:#8e96a6;--acc:#2dd4bf;--af:#041b17;--ok:#22c55e}"
     "*{box-sizing:border-box}body{margin:0;font:14.5px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--txt);padding:max(18px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}"
     ".c{max-width:560px;margin:0 auto;background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:20px}"
@@ -424,7 +427,7 @@ void handleBulutSave() {
 
 void bulutRoutes() {
   bulutYukle();
-  server.on("/bulut", HTTP_GET, handleBulutPage);
-  server.on("/bulut", HTTP_POST, handleBulutSave);
-  server.on("/api/bulut-cfg", HTTP_GET, handleBulutCfg);
+  server.on("/bulut", HTTP_GET, []() { if (yetkiGerekli()) handleBulutPage(); });
+  server.on("/bulut", HTTP_POST, []() { if (yetkiGerekli()) handleBulutSave(); });
+  server.on("/api/bulut-cfg", HTTP_GET, []() { if (yetkiGerekli()) handleBulutCfg(); });
 }

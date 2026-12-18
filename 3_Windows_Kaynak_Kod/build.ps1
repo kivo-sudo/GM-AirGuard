@@ -46,9 +46,20 @@ if (-not (Test-Path $ico)) {
 }
 
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+# Gömülü kaynaklar: GitHub simgesi, Montserrat (fonts\, SIL OFL) ve buton sesleri
+# (depo kökündeki sesler\*.wav -> ses_<ad>.wav; yoksa uygulama sessiz çalışır)
+$kaynak = @("/resource:$(Join-Path $here 'github.png'),github.png")
+foreach ($f in @(@('Montserrat-Regular.ttf', 'font_regular.ttf'), @('Montserrat-SemiBold.ttf', 'font_semibold.ttf'), @('Montserrat-Bold.ttf', 'font_bold.ttf'))) {
+    $p = Join-Path $here "fonts\$($f[0])"
+    if (Test-Path $p) { $kaynak += "/resource:$p,$($f[1])" }
+}
+$sesler = Join-Path (Split-Path -Parent $here) 'sesler'
+$wav = @(Get-ChildItem $sesler -Filter *.wav -ErrorAction SilentlyContinue)
+foreach ($w in $wav) { $kaynak += "/resource:$($w.FullName),ses_$($w.Name)" }
+Write-Host "Buton sesi: $($wav.Count) dosya"
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:"$ico" `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
-    /resource:"$(Join-Path $here 'github.png'),github.png" `
+    @kaynak `
     /out:"$out\HavaMonitor.exe" (Join-Path $here 'HavaMonitor.cs')
 if ($LASTEXITCODE -ne 0) { throw "Uygulama derlenemedi" }
 

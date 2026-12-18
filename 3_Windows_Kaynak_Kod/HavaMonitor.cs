@@ -1,28 +1,201 @@
 // GM AirGuard - Windows istemcisi
-// ESP32 hava kalitesi cihazını yerel ağda bulur ve cihazın kendi web panelini
-// ayrı bir uygulama penceresinde (Microsoft Edge --app modu) açar.
-// Derleme: build.ps1 (.NET Framework 4.x csc.exe, ek indirme gerekmez)
+// ESP32 hava kalitesi cihazını yerel ağda bulur, iki aşamalı doğrulamayla eşleşir
+// (kod cihazın ekranında görünür, burada girilir) ve cihazın web panelini ayrı bir
+// uygulama penceresinde (Microsoft Edge --app modu) açar.
+// Dil (Türkçe / İngilizce) ilk açılışta seçilir, Ayarlar'dan değiştirilir.
+// Derleme: build.ps1 (.NET Framework 4.x csc.exe, C# 5; ek indirme gerekmez)
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Text;
 using System.IO;
 using System.Linq;
+using System.Media;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("GM AirGuard")]
 [assembly: System.Reflection.AssemblyProduct("GM AirGuard")]
-[assembly: System.Reflection.AssemblyVersion("1.5.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.7.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.7.0.0")]
 
 namespace HavaMonitor
 {
+    // ================================================================ ayarlar ve dil
+    static class Ayar
+    {
+        public static readonly string Klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HavaMonitor");
+
+        public static string Oku(string ad)
+        {
+            try { string f = Path.Combine(Klasor, ad); return File.Exists(f) ? File.ReadAllText(f).Trim() : null; } catch { return null; }
+        }
+
+        public static void Yaz(string ad, string deger)
+        {
+            try { Directory.CreateDirectory(Klasor); File.WriteAllText(Path.Combine(Klasor, ad), deger); } catch { }
+        }
+
+        public static void Sil(string ad)
+        {
+            try { File.Delete(Path.Combine(Klasor, ad)); } catch { }
+        }
+
+        /// "tr" veya "en"; hiç seçilmediyse null (ilk açılışta dil penceresi gösterilir).
+        public static string Dil
+        {
+            get { string d = Oku("dil.txt"); return d == "en" || d == "tr" ? d : null; }
+            set { Yaz("dil.txt", value); }
+        }
+
+        public static bool SesAcik
+        {
+            get { return Oku("ses.txt") != "0"; }
+            set { Yaz("ses.txt", value ? "1" : "0"); }
+        }
+    }
+
+    static class Dil
+    {
+        public static bool En { get { return Ayar.Dil == "en"; } }
+        public static string T(string tr, string en) { return En ? en : tr; }
+        public static string Kod { get { return En ? "en" : "tr"; } }
+    }
+
+    // ================================================================ görünüm: kapak görseliyle uyumlu
+    static class Tema
+    {
+        public static readonly Color Bg = Color.FromArgb(13, 13, 15);
+        public static readonly Color Kart = Color.FromArgb(23, 23, 26);
+        public static readonly Color Kart2 = Color.FromArgb(31, 31, 35);
+        public static readonly Color Cizgi = Color.FromArgb(44, 44, 50);
+        public static readonly Color Vurgu = Color.FromArgb(255, 90, 54);       // #FF5A36
+        public static readonly Color VurguKoyu = Color.FromArgb(226, 72, 40);
+        public static readonly Color Yazi = Color.FromArgb(245, 245, 246);
+        public static readonly Color Soluk = Color.FromArgb(154, 154, 163);
+        public static readonly Color Iyi = Color.FromArgb(34, 197, 94);
+        public static readonly Color Kotu = Color.FromArgb(239, 68, 68);
+
+        // Montserrat uygulamanın içine gömülü (font_*.ttf kaynakları, SIL OFL 1.1).
+        // GDI+ (PrivateFontCollection) ve GDI (AddFontMemResourceEx) ikisine de yüklenir,
+        // böylece WinForms etiketleri de bu yazı tipiyle çizilir. Yüklenemezse Segoe UI.
+        static readonly PrivateFontCollection pfc = new PrivateFontCollection();
+        static readonly List<IntPtr> bellek = new List<IntPtr>();
+        static bool yuklendi;
+
+        [DllImport("gdi32.dll")]
+        static extern IntPtr AddFontMemResourceEx(IntPtr pbFont, uint cbFont, IntPtr pdv, ref uint pcFonts);
+
+        static void Yukle()
+        {
+            if (yuklendi) return;
+            yuklendi = true;
+            foreach (string ad in new[] { "font_regular.ttf", "font_semibold.ttf", "font_bold.ttf" })
+            {
+                try
+                {
+                    var st = typeof(Tema).Assembly.GetManifestResourceStream(ad);
+                    if (st == null) continue;
+                    byte[] b = new byte[st.Length];
+                    st.Read(b, 0, b.Length);
+                    IntPtr p = Marshal.AllocCoTaskMem(b.Length);
+                    Marshal.Copy(b, 0, p, b.Length);
+                    bellek.Add(p);   // süreç boyunca serbest bırakılmaz
+                    pfc.AddMemoryFont(p, b.Length);
+                    uint n = 0;
+                    AddFontMemResourceEx(p, (uint)b.Length, IntPtr.Zero, ref n);
+                }
+                catch { }
+            }
+        }
+
+        static FontFamily Aile(string ad)
+        {
+            Yukle();
+            foreach (var f in pfc.Families) if (f.Name == ad) return f;
+            return null;
+        }
+
+        /// agirlik: 0 = normal, 1 = yarı kalın, 2 = kalın
+        public static Font Yazi_(float boy, int agirlik)
+        {
+            try
+            {
+                if (agirlik == 1)
+                {
+                    var sb = Aile("Montserrat SemiBold");
+                    if (sb != null) return new Font(sb, boy, FontStyle.Regular);
+                }
+                var m = Aile("Montserrat");
+                if (m != null) return new Font(m, boy, agirlik >= 1 ? FontStyle.Bold : FontStyle.Regular);
+            }
+            catch { }
+            return new Font(agirlik >= 1 ? "Segoe UI Semibold" : "Segoe UI", boy, agirlik == 2 ? FontStyle.Bold : FontStyle.Regular);
+        }
+
+        public static void Dugme(Button b, string text, bool birincil)
+        {
+            b.Text = text;
+            b.FlatStyle = FlatStyle.Flat;
+            b.FlatAppearance.BorderColor = birincil ? Vurgu : Cizgi;
+            b.FlatAppearance.MouseOverBackColor = birincil ? VurguKoyu : Kart2;
+            b.BackColor = birincil ? Vurgu : Kart;
+            b.ForeColor = birincil ? Color.White : Yazi;
+            b.Font = Yazi_(9.75f, 1);
+            b.Cursor = Cursors.Hand;
+        }
+    }
+
+    // ================================================================ buton sesleri (Epidemic Sound)
+    // ses_<ad>.wav kaynakları, depo kökündeki sesler\ klasöründen build.ps1 ile gömülür.
+    // Bir dosya yoksa o ses çalınmaz.
+    static class Ses
+    {
+        static readonly Dictionary<string, SoundPlayer> oynaticilar = new Dictionary<string, SoundPlayer>();
+
+        static SoundPlayer Al(string ad)
+        {
+            SoundPlayer p;
+            if (oynaticilar.TryGetValue(ad, out p)) return p;
+            p = null;
+            try
+            {
+                var st = typeof(Ses).Assembly.GetManifestResourceStream("ses_" + ad + ".wav");
+                if (st != null) { p = new SoundPlayer(st); p.Load(); }
+            }
+            catch { p = null; }
+            oynaticilar[ad] = p;
+            return p;
+        }
+
+        public static void Cal(string ad)
+        {
+            if (!Ayar.SesAcik) return;
+            try { var p = Al(ad) ?? Al("tik"); if (p != null) p.Play(); } catch { }
+        }
+
+        /// Formdaki bütün düğmelere dokunma sesi bağlar.
+        public static void Bagla(Control kok)
+        {
+            foreach (Control c in kok.Controls)
+            {
+                var b = c as Button;
+                if (b != null && b.Tag as string != "sessiz") b.Click += delegate { Cal("tik"); };
+                if (c.HasChildren) Bagla(c);
+            }
+        }
+    }
+
+    // ================================================================ cihaz ile konuşma
     class Device
     {
         public string Host;   // IP veya .local adı
@@ -31,7 +204,7 @@ namespace HavaMonitor
         public string Status;
         public override string ToString()
         {
-            string s = Name ?? "Cihaz";
+            string s = Name ?? Dil.T("Cihaz", "Device");
             s += "  —  " + Host;
             if (!string.IsNullOrEmpty(Fw)) s += "  (v" + Fw + ")";
             if (!string.IsNullOrEmpty(Status)) s += "  [" + Status + "]";
@@ -39,16 +212,25 @@ namespace HavaMonitor
         }
     }
 
-    static class Probe
+    static class Json
     {
-        static string JsonStr(string json, string key)
+        public static string Str(string json, string key)
         {
             // "anahtar":"değer" (iki nokta çevresinde boşluk olabilir)
-            var m = System.Text.RegularExpressions.Regex.Match(json,
-                "\"" + System.Text.RegularExpressions.Regex.Escape(key) + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
-            return m.Success ? System.Text.RegularExpressions.Regex.Unescape(m.Groups[1].Value) : null;
+            var m = Regex.Match(json ?? "", "\"" + Regex.Escape(key) + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+            return m.Success ? Regex.Unescape(m.Groups[1].Value) : null;
         }
 
+        /// Sayı / true / false gibi tırnaksız değerler
+        public static string Ham(string json, string key)
+        {
+            var m = Regex.Match(json ?? "", "\"" + Regex.Escape(key) + "\"\\s*:\\s*([^,}\\s\"]+)");
+            return m.Success ? m.Groups[1].Value : null;
+        }
+    }
+
+    static class Probe
+    {
         // Cihaz ise /api/status JSON'u döner (name, fw, mdns alanları içerir)
         public static Device Try(string host, int timeoutMs)
         {
@@ -68,9 +250,9 @@ namespace HavaMonitor
                     return new Device
                     {
                         Host = host,
-                        Name = JsonStr(j, "name"),
-                        Fw = JsonStr(j, "fw"),
-                        Status = JsonStr(j, "durum") ?? JsonStr(j, "status")
+                        Name = Json.Str(j, "name"),
+                        Fw = Json.Str(j, "fw"),
+                        Status = Json.Str(j, "durum") ?? Json.Str(j, "status")
                     };
                 }
             }
@@ -98,6 +280,286 @@ namespace HavaMonitor
         }
     }
 
+    /// İki aşamalı doğrulama: cihazın verdiği anahtar burada saklanır (eslesme.txt, "adres=anahtar").
+    static class Eslesme
+    {
+        static Dictionary<string, string> Hepsi()
+        {
+            var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string s = Ayar.Oku("eslesme.txt");
+            if (s == null) return d;
+            foreach (var satir in s.Split('\n'))
+            {
+                int i = satir.IndexOf('=');
+                if (i > 0) d[satir.Substring(0, i).Trim()] = satir.Substring(i + 1).Trim();
+            }
+            return d;
+        }
+
+        public static string Anahtar(string host)
+        {
+            string t;
+            return Hepsi().TryGetValue(host, out t) && t.Length == 32 ? t : null;
+        }
+
+        public static void Kaydet(string host, string anahtar)
+        {
+            var d = Hepsi();
+            d[host] = anahtar;
+            Ayar.Yaz("eslesme.txt", string.Join("\n", d.Select(kv => kv.Key + "=" + kv.Value)));
+        }
+
+        public static void HepsiniUnut()
+        {
+            Ayar.Sil("eslesme.txt");
+            // Edge uygulama penceresinin çerezleri de silinsin (profil klasörü)
+            try { Directory.Delete(Path.Combine(Ayar.Klasor, "edge-profil"), true); } catch { }
+        }
+
+        /// Yanıt kodu ve gövdesi; bağlantı kurulamazsa kod -1.
+        public static KeyValuePair<int, string> Istek(string host, string yol, string govde)
+        {
+            try
+            {
+                var req = (HttpWebRequest)WebRequest.Create("http://" + host + yol);
+                req.Timeout = 5000; req.ReadWriteTimeout = 6000; req.Proxy = null; req.KeepAlive = false;
+                string a = Anahtar(host);
+                if (a != null) req.Headers["X-GM-Auth"] = a;
+                if (govde != null)
+                {
+                    req.Method = "POST";
+                    req.ContentType = "application/x-www-form-urlencoded";
+                    byte[] b = Encoding.UTF8.GetBytes(govde);
+                    req.ContentLength = b.Length;
+                    using (var s = req.GetRequestStream()) s.Write(b, 0, b.Length);
+                }
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var sr = new StreamReader(resp.GetResponseStream()))
+                    return new KeyValuePair<int, string>((int)resp.StatusCode, sr.ReadToEnd());
+            }
+            catch (WebException ex)
+            {
+                var r = ex.Response as HttpWebResponse;
+                if (r == null) return new KeyValuePair<int, string>(-1, "");
+                string g = "";
+                try { using (var sr = new StreamReader(r.GetResponseStream())) g = sr.ReadToEnd(); } catch { }
+                return new KeyValuePair<int, string>((int)r.StatusCode, g);
+            }
+            catch { return new KeyValuePair<int, string>(-1, ""); }
+        }
+
+        /// "ok" = eşleşmiş ya da cihaz kod istemiyor, "need" = kod gerekli, "err" = cihaza ulaşılamadı
+        public static string Durum(string host)
+        {
+            var r = Istek(host, "/api/pair/check", null);
+            if (r.Key == 404) return "ok";      // eski firmware: doğrulama yok
+            if (r.Key != 200) return "err";
+            bool auth = Json.Ham(r.Value, "auth") == "true";
+            bool gerekli = Json.Ham(r.Value, "required") != "false";
+            return auth || !gerekli ? "ok" : "need";
+        }
+    }
+
+    // ================================================================ ilk açılış: dil seçimi
+    class DilForm : Form
+    {
+        public DilForm()
+        {
+            Text = "GM AirGuard";
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            ClientSize = new Size(420, 330);
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Tema.Bg; ForeColor = Tema.Yazi;
+
+            var logo = new PictureBox { Image = Logo(64), Size = new Size(64, 64), Location = new Point(178, 26) };
+            var b = new Label { Text = "GM AirGuard", Font = Tema.Yazi_(17f, 2), AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 98, 420, 34) };
+            var a = new Label { Text = "Dil seçin  ·  Choose your language", ForeColor = Tema.Soluk, Font = Tema.Yazi_(9.75f, 0), AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 134, 420, 24) };
+            var tr = new Button(); Tema.Dugme(tr, "Türkçe", true); tr.Bounds = new Rectangle(60, 178, 300, 46); tr.Font = Tema.Yazi_(11f, 1);
+            var en = new Button(); Tema.Dugme(en, "English", false); en.Bounds = new Rectangle(60, 232, 300, 46); en.Font = Tema.Yazi_(11f, 1);
+            var not = new Label { Text = "Ayarlar'dan değiştirilebilir  ·  You can change it in Settings", ForeColor = Tema.Soluk, Font = Tema.Yazi_(8.25f, 0), AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 292, 420, 22) };
+            tr.Click += delegate { Ayar.Dil = "tr"; Ses.Cal("onay"); DialogResult = DialogResult.OK; };
+            en.Click += delegate { Ayar.Dil = "en"; Ses.Cal("onay"); DialogResult = DialogResult.OK; };
+            Controls.AddRange(new Control[] { logo, b, a, tr, en, not });
+        }
+
+        /// Kapak görselindeki rüzgâr simgesi: turuncu zemin, beyaz yuvarlak çizgiler
+        public static Image Logo(int s)
+        {
+            var bmp = new Bitmap(s, s);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                float r = s * 0.22f;
+                using (var p = new System.Drawing.Drawing2D.GraphicsPath())
+                {
+                    p.AddArc(0, 0, r * 2, r * 2, 180, 90); p.AddArc(s - 1 - r * 2, 0, r * 2, r * 2, 270, 90);
+                    p.AddArc(s - 1 - r * 2, s - 1 - r * 2, r * 2, r * 2, 0, 90); p.AddArc(0, s - 1 - r * 2, r * 2, r * 2, 90, 90);
+                    p.CloseFigure();
+                    using (var br = new SolidBrush(Tema.Vurgu)) g.FillPath(br, p);
+                }
+                float u = s / 24f;
+                using (var pen = new Pen(Color.White, 2.2f * u) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
+                {
+                    g.DrawLine(pen, 5 * u, 9.5f * u, 14 * u, 9.5f * u);
+                    g.DrawArc(pen, 12 * u, 5.5f * u, 4 * u, 4 * u, 90, -270);
+                    g.DrawLine(pen, 5 * u, 13 * u, 16.5f * u, 13 * u);
+                    g.DrawArc(pen, 14.5f * u, 13 * u, 4 * u, 4 * u, -90, 270);
+                    g.DrawLine(pen, 5 * u, 16.5f * u, 9.5f * u, 16.5f * u);
+                }
+            }
+            return bmp;
+        }
+    }
+
+    // ================================================================ iki aşamalı doğrulama: kod girişi
+    class KodForm : Form
+    {
+        readonly string host;
+        readonly TextBox kod = new TextBox();
+        readonly Label mesaj = new Label();
+        readonly Button dogrula = new Button();
+        readonly Button yeni = new Button();
+
+        public KodForm(string host, string cihazAdi)
+        {
+            this.host = host;
+            Text = Dil.T("Cihaz eşleştirme", "Device pairing") + " · GM AirGuard";
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            ClientSize = new Size(440, 424);
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterParent;
+            BackColor = Tema.Bg; ForeColor = Tema.Yazi;
+
+            var serit = new Panel { Bounds = new Rectangle(0, 0, 440, 5), BackColor = Tema.Vurgu };
+            var logo = new PictureBox { Image = DilForm.Logo(52), Size = new Size(52, 52), Location = new Point(194, 24) };
+            var cap = new Label { Text = Dil.T("İKİ AŞAMALI DOĞRULAMA", "TWO-STEP VERIFICATION"), ForeColor = Tema.Vurgu, Font = Tema.Yazi_(8.25f, 2), AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 84, 440, 20) };
+            var b = new Label { Text = Dil.T("Cihaz kodunu girin", "Enter the device code"), Font = Tema.Yazi_(15f, 2), AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, 104, 440, 32) };
+            var a = new Label
+            {
+                Text = Dil.T("Cihazın ekranında 6 haneli bir kod belirdi. Kod 2 dakika geçerlidir.",
+                             "A 6-digit code has appeared on the device screen. It is valid for 2 minutes.")
+                       + "\n" + (cihazAdi ?? host) + "  ·  " + host,
+                ForeColor = Tema.Soluk, Font = Tema.Yazi_(9f, 0), AutoSize = false, TextAlign = ContentAlignment.TopCenter, Bounds = new Rectangle(30, 140, 380, 60)
+            };
+            kod.Bounds = new Rectangle(90, 210, 260, 50);
+            kod.Font = Tema.Yazi_(24f, 2);
+            kod.MaxLength = 6; kod.TextAlign = HorizontalAlignment.Center;
+            kod.BackColor = Tema.Kart; kod.ForeColor = Tema.Yazi; kod.BorderStyle = BorderStyle.FixedSingle;
+            kod.KeyPress += (s, e) => { if (!char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar)) e.Handled = true; };
+            kod.TextChanged += delegate { if (kod.Text.Length == 6) Dogrula(); };
+
+            Tema.Dugme(dogrula, Dil.T("Doğrula", "Verify"), true); dogrula.Bounds = new Rectangle(90, 274, 260, 42); dogrula.Tag = "sessiz";
+            Tema.Dugme(yeni, Dil.T("Yeni kod iste", "Request a new code"), false); yeni.Bounds = new Rectangle(90, 322, 260, 36);
+            mesaj.Bounds = new Rectangle(20, 366, 400, 48); mesaj.TextAlign = ContentAlignment.MiddleCenter; mesaj.ForeColor = Tema.Soluk; mesaj.Font = Tema.Yazi_(9f, 0);
+            var iptal = new Button { DialogResult = DialogResult.Cancel, Bounds = new Rectangle(-100, -100, 10, 10) };   // Esc ile kapat
+            dogrula.Click += delegate { Ses.Cal("onay"); Dogrula(); };
+            yeni.Click += delegate { KodIste(); };
+            Controls.AddRange(new Control[] { serit, logo, cap, b, a, kod, dogrula, yeni, mesaj, iptal });
+            CancelButton = iptal;
+            Ses.Bagla(this);
+            Shown += delegate { KodIste(); kod.Focus(); };
+        }
+
+        void Mesaj(string s, Color c) { mesaj.Text = s; mesaj.ForeColor = c; }
+
+        void KodIste()
+        {
+            Mesaj(Dil.T("Kod isteniyor…", "Requesting a code…"), Tema.Soluk);
+            Task.Factory.StartNew(() => Eslesme.Istek(host, "/api/pair/start", "")).ContinueWith(t =>
+            {
+                if (IsDisposed) return;
+                var r = t.Result;
+                if (r.Key == 200) Mesaj(Dil.T("Kod cihaz ekranında gösteriliyor.", "The code is shown on the device screen."), Tema.Soluk);
+                else if (r.Key == 429) { Ses.Cal("hata"); Mesaj(Kilit(r.Value), Tema.Kotu); }
+                else { Ses.Cal("hata"); Mesaj(Dil.T("Cihaza ulaşılamadı.", "Could not reach the device."), Tema.Kotu); }
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        static string Kilit(string json)
+        {
+            return Dil.T("Çok fazla yanlış deneme. ", "Too many wrong attempts. Try again in ") + (Json.Ham(json, "wait") ?? "60")
+                 + Dil.T(" sn sonra yeniden deneyin.", " s.");
+        }
+
+        void Dogrula()
+        {
+            string k = kod.Text.Trim();
+            if (k.Length != 6) { Ses.Cal("hata"); Mesaj(Dil.T("Kod 6 haneli olmalı.", "The code must be 6 digits."), Tema.Kotu); return; }
+            if (!dogrula.Enabled) return;
+            dogrula.Enabled = false;
+            Mesaj(Dil.T("Doğrulanıyor…", "Verifying…"), Tema.Soluk);
+            Task.Factory.StartNew(() => Eslesme.Istek(host, "/api/pair/verify", "kod=" + k)).ContinueWith(t =>
+            {
+                if (IsDisposed) return;
+                dogrula.Enabled = true;
+                var r = t.Result;
+                if (r.Key < 0) { Ses.Cal("hata"); Mesaj(Dil.T("Cihaza ulaşılamadı.", "Could not reach the device."), Tema.Kotu); return; }
+                if (Json.Ham(r.Value, "ok") == "true")
+                {
+                    string anahtar = Json.Str(r.Value, "token");
+                    if (anahtar != null && anahtar.Length == 32) Eslesme.Kaydet(host, anahtar);
+                    Ses.Cal("basari");
+                    Mesaj(Dil.T("Eşleşti! Panel açılıyor…", "Paired! Opening the dashboard…"), Tema.Iyi);
+                    var s = new System.Windows.Forms.Timer { Interval = 700 };
+                    s.Tick += delegate { s.Stop(); DialogResult = DialogResult.OK; };
+                    s.Start();
+                    return;
+                }
+                Ses.Cal("hata");
+                kod.Text = "";
+                string hata = Json.Str(r.Value, "err");
+                if (hata == "wrong") Mesaj(Dil.T("Kod yanlış. Kalan deneme: ", "Wrong code. Attempts left: ") + Json.Ham(r.Value, "left"), Tema.Kotu);
+                else if (hata == "locked") Mesaj(Kilit(r.Value), Tema.Kotu);
+                else Mesaj(Dil.T("Kodun süresi doldu. Yeni kod isteyin.", "The code has expired. Request a new one."), Tema.Kotu);
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+    }
+
+    // ================================================================ ayarlar
+    class AyarForm : Form
+    {
+        public bool DilDegisti;
+
+        public AyarForm()
+        {
+            Text = Dil.T("Ayarlar", "Settings") + " · GM AirGuard";
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            ClientSize = new Size(420, 330);
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterParent;
+            BackColor = Tema.Bg; ForeColor = Tema.Yazi;
+
+            var serit = new Panel { Bounds = new Rectangle(0, 0, 420, 5), BackColor = Tema.Vurgu };
+            var b = new Label { Text = Dil.T("Ayarlar", "Settings"), Font = Tema.Yazi_(15f, 2), AutoSize = true, Location = new Point(22, 20) };
+
+            var dilB = new Label { Text = Dil.T("DİL", "LANGUAGE"), ForeColor = Tema.Vurgu, Font = Tema.Yazi_(8.25f, 2), AutoSize = true, Location = new Point(24, 66) };
+            var tr = new Button { Tag = "sessiz" }; Tema.Dugme(tr, "Türkçe", !Dil.En); tr.Bounds = new Rectangle(22, 88, 184, 40);
+            var en = new Button { Tag = "sessiz" }; Tema.Dugme(en, "English", Dil.En); en.Bounds = new Rectangle(214, 88, 184, 40);
+            var dilA = new Label { Text = Dil.T("Cihaz paneli de seçilen dilde açılır.", "The device dashboard also opens in the selected language."), ForeColor = Tema.Soluk, Font = Tema.Yazi_(8.25f, 0), AutoSize = true, Location = new Point(24, 132) };
+            tr.Click += delegate { if (Dil.En) { Ayar.Dil = "tr"; DilDegisti = true; Ses.Cal("onay"); Close(); } };
+            en.Click += delegate { if (!Dil.En) { Ayar.Dil = "en"; DilDegisti = true; Ses.Cal("onay"); Close(); } };
+
+            var ses = new CheckBox
+            {
+                Text = Dil.T("Buton sesleri", "Button sounds"), Checked = Ayar.SesAcik, Font = Tema.Yazi_(9.75f, 1),
+                AutoSize = true, Location = new Point(24, 168), ForeColor = Tema.Yazi, FlatStyle = FlatStyle.Flat
+            };
+            ses.CheckedChanged += delegate { Ayar.SesAcik = ses.Checked; Ses.Cal("tik"); };
+
+            var guvB = new Label { Text = Dil.T("GÜVENLİK", "SECURITY"), ForeColor = Tema.Vurgu, Font = Tema.Yazi_(8.25f, 2), AutoSize = true, Location = new Point(24, 208) };
+            var unut = new Button(); Tema.Dugme(unut, Dil.T("Eşleşmiş cihazları unut", "Forget paired devices"), false); unut.Bounds = new Rectangle(22, 230, 376, 38);
+            var unutA = new Label { Text = Dil.T("Bir sonraki bağlantıda cihaz ekranındaki kod yeniden sorulur.", "The code on the device screen will be asked again on the next connection."), ForeColor = Tema.Soluk, Font = Tema.Yazi_(8.25f, 0), AutoSize = false, Bounds = new Rectangle(24, 272, 376, 34) };
+            unut.Click += delegate { Eslesme.HepsiniUnut(); unutA.Text = Dil.T("Eşleşmeler silindi.", "Pairings removed."); unutA.ForeColor = Tema.Iyi; };
+
+            var surum = new Label { Text = "GM AirGuard v" + Application.ProductVersion, ForeColor = Tema.Soluk, Font = Tema.Yazi_(7.5f, 0), AutoSize = true, Location = new Point(24, 306) };
+            Controls.AddRange(new Control[] { serit, b, dilB, tr, en, dilA, ses, guvB, unut, unutA, surum });
+            Ses.Bagla(this);
+        }
+    }
+
+    // ================================================================ ana pencere
     class MainForm : Form
     {
         readonly ListBox lst = new ListBox();
@@ -105,13 +567,15 @@ namespace HavaMonitor
         readonly Button btnScan = new Button();
         readonly Button btnOpen = new Button();
         readonly Button btnManual = new Button();
+        readonly Button btnAyar = new Button();
         readonly Label lblStatus = new Label();
         readonly ProgressBar bar = new ProgressBar();
-        readonly string cfgDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HavaMonitor");
-        string CfgFile { get { return Path.Combine(cfgDir, "son_cihaz.txt"); } }
-        string CloudFile { get { return Path.Combine(cfgDir, "bulut_adresi.txt"); } }
+        string CfgFile { get { return Path.Combine(Ayar.Klasor, "son_cihaz.txt"); } }
+        string CloudFile { get { return Path.Combine(Ayar.Klasor, "bulut_adresi.txt"); } }
         readonly TextBox txtCloud = new TextBox();
         readonly Button btnCloud = new Button();
+        /// Ayarlardan dil değişince pencere yeni dille baştan kurulur
+        public bool YenidenAc;
 
         string ReadFile(string f)
         {
@@ -121,19 +585,18 @@ namespace HavaMonitor
         void OpenCloud()
         {
             string u = txtCloud.Text.Trim();
-            if (u.Length == 0 || u.Contains("<")) { SetStatus("Bulut panel adresini yazın (CIHAZ_BILGILERI.txt içinde: https://...web.app)."); return; }
+            if (u.Length == 0 || u.Contains("<")) { SetStatus(Dil.T("Bulut panel adresini yazın (CIHAZ_BILGILERI.txt içinde: https://...web.app).", "Type the cloud dashboard address (in CIHAZ_BILGILERI.txt: https://...web.app).")); return; }
             if (!u.StartsWith("http://") && !u.StartsWith("https://")) u = "https://" + u;
-            try { Directory.CreateDirectory(cfgDir); File.WriteAllText(CloudFile, u); } catch { }
+            try { Directory.CreateDirectory(Ayar.Klasor); File.WriteAllText(CloudFile, u); } catch { }
             txtCloud.Text = u;
-            OpenUrl(u);
+            OpenUrl(u + (u.Contains("?") ? "&" : "?") + "lang=" + Dil.Kod);
         }
         volatile bool scanning;
 
-        static readonly Color Bg = Color.FromArgb(9, 10, 12);
-        static readonly Color Card = Color.FromArgb(17, 19, 23);
-        static readonly Color Accent = Color.FromArgb(45, 212, 191);
-        static readonly Color Fg = Color.FromArgb(226, 232, 240);
-        static readonly Color Mut = Color.FromArgb(148, 163, 184);
+        static readonly Color Bg = Tema.Bg;
+        static readonly Color Card = Tema.Kart;
+        static readonly Color Fg = Tema.Yazi;
+        static readonly Color Mut = Tema.Soluk;
 
         public MainForm()
         {
@@ -143,17 +606,20 @@ namespace HavaMonitor
             MinimumSize = new Size(480, 482);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Bg; ForeColor = Fg;
-            Font = new Font("Segoe UI", 10f);
+            Font = Tema.Yazi_(9.75f, 0);
 
-            var title = new Label { Text = "Hava Kalitesi Monitörü", Font = new Font("Segoe UI Semibold", 16f), ForeColor = Fg, AutoSize = true, Location = new Point(20, 16) };
-            var sub = new Label { Text = "Yerel ağdaki cihazı bulun ve paneli açın", ForeColor = Mut, AutoSize = true, Location = new Point(22, 50) };
+            var logo = new PictureBox { Image = DilForm.Logo(36), Size = new Size(36, 36), Location = new Point(20, 14) };
+            var title = new Label { Text = "GM AirGuard", Font = Tema.Yazi_(15f, 2), ForeColor = Fg, AutoSize = true, Location = new Point(62, 12) };
+            var sub = new Label { Text = Dil.T("Yerel ağdaki cihazı bulun ve paneli açın", "Find the device on your local network and open its dashboard"), ForeColor = Mut, AutoSize = true, Location = new Point(64, 44) };
+            sub.Font = Tema.Yazi_(9f, 0);
+            logo.Top = 18;
 
             lst.Location = new Point(20, 84);
             lst.Size = new Size(520, 180);
             lst.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
             lst.BackColor = Card; lst.ForeColor = Fg; lst.BorderStyle = BorderStyle.FixedSingle;
-            lst.Font = new Font("Segoe UI", 10.5f);
-            lst.DoubleClick += delegate { OpenSelected(); };
+            lst.Font = Tema.Yazi_(10f, 0);
+            lst.DoubleClick += delegate { Ses.Cal("tik"); OpenSelected(); };
 
             bar.Location = new Point(20, 270); bar.Size = new Size(520, 6);
             bar.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
@@ -163,23 +629,23 @@ namespace HavaMonitor
             lblStatus.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
             lblStatus.ForeColor = Mut;
 
-            Style(btnScan, "Ağı tara", false); btnScan.Location = new Point(20, 312);
-            Style(btnOpen, "Paneli aç", true); btnOpen.Location = new Point(390, 312);
+            Style(btnScan, Dil.T("Ağı tara", "Scan network"), false); btnScan.Location = new Point(20, 312);
+            Style(btnOpen, Dil.T("Paneli aç", "Open dashboard"), true); btnOpen.Location = new Point(390, 312);
             btnScan.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
             btnOpen.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
 
-            var lblIp = new Label { Text = "Elle IP / adres:", ForeColor = Mut, AutoSize = true, Location = new Point(20, 368), Anchor = AnchorStyles.Left | AnchorStyles.Bottom };
-            txtIp.Location = new Point(130, 364); txtIp.Size = new Size(250, 26);
+            var lblIp = new Label { Text = Dil.T("Elle IP / adres:", "Manual IP / address:"), ForeColor = Mut, AutoSize = true, Location = new Point(20, 368), Anchor = AnchorStyles.Left | AnchorStyles.Bottom };
+            txtIp.Location = new Point(176, 364); txtIp.Size = new Size(204, 26);
             txtIp.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
             txtIp.BackColor = Card; txtIp.ForeColor = Fg; txtIp.BorderStyle = BorderStyle.FixedSingle;
-            Style(btnManual, "Bağlan", false); btnManual.Location = new Point(390, 360);
+            Style(btnManual, Dil.T("Bağlan", "Connect"), false); btnManual.Location = new Point(390, 360);
             btnManual.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
 
-            var lblCloud = new Label { Text = "İnternetten (bulut):", ForeColor = Mut, AutoSize = true, Location = new Point(20, 424), Anchor = AnchorStyles.Left | AnchorStyles.Bottom };
-            txtCloud.Location = new Point(150, 420); txtCloud.Size = new Size(230, 26);
+            var lblCloud = new Label { Text = Dil.T("İnternetten (bulut):", "Internet (cloud):"), ForeColor = Mut, AutoSize = true, Location = new Point(20, 424), Anchor = AnchorStyles.Left | AnchorStyles.Bottom };
+            txtCloud.Location = new Point(176, 420); txtCloud.Size = new Size(204, 26);
             txtCloud.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
             txtCloud.BackColor = Card; txtCloud.ForeColor = Fg; txtCloud.BorderStyle = BorderStyle.FixedSingle;
-            Style(btnCloud, "Bulut paneli", true); btnCloud.Location = new Point(390, 416);
+            Style(btnCloud, Dil.T("Bulut paneli", "Cloud dashboard"), true); btnCloud.Location = new Point(390, 416);
             btnCloud.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
             txtCloud.Text = ReadFile(CloudFile) ?? "";
             if (txtCloud.Text.Length == 0) txtCloud.Text = "https://<proje>.web.app";
@@ -188,14 +654,19 @@ namespace HavaMonitor
             btnOpen.Click += delegate { OpenSelected(); };
             btnManual.Click += delegate { ConnectManual(); };
             btnCloud.Click += delegate { OpenCloud(); };
-            txtIp.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; ConnectManual(); } };
-            txtCloud.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OpenCloud(); } };
+            txtIp.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Ses.Cal("tik"); ConnectManual(); } };
+            txtCloud.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Ses.Cal("tik"); OpenCloud(); } };
 
-            Controls.AddRange(new Control[] { title, sub, lst, bar, lblStatus, btnScan, btnOpen, lblIp, txtIp, btnManual, lblCloud, txtCloud, btnCloud });
+            Controls.AddRange(new Control[] { logo, title, sub, lst, bar, lblStatus, btnScan, btnOpen, lblIp, txtIp, btnManual, lblCloud, txtCloud, btnCloud });
 
-            // Sol üst: Geleceğin Mühendisleri GitHub bağlantısı
+            // Sol üst: Geleceğin Mühendisleri GitHub bağlantısı, sağ üst: Ayarlar
             foreach (Control c in Controls) c.Top += 52;
             Controls.Add(GithubKarti());
+            Tema.Dugme(btnAyar, "⚙  " + Dil.T("Ayarlar", "Settings"), false);
+            btnAyar.SetBounds(402, 12, 138, 40);
+            btnAyar.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnAyar.Click += delegate { AyarlariAc(); };
+            Controls.Add(btnAyar);
 
             // Tehlike durumu şeridi (GitHub kartının altında)
             // Pencere 50 px uzar: alta sabitli olanlar kendiliğinden iner,
@@ -204,19 +675,20 @@ namespace HavaMonitor
             MinimumSize = new Size(MinimumSize.Width, MinimumSize.Height + 50);
             foreach (Control c in Controls)
             {
-                if (c.Top <= 56) continue;   // GitHub kartı
+                if (c.Top <= 56) continue;   // GitHub kartı ve Ayarlar
                 bool ust = (c.Anchor & AnchorStyles.Top) != 0, alt = (c.Anchor & AnchorStyles.Bottom) != 0;
                 if (ust && alt) { c.Top += 50; c.Height -= 50; }
                 else if (!alt) c.Top += 50;
             }
             durumSerit.SetBounds(20, 60, 520, 42);
             durumSerit.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            durumSerit.Font = new Font("Segoe UI Semibold", 10.5f);
+            durumSerit.Font = Tema.Yazi_(10f, 1);
             durumSerit.TextAlign = ContentAlignment.MiddleLeft;
             durumSerit.Padding = new Padding(12, 0, 0, 0);
             durumSerit.BackColor = Card; durumSerit.ForeColor = Mut;
-            durumSerit.Text = "Durum izleme: bir cihaz paneli açıldığında başlar";
+            durumSerit.Text = Dil.T("Durum izleme: bir cihaz paneli açıldığında başlar", "Status monitoring starts when a device dashboard is opened");
             Controls.Add(durumSerit);
+            Ses.Bagla(this);
 
             tepsi.Icon = Icon ?? SystemIcons.Application;
             tepsi.Text = "GM AirGuard";
@@ -237,13 +709,30 @@ namespace HavaMonitor
             Shown += delegate { AutoStart(); };
         }
 
+        void AyarlariAc()
+        {
+            using (var f = new AyarForm())
+            {
+                f.ShowDialog(this);
+                if (f.DilDegisti) { YenidenAc = true; Close(); }
+            }
+        }
+
         // ------------------------------------------------------------ tehlike uyarısı
-        static readonly string[] BASLIK = { "Hava temiz", "DİKKAT: Hava kirleniyor", "TEHLİKE: Gaz algılandı!" };
-        static readonly string[] METIN = {
-            "Ortam güvenli.",
-            "Gaz veya duman seviyesi yükseliyor. Ortamı havalandırın ve kaynağı kontrol edin.",
-            "Ortamı hemen terk edin ve pencereleri açın. Elektrik düğmelerine dokunmayın, ateş yakmayın. Acil: 112 · Doğalgaz arıza: 187"
-        };
+        static string Baslik(int sev)
+        {
+            if (sev >= 2) return Dil.T("TEHLİKE: Gaz algılandı!", "DANGER: Gas detected!");
+            if (sev == 1) return Dil.T("DİKKAT: Hava kirleniyor", "CAUTION: Air is getting polluted");
+            return Dil.T("Hava temiz", "Air is clean");
+        }
+        static string Metin(int sev)
+        {
+            if (sev >= 2) return Dil.T("Ortamı hemen terk edin ve pencereleri açın. Elektrik düğmelerine dokunmayın, ateş yakmayın. Acil: 112 · Doğalgaz arıza: 187",
+                                       "Leave the room now and open the windows. Do not touch light switches or light a flame. Emergency: 112 · Gas emergency: 187");
+            if (sev == 1) return Dil.T("Gaz veya duman seviyesi yükseliyor. Ortamı havalandırın ve kaynağı kontrol edin.",
+                                       "Gas or smoke level is rising. Ventilate the room and check the source.");
+            return Dil.T("Ortam güvenli.", "The room is safe.");
+        }
         readonly Label durumSerit = new Label();
         readonly NotifyIcon tepsi = new NotifyIcon();
         readonly System.Windows.Forms.Timer izlemeSaati = new System.Windows.Forms.Timer();
@@ -265,7 +754,7 @@ namespace HavaMonitor
         void IzlemeyiBaslat(string host)
         {
             izlenen = host; sonSeviye = -1;
-            durumSerit.Text = "Durum izleniyor: " + host + " …";
+            durumSerit.Text = Dil.T("Durum izleniyor: ", "Monitoring status: ") + host + " …";
             izlemeSaati.Start();
             DurumKontrol();
         }
@@ -282,7 +771,7 @@ namespace HavaMonitor
                 var d = t.Result;
                 if (d == null)
                 {
-                    durumSerit.Text = "⚠ Cihaza ulaşılamıyor: " + host;
+                    durumSerit.Text = "⚠ " + Dil.T("Cihaza ulaşılamıyor: ", "Cannot reach the device: ") + host;
                     durumSerit.BackColor = Card; durumSerit.ForeColor = Mut;
                     yanipSaati.Stop();
                     return;
@@ -297,27 +786,27 @@ namespace HavaMonitor
 
         void SeritGuncelle(int sev, string ad)
         {
-            durumSerit.Text = (sev >= 2 ? "🚨  " : sev == 1 ? "⚠  " : "●  ") + ad + ": " + BASLIK[sev];
-            durumSerit.ForeColor = sev == 0 ? Color.FromArgb(34, 197, 94) : Color.White;
+            durumSerit.Text = (sev >= 2 ? "🚨  " : sev == 1 ? "⚠  " : "●  ") + ad + ": " + Baslik(sev);
+            durumSerit.ForeColor = sev == 0 ? Tema.Iyi : Color.White;
             if (sev >= 2) { if (!yanipSaati.Enabled) yanipSaati.Start(); }
             else { yanipSaati.Stop(); durumSerit.BackColor = sev == 1 ? Color.FromArgb(180, 83, 9) : Card; }
-            tepsi.Text = ("GM AirGuard – " + ad + ": " + BASLIK[sev]);
+            tepsi.Text = ("GM AirGuard – " + ad + ": " + Baslik(sev));
             if (tepsi.Text.Length > 63) tepsi.Text = tepsi.Text.Substring(0, 63);
-            Text = sev > 0 ? (sev >= 2 ? "🚨 TEHLİKE – " : "⚠ DİKKAT – ") + ad + " · GM AirGuard" : "GM AirGuard";
+            Text = sev > 0 ? (sev >= 2 ? Dil.T("🚨 TEHLİKE – ", "🚨 DANGER – ") : Dil.T("⚠ DİKKAT – ", "⚠ CAUTION – ")) + ad + " · GM AirGuard" : "GM AirGuard";
         }
 
         void Uyar(int sev, string ad, int onceki)
         {
             if (sev == 0)
             {
-                if (onceki > 0) tepsi.ShowBalloonTip(6000, "Tehlike geçti · " + ad, "Hava tekrar temiz.", ToolTipIcon.Info);
+                if (onceki > 0) tepsi.ShowBalloonTip(6000, Dil.T("Tehlike geçti · ", "Danger over · ") + ad, Dil.T("Hava tekrar temiz.", "The air is clean again."), ToolTipIcon.Info);
                 if (uyariPenceresi != null && !uyariPenceresi.IsDisposed) uyariPenceresi.Close();
                 return;
             }
-            tepsi.ShowBalloonTip(10000, BASLIK[sev] + " – " + ad, METIN[sev], sev >= 2 ? ToolTipIcon.Error : ToolTipIcon.Warning);
+            tepsi.ShowBalloonTip(10000, Baslik(sev) + " – " + ad, Metin(sev), sev >= 2 ? ToolTipIcon.Error : ToolTipIcon.Warning);
             Pencere.Yakip_Sondur(this);
             if (uyariPenceresi != null && !uyariPenceresi.IsDisposed) uyariPenceresi.Close();
-            uyariPenceresi = new TehlikeForm(sev, ad, BASLIK[sev], METIN[sev]);
+            uyariPenceresi = new TehlikeForm(sev, ad, Baslik(sev), Metin(sev));
             uyariPenceresi.Show();
         }
 
@@ -328,7 +817,7 @@ namespace HavaMonitor
             var kart = new Panel { Location = new Point(20, 12), Size = new Size(372, 40), BackColor = Card, Cursor = Cursors.Hand };
             kart.Paint += (s, e) =>
             {
-                using (var p = new Pen(Color.FromArgb(38, 44, 54)))
+                using (var p = new Pen(Tema.Cizgi))
                     e.Graphics.DrawRectangle(p, 0, 0, kart.Width - 1, kart.Height - 1);
             };
             var ikon = new PictureBox { Location = new Point(10, 8), Size = new Size(24, 24), SizeMode = PictureBoxSizeMode.Zoom, Cursor = Cursors.Hand };
@@ -340,17 +829,18 @@ namespace HavaMonitor
             catch { }
             var yazi = new Label
             {
-                Text = "Geleceğin Mühendisleri'nin GitHub adresini\nziyaret edebilirsiniz",
+                Text = Dil.T("Geleceğin Mühendisleri'nin GitHub adresini\nziyaret edebilirsiniz", "Visit the Geleceğin Mühendisleri\nGitHub page"),
                 Location = new Point(42, 3), Size = new Size(326, 34), ForeColor = Fg,
-                Font = new Font("Segoe UI", 8.75f), TextAlign = ContentAlignment.MiddleLeft, Cursor = Cursors.Hand
+                Font = Tema.Yazi_(8.25f, 0), TextAlign = ContentAlignment.MiddleLeft, Cursor = Cursors.Hand
             };
             EventHandler ac = delegate
             {
+                Ses.Cal("tik");
                 try { Process.Start(new ProcessStartInfo(GITHUB_URL) { UseShellExecute = true }); }
-                catch (Exception ex) { SetStatus("GitHub açılamadı: " + ex.Message); }
+                catch (Exception ex) { SetStatus(Dil.T("GitHub açılamadı: ", "Could not open GitHub: ") + ex.Message); }
             };
             kart.Click += ac; ikon.Click += ac; yazi.Click += ac;
-            EventHandler isikla = delegate { kart.BackColor = Color.FromArgb(26, 30, 38); };
+            EventHandler isikla = delegate { kart.BackColor = Tema.Kart2; };
             EventHandler sondur = delegate { if (!kart.ClientRectangle.Contains(kart.PointToClient(Cursor.Position))) kart.BackColor = Card; };
             foreach (Control c in new Control[] { kart, ikon, yazi }) { c.MouseEnter += isikla; c.MouseLeave += sondur; }
             kart.Controls.Add(ikon); kart.Controls.Add(yazi);
@@ -360,13 +850,8 @@ namespace HavaMonitor
 
         void Style(Button b, string text, bool primary)
         {
-            b.Text = text; b.Size = new Size(150, 38);
-            b.FlatStyle = FlatStyle.Flat;
-            b.FlatAppearance.BorderColor = Accent;
-            b.BackColor = primary ? Accent : Card;
-            b.ForeColor = primary ? Bg : Fg;
-            b.Font = new Font("Segoe UI Semibold", 10f);
-            b.Cursor = Cursors.Hand;
+            Tema.Dugme(b, text, primary);
+            b.Size = new Size(150, 38);
         }
 
         void SetStatus(string s) { if (InvokeRequired) BeginInvoke(new Action(() => lblStatus.Text = s)); else lblStatus.Text = s; }
@@ -389,7 +874,7 @@ namespace HavaMonitor
 
         void SaveLast(string host)
         {
-            try { Directory.CreateDirectory(cfgDir); File.WriteAllText(CfgFile, host); } catch { }
+            try { Directory.CreateDirectory(Ayar.Klasor); File.WriteAllText(CfgFile, host); } catch { }
         }
 
         void AutoStart()
@@ -398,13 +883,13 @@ namespace HavaMonitor
             if (!string.IsNullOrEmpty(last))
             {
                 txtIp.Text = last;
-                SetStatus("Son cihaz deneniyor: " + last + " ...");
+                SetStatus(Dil.T("Son cihaz deneniyor: ", "Trying the last device: ") + last + " ...");
                 Task.Factory.StartNew(() =>
                 {
                     var d = Probe.Try(last, 2500);
                     BeginInvoke(new Action(() =>
                     {
-                        if (d != null) { AddDevice(d); SetStatus("Bağlanıldı: " + d.Host); OpenPanel(d.Host); }
+                        if (d != null) { AddDevice(d); OpenPanel(d.Host, d.Name); }
                         else StartScan();
                     }));
                 });
@@ -417,7 +902,7 @@ namespace HavaMonitor
             if (scanning) return;
             scanning = true;
             btnScan.Enabled = false;
-            SetStatus("Ağ taranıyor...");
+            SetStatus(Dil.T("Ağ taranıyor...", "Scanning network..."));
             var subnets = Probe.LocalSubnets();
             var hosts = new List<string> { "192.168.4.1", "hava-n2111-01.local", "gasmon.local" };
             string last = LoadLast();
@@ -441,9 +926,9 @@ namespace HavaMonitor
                 {
                     scanning = false; btnScan.Enabled = true; bar.Value = bar.Maximum;
                     if (found == 0)
-                        SetStatus(subnets.Count == 0 ? "Ağ bağlantısı bulunamadı." :
-                            "Yerel ağda cihaz yok. Evden uzaktaysanız \"Bulut paneli\"ni kullanın.");
-                    else SetStatus(found + " cihaz bulundu. Seçip \"Paneli aç\"a basın.");
+                        SetStatus(subnets.Count == 0 ? Dil.T("Ağ bağlantısı bulunamadı.", "No network connection found.") :
+                            Dil.T("Yerel ağda cihaz yok. Evden uzaktaysanız \"Bulut paneli\"ni kullanın.", "No device on the local network. When away from home, use \"Cloud dashboard\"."));
+                    else SetStatus(found + Dil.T(" cihaz bulundu. Seçip \"Paneli aç\"a basın.", " device(s) found. Select one and press \"Open dashboard\"."));
                 }));
             });
         }
@@ -455,7 +940,7 @@ namespace HavaMonitor
             if (h.StartsWith("https://")) h = h.Substring(8);
             h = h.TrimEnd('/');
             if (h.Length == 0) return;
-            SetStatus("Bağlanılıyor: " + h + " ...");
+            SetStatus(Dil.T("Bağlanılıyor: ", "Connecting: ") + h + " ...");
             btnManual.Enabled = false;
             Task.Factory.StartNew(() =>
             {
@@ -463,9 +948,9 @@ namespace HavaMonitor
                 BeginInvoke(new Action(() =>
                 {
                     btnManual.Enabled = true;
-                    if (d == null) { SetStatus("Bu adreste cihaz yanıt vermedi: " + h); return; }
+                    if (d == null) { Ses.Cal("hata"); SetStatus(Dil.T("Bu adreste cihaz yanıt vermedi: ", "No device answered at this address: ") + h); return; }
                     AddDevice(d);
-                    OpenPanel(d.Host);
+                    OpenPanel(d.Host, d.Name);
                 }));
             });
         }
@@ -473,8 +958,8 @@ namespace HavaMonitor
         void OpenSelected()
         {
             var d = lst.SelectedItem as Device;
-            if (d == null) { SetStatus("Önce listeden bir cihaz seçin."); return; }
-            OpenPanel(d.Host);
+            if (d == null) { SetStatus(Dil.T("Önce listeden bir cihaz seçin.", "Select a device from the list first.")); return; }
+            OpenPanel(d.Host, d.Name);
         }
 
         static string FindEdge()
@@ -487,12 +972,27 @@ namespace HavaMonitor
             return c.FirstOrDefault(File.Exists);
         }
 
-        void OpenPanel(string host)
+        /// Önce eşleşme denetlenir: gerekirse cihaz ekranındaki kod burada sorulur.
+        void OpenPanel(string host, string ad)
         {
             SaveLast(host);
             txtIp.Text = host;
-            OpenUrl("http://" + host + "/");
-            IzlemeyiBaslat(host);
+            SetStatus(Dil.T("Eşleşme denetleniyor: ", "Checking pairing: ") + host + " ...");
+            Task.Factory.StartNew(() => Eslesme.Durum(host)).ContinueWith(t =>
+            {
+                string durum = t.Result;
+                if (durum == "err") { Ses.Cal("hata"); SetStatus(Dil.T("Cihaza ulaşılamadı: ", "Could not reach the device: ") + host); return; }
+                if (durum == "need")
+                {
+                    using (var f = new KodForm(host, ad))
+                        if (f.ShowDialog(this) != DialogResult.OK) { SetStatus(Dil.T("Eşleştirme iptal edildi.", "Pairing cancelled.")); return; }
+                }
+                string url = "http://" + host + "/?lang=" + Dil.Kod;
+                string anahtar = Eslesme.Anahtar(host);
+                if (anahtar != null) url += "&gmauth=" + anahtar;
+                OpenUrl(url);
+                IzlemeyiBaslat(host);
+            }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
         void OpenUrl(string url)
@@ -502,32 +1002,33 @@ namespace HavaMonitor
             {
                 if (edge != null)
                 {
-                    string profile = Path.Combine(cfgDir, "edge-profil");
+                    string profile = Path.Combine(Ayar.Klasor, "edge-profil");
                     Directory.CreateDirectory(profile);
                     Process.Start(new ProcessStartInfo(edge,
                         "--app=\"" + url + "\" --user-data-dir=\"" + profile + "\" --window-size=1200,860 --no-first-run --no-default-browser-check")
                     { UseShellExecute = false });
                 }
                 else Process.Start(url);
-                SetStatus("Panel açıldı: " + url);
+                // Anahtar durum satırında görünmesin
+                SetStatus(Dil.T("Panel açıldı: ", "Dashboard opened: ") + Regex.Replace(url, "[?&]gmauth=[0-9a-f]+", ""));
             }
-            catch (Exception ex) { SetStatus("Açılamadı: " + ex.Message); }
+            catch (Exception ex) { SetStatus(Dil.T("Açılamadı: ", "Could not open: ") + ex.Message); }
         }
     }
 
     /// Görev çubuğundaki pencere düğmesini yakıp söndürür (FlashWindowEx).
     static class Pencere
     {
-        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        [StructLayout(LayoutKind.Sequential)]
         struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        [DllImport("user32.dll")]
         static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
         public static void Yakip_Sondur(Form f)
         {
             try
             {
                 var fi = new FLASHWINFO { hwnd = f.Handle, dwFlags = 3 | 12, uCount = uint.MaxValue, dwTimeout = 0 };
-                fi.cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf(fi);
+                fi.cbSize = (uint)Marshal.SizeOf(fi);
                 FlashWindowEx(ref fi);
             }
             catch { }
@@ -551,19 +1052,19 @@ namespace HavaMonitor
             ClientSize = new Size(520, 250);
             BackColor = sev >= 2 ? Color.FromArgb(185, 28, 28) : Color.FromArgb(180, 83, 9);
             ForeColor = Color.White;
-            Font = new Font("Segoe UI", 10.5f);
+            Font = Tema.Yazi_(10f, 0);
 
             var ikon = new Label { Text = sev >= 2 ? "🚨" : "⚠", Font = new Font("Segoe UI Emoji", 28f), AutoSize = false, Size = new Size(72, 64), TextAlign = ContentAlignment.MiddleCenter, Location = new Point(14, 14) };
-            var b = new Label { Text = baslik, Font = new Font("Segoe UI", 18f, FontStyle.Bold), AutoSize = true, Location = new Point(96, 20) };
-            var cihaz = new Label { Text = ad, Font = new Font("Segoe UI Semibold", 11f), AutoSize = true, Location = new Point(99, 58) };
+            var b = new Label { Text = baslik, Font = Tema.Yazi_(16f, 2), AutoSize = true, Location = new Point(96, 22) };
+            var cihaz = new Label { Text = ad, Font = Tema.Yazi_(10.5f, 1), AutoSize = true, Location = new Point(99, 58) };
             var m = new Label { Text = metin, Location = new Point(22, 98), Size = new Size(476, 80) };
             var tamam = new Button
             {
-                Text = "Gördüm", FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = BackColor,
-                Font = new Font("Segoe UI", 11f, FontStyle.Bold), Size = new Size(140, 42), Location = new Point(358, 192), Cursor = Cursors.Hand
+                Text = Dil.T("Gördüm", "Got it"), FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = BackColor,
+                Font = Tema.Yazi_(11f, 2), Size = new Size(140, 42), Location = new Point(358, 192), Cursor = Cursors.Hand
             };
             tamam.FlatAppearance.BorderSize = 0;
-            tamam.Click += delegate { Close(); };
+            tamam.Click += delegate { Ses.Cal("tik"); Close(); };
             Controls.AddRange(new Control[] { ikon, b, cihaz, m, tamam });
             AcceptButton = tamam;
 
@@ -577,12 +1078,12 @@ namespace HavaMonitor
                     yanik = !yanik;
                     BackColor = yanik ? Color.FromArgb(127, 29, 29) : Color.FromArgb(185, 28, 28);
                     tamam.ForeColor = BackColor;
-                    if (tik % 4 == 0) System.Media.SystemSounds.Hand.Play();   // ALARM: susturulana kadar ses
+                    if (tik % 4 == 0) SystemSounds.Hand.Play();   // ALARM: susturulana kadar ses
                 }
             };
             Shown += delegate
             {
-                (sev >= 2 ? System.Media.SystemSounds.Hand : System.Media.SystemSounds.Exclamation).Play();
+                (sev >= 2 ? SystemSounds.Hand : SystemSounds.Exclamation).Play();
                 sure.Start(); Activate();
             };
             FormClosed += delegate { sure.Stop(); sure.Dispose(); };
@@ -597,7 +1098,19 @@ namespace HavaMonitor
             ServicePointManager.DefaultConnectionLimit = 128;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+            // İlk açılış: önce dil seçilir (bir dahaki açılışta hatırlanır)
+            if (Ayar.Dil == null)
+            {
+                using (var d = new DilForm())
+                    if (d.ShowDialog() != DialogResult.OK) return;
+            }
+            bool yeniden;
+            do
+            {
+                var f = new MainForm();
+                Application.Run(f);
+                yeniden = f.YenidenAc;   // Ayarlar'dan dil değişti: yeni dille yeniden kur
+            } while (yeniden);
         }
     }
 }

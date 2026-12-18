@@ -1,0 +1,48 @@
+# Linux AppImage'ı GitHub'ın Linux makinesinde üretir ve 0_Linux_Indir/ klasörüne kaydeder.
+# Linux uygulamasının kaynağı, yazı tipi veya buton sesleri değişince kendiliğinden çalışır;
+# Actions sekmesinden "Run workflow" ile elle de başlatılabilir.
+name: Linux AppImage
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '5_Linux_Kaynak_Kod/**'
+      - 'sesler/**'
+      - '.github/workflows/appimage.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: appimage
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Araçları kur (squashfs, appimagetool)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq squashfs-tools file
+          wget -q -O /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+
+      - name: AppImage üret
+        run: APPIMAGETOOL=/tmp/appimagetool bash 5_Linux_Kaynak_Kod/build-appimage.sh
+
+      - name: AppImage'ı depoya kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          # tar.gz Windows'taki build.ps1 ile üretiliyor; burada yalnız AppImage kaydedilir
+          git checkout -- 0_Linux_Indir/HavaMonitor-Linux.tar.gz 2>/dev/null || true
+          git add 0_Linux_Indir/HavaMonitor-Linux.AppImage
+          if git diff --cached --quiet; then echo "AppImage değişmedi"; exit 0; fi
+          git commit -m "Linux AppImage yeniden üretildi [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1

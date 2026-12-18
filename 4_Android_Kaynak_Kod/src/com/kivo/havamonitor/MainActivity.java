@@ -8,20 +8,25 @@ import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.os.Vibrator;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Vibrator;
 import android.view.View;
 import android.view.Window;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -29,7 +34,9 @@ import android.webkit.WebViewClient;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -37,7 +44,9 @@ import java.net.NetworkInterface;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -45,8 +54,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * GM AirGuard - Android istemcisi.
- * Yerel ağdaki ESP32 hava kalitesi cihazını bulur (assets/baglan.html) ve
- * cihazın kendi web panelini tam ekran WebView içinde açar.
+ * Yerel ağdaki ESP32 hava kalitesi cihazını bulur (assets/baglan.html), iki aşamalı
+ * doğrulamayla eşleşir (kod cihazın ekranında görünür) ve cihazın web panelini
+ * tam ekran WebView içinde açar. Dil (Türkçe / İngilizce) ilk açılışta seçilir.
  */
 public class MainActivity extends Activity {
 
@@ -54,6 +64,8 @@ public class MainActivity extends Activity {
     private static final int FILE_REQ = 41;
     /** İnternetten bağlanılan bulut paneli (kullanıcıya gösterilmez). */
     private static final String BULUT = "https://hava-monitor.web.app";
+    /** Cihaz paneli bu adresten Montserrat ister; uygulama kendi içinden verir. */
+    private static final String FONT_YOLU = "/gm-font/montserrat.ttf";
 
     private WebView web;
     private SharedPreferences prefs;
@@ -62,18 +74,67 @@ public class MainActivity extends Activity {
     private volatile boolean scanning;
     private boolean autoTried;
 
+    // ---------------------------------------------------------------- dil
+    /** "tr" veya "en"; ilk açılışta seçilene kadar "tr" gibi davranır. */
+    String dil() {
+        String d = prefs.getString("lang", "");
+        return "en".equals(d) ? "en" : "tr";
+    }
+
+    String t(String tr, String en) {
+        return "en".equals(dil()) ? en : tr;
+    }
+
+    // ---------------------------------------------------------------- buton sesleri
+    // assets/sesler/<ad>.wav (Epidemic Sound). Dosya yoksa sessiz kalınır.
+    private static final String[] SESLER = {"tik", "onay", "basari", "hata"};
+    private SoundPool sesHavuzu;
+    private final Map<String, Integer> sesId = new HashMap<>();
+
+    private void sesleriYukle() {
+        try {
+            if (Build.VERSION.SDK_INT >= 21) {
+                sesHavuzu = new SoundPool.Builder().setMaxStreams(3)
+                        .setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                        .build();
+            }
+            if (sesHavuzu == null) return;
+            for (String ad : SESLER) {
+                try {
+                    AssetFileDescriptor fd = getAssets().openFd("sesler/" + ad + ".wav");
+                    sesId.put(ad, sesHavuzu.load(fd, 1));
+                } catch (Exception yok) { /* bu ses henüz eklenmedi */ }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    void sesCal(String ad) {
+        if (sesHavuzu == null || !prefs.getBoolean("ses", true)) return;
+        Integer id = sesId.get(ad);
+        if (id == null) id = sesId.get("tik");
+        if (id != null) sesHavuzu.play(id, 0.8f, 0.8f, 1, 0, 1f);
+    }
+
     // ---------------------------------------------------------------- tehlike uyarısı
     private static final String KANAL = "tehlike";
-    static final String[] BASLIK = {
-        "Hava temiz",
-        "DİKKAT: Hava kirleniyor",
-        "TEHLİKE: Gaz algılandı!"
-    };
-    static final String[] METIN = {
-        "Ortam güvenli.",
-        "Gaz veya duman seviyesi yükseliyor. Ortamı havalandırın ve kaynağı kontrol edin.",
-        "Ortamı hemen terk edin ve pencereleri açın. Elektrik düğmelerine dokunmayın, ateş yakmayın. Acil: 112 · Doğalgaz arıza: 187"
-    };
+    String baslik(int sev) {
+        switch (sev) {
+            case 2: return t("TEHLİKE: Gaz algılandı!", "DANGER: Gas detected!");
+            case 1: return t("DİKKAT: Hava kirleniyor", "CAUTION: Air is getting polluted");
+            default: return t("Hava temiz", "Air is clean");
+        }
+    }
+    String metin(int sev) {
+        switch (sev) {
+            case 2: return t("Ortamı hemen terk edin ve pencereleri açın. Elektrik düğmelerine dokunmayın, ateş yakmayın. Acil: 112 · Doğalgaz arıza: 187",
+                             "Leave the room now and open the windows. Do not touch light switches or light a flame. Emergency: 112 · Gas emergency: 187");
+            case 1: return t("Gaz veya duman seviyesi yükseliyor. Ortamı havalandırın ve kaynağı kontrol edin.",
+                             "Gas or smoke level is rising. Ventilate the room and check the source.");
+            default: return t("Ortam güvenli.", "The room is safe.");
+        }
+    }
     private volatile Thread izleyici;      // yerel cihaz durumunu izleyen iş parçacığı
     private volatile int yerelSeviye = 0;  // yerel cihazın son bilinen tehlike seviyesi
 
@@ -87,8 +148,8 @@ public class MainActivity extends Activity {
 
     private void kanalHazirla() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel k = new NotificationChannel(KANAL, "Tehlike uyarıları", NotificationManager.IMPORTANCE_HIGH);
-            k.setDescription("Hava kirlendiğinde veya gaz algılandığında uyarır");
+            NotificationChannel k = new NotificationChannel(KANAL, t("Tehlike uyarıları", "Danger alerts"), NotificationManager.IMPORTANCE_HIGH);
+            k.setDescription(t("Hava kirlendiğinde veya gaz algılandığında uyarır", "Alerts when the air gets polluted or gas is detected"));
             k.enableVibration(true);
             k.setVibrationPattern(new long[]{0, 400, 150, 400, 150, 400});
             k.enableLights(true);
@@ -113,7 +174,7 @@ public class MainActivity extends Activity {
              .setContentTitle(baslik).setContentText(metin)
              .setStyle(new Notification.BigTextStyle().bigText(metin))
              .setContentIntent(pi).setAutoCancel(true)
-             .setColor(sev >= 2 ? Color.rgb(185, 28, 28) : (sev == 1 ? Color.rgb(180, 83, 9) : Color.rgb(13, 148, 136)));
+             .setColor(sev >= 2 ? Color.rgb(185, 28, 28) : (sev == 1 ? Color.rgb(180, 83, 9) : Color.rgb(255, 90, 54)));
             if (Build.VERSION.SDK_INT < 26) {
                 b.setPriority(sev > 0 ? Notification.PRIORITY_MAX : Notification.PRIORITY_DEFAULT);
                 if (sev > 0) b.setDefaults(Notification.DEFAULT_ALL);
@@ -129,24 +190,24 @@ public class MainActivity extends Activity {
 
     /** Yerel cihaz panelinin üstüne renkli uyarı şeridi ekler / kaldırır. */
     private void seritGoster(int sev, String baslik, String metin) {
-        js("(function(s,b,m){var e=document.getElementById('havaSerit');"
-            + "if(!e){if(!document.body)return;e=document.createElement('div');e.id='havaSerit';document.body.appendChild(e);"
-            + "var st=document.createElement('style');st.textContent='#havaSerit{position:fixed;left:0;right:0;top:0;z-index:2147483647;display:flex;gap:10px;align-items:center;padding:12px 14px;color:#fff;font:600 13px/1.35 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.4)}"
+        js("(function(s,b,m,g){var e=document.getElementById('havaSerit');"
+            + "if(!e){if(!document.body)return;e=document.createElement('div');e.id='havaSerit';e.setAttribute('data-gm-raw','1');document.body.appendChild(e);"
+            + "var st=document.createElement('style');st.textContent='#havaSerit{position:fixed;left:0;right:0;top:0;z-index:2147483647;display:flex;gap:10px;align-items:center;padding:12px 14px;color:#fff;font:600 13px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.4)}"
             + "#havaSerit b{display:block;font-size:16px;font-weight:800}#havaSerit.u{background:#b45309}#havaSerit.a{background:#b91c1c;animation:hvS 1s steps(2,start) infinite}"
-            + "@keyframes hvS{50%{background:#7f1d1d}}#havaSerit button{margin-left:auto;flex:none;border:2px solid #fff;background:none;color:#fff;font:800 13px system-ui;padding:8px 12px;border-radius:8px}';"
+            + "@keyframes hvS{50%{background:#7f1d1d}}#havaSerit button{margin-left:auto;flex:none;border:2px solid #fff;background:none;color:#fff;font:800 13px Montserrat,system-ui;padding:8px 12px;border-radius:8px}';"
             + "document.head.appendChild(st);}"
             + "if(!s){e.style.display='none';return;}e.style.display='flex';e.className=s>1?'a':'u';"
-            + "e.innerHTML='<span style=\"font-size:24px\">'+(s>1?'\\u{1F6A8}':'\\u26A0\\uFE0F')+'</span><div><b></b><span></span></div><button>Gördüm</button>';"
-            + "e.querySelector('b').textContent=b;e.querySelector('div span').textContent=m;"
+            + "e.innerHTML='<span style=\"font-size:24px\">'+(s>1?'\\u{1F6A8}':'\\u26A0\\uFE0F')+'</span><div><b></b><span></span></div><button></button>';"
+            + "e.querySelector('b').textContent=b;e.querySelector('div span').textContent=m;e.querySelector('button').textContent=g;"
             + "e.querySelector('button').onclick=function(){e.style.display='none'};})("
-            + sev + "," + JSONObject.quote(baslik) + "," + JSONObject.quote(metin) + ")");
+            + sev + "," + JSONObject.quote(baslik) + "," + JSONObject.quote(metin) + "," + JSONObject.quote(t("Gördüm", "Got it")) + ")");
     }
 
     /** Yerel ağdaki cihazın durumunu 4 sn'de bir kontrol eder; seviye değişince uyarır. */
     private void izlemeyiBaslat(final String host) {
         izlemeyiDurdur();
         yerelSeviye = 0;
-        Thread t = new Thread(new Runnable() {
+        Thread th = new Thread(new Runnable() {
             @Override public void run() {
                 int onceki = -1;
                 while (izleyici == Thread.currentThread()) {
@@ -155,12 +216,12 @@ public class MainActivity extends Activity {
                         try {
                             JSONObject o = new JSONObject(j);
                             int sev = seviye(o.optString("durum", o.optString("status")));
-                            String ad = o.optString("name", "Cihaz");
+                            String ad = o.optString("name", t("Cihaz", "Device"));
                             yerelSeviye = sev;
                             if (onceki != -1 && sev != onceki || onceki == -1 && sev > 0) {
                                 if (sev > 0 || onceki > 0)
-                                    telefonBildirimi(sev, (sev == 0 ? "Tehlike geçti · " : "") + BASLIK[sev] + " – " + ad, METIN[sev]);
-                                seritGoster(sev, BASLIK[sev] + " – " + ad, METIN[sev]);
+                                    telefonBildirimi(sev, (sev == 0 ? t("Tehlike geçti · ", "Danger over · ") : "") + baslik(sev) + " – " + ad, metin(sev));
+                                seritGoster(sev, baslik(sev) + " – " + ad, metin(sev));
                             }
                             onceki = sev;
                         } catch (Exception ignored) { }
@@ -169,28 +230,36 @@ public class MainActivity extends Activity {
                 }
             }
         }, "tehlike-izleyici");
-        izleyici = t;
-        t.start();
+        izleyici = th;
+        th.start();
     }
 
     private void izlemeyiDurdur() {
-        Thread t = izleyici;
+        Thread th = izleyici;
         izleyici = null;
-        if (t != null) t.interrupt();
+        if (th != null) th.interrupt();
     }
+
+    /** Cihaz ve bulut paneline dokunma sesi ekler. */
+    private static final String SES_BETIGI =
+        "(function(){if(window.__gmSes||!window.Hava)return;window.__gmSes=1;"
+        + "document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest("
+        + "'button,a,.tab,.btn,.ibtn,.acc-dot,[role=button],input[type=checkbox],input[type=radio],label.switch,label.radcard,select,summary');"
+        + "if(t)Hava.ses('tik');},true);})();";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("hava", MODE_PRIVATE);
         kanalHazirla();
+        sesleriYukle();
 
         Window w = getWindow();
-        w.setStatusBarColor(Color.parseColor("#090A0C"));
-        w.setNavigationBarColor(Color.parseColor("#090A0C"));
+        w.setStatusBarColor(Color.parseColor("#0D0D0F"));
+        w.setNavigationBarColor(Color.parseColor("#0D0D0F"));
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#090A0C"));
+        web.setBackgroundColor(Color.parseColor("#0D0D0F"));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -199,6 +268,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        CookieManager.getInstance().setAcceptCookie(true);   // eşleşme anahtarı (gmauth) çerezde
 
         web.addJavascriptInterface(new Bridge(), "Hava");
 
@@ -214,11 +284,26 @@ public class MainActivity extends Activity {
                 return handleUrl(Uri.parse(url));
             }
 
+            /** Cihaz paneli Montserrat'ı /gm-font/ adresinden ister: uygulamanın içinden verilir. */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (u != null && FONT_YOLU.equals(u.getPath())) {
+                    try {
+                        InputStream in = getAssets().open("fonts/Montserrat.ttf");
+                        return new WebResourceResponse("font/ttf", null, in);
+                    } catch (Exception ignored) { }
+                }
+                return super.shouldInterceptRequest(v, req);
+            }
+
             @Override
             public void onPageFinished(WebView v, String url) {
+                if (url == null || url.startsWith("file:")) return;
+                v.evaluateJavascript(SES_BETIGI, null);
                 // Sayfa yenilense de tehlike şeridi kaybolmasın
-                if (izleyici != null && yerelSeviye > 0 && url != null && !url.startsWith("file:"))
-                    seritGoster(yerelSeviye, BASLIK[yerelSeviye], METIN[yerelSeviye]);
+                if (izleyici != null && yerelSeviye > 0)
+                    seritGoster(yerelSeviye, baslik(yerelSeviye), metin(yerelSeviye));
             }
 
             @Override
@@ -247,7 +332,7 @@ public class MainActivity extends Activity {
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
                 try {
-                    startActivityForResult(Intent.createChooser(i, "Dosya seç"), FILE_REQ);
+                    startActivityForResult(Intent.createChooser(i, t("Dosya seç", "Choose file")), FILE_REQ);
                 } catch (ActivityNotFoundException e) {
                     fileCb = null;
                     return false;
@@ -278,10 +363,11 @@ public class MainActivity extends Activity {
     }
 
     /** Bulut adresi hata mesajında da görünmesin. */
-    private static String hataMesaji(String host) {
+    private String hataMesaji(String host) {
         if (host != null && host.equalsIgnoreCase(Uri.parse(BULUT).getHost()))
-            return "İnternet üzerinden bağlanılamadı. İnternet bağlantınızı kontrol edin.";
-        return "Cihaza ulaşılamadı: " + host;
+            return t("İnternet üzerinden bağlanılamadı. İnternet bağlantınızı kontrol edin.",
+                     "Could not connect over the internet. Check your internet connection.");
+        return t("Cihaza ulaşılamadı: ", "Could not reach the device: ") + host;
     }
 
     private static String hostOnly(String h) {
@@ -320,6 +406,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        try { CookieManager.getInstance().flush(); } catch (Exception ignored) { }
+    }
+
+    @Override
     public void onBackPressed() {
         String cur = web.getUrl();
         boolean onDevice = cur != null && !cur.startsWith("file:");
@@ -332,7 +424,12 @@ public class MainActivity extends Activity {
             showPicker(null);
             return;
         }
-        super.onBackPressed();
+        // Başlangıç ekranında açık bir alt ekran (ayarlar / kod) varsa önce onu kapat
+        web.evaluateJavascript("(window.geriTusu&&geriTusu())?'1':'0'", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String r) {
+                if (!"\"1\"".equals(r)) MainActivity.super.onBackPressed();
+            }
+        });
     }
 
     private void js(final String code) {
@@ -350,17 +447,50 @@ public class MainActivity extends Activity {
             c.setReadTimeout(timeout + 1500);
             c.setUseCaches(false);
             if (c.getResponseCode() != 200) return null;
-            BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = br.readLine()) != null) sb.append(line);
-            br.close();
-            String j = sb.toString();
+            String j = oku(c.getInputStream());
             if (!j.contains("\"mdns\"") || !j.contains("\"fw\"")) return null;
             new JSONObject(j); // geçerli JSON mu
             return j;
         } catch (Exception e) {
             return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    static String oku(InputStream in) throws Exception {
+        BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = br.readLine()) != null) sb.append(line);
+        br.close();
+        return sb.toString();
+    }
+
+    /** Cihazın eşleştirme uçlarına istek. Yanıt: {kod, gövde}; bağlantı yoksa kod -1. */
+    String[] istek(String host, String yol, String govde) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL("http://" + host + yol).openConnection();
+            c.setConnectTimeout(4000);
+            c.setReadTimeout(6000);
+            c.setUseCaches(false);
+            String tok = prefs.getString("tok:" + host, "");
+            if (tok.length() > 0) c.setRequestProperty("X-GM-Auth", tok);
+            if (govde != null) {
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                OutputStream os = c.getOutputStream();
+                os.write(govde.getBytes("UTF-8"));
+                os.close();
+            }
+            int k = c.getResponseCode();
+            String j = "";
+            try { j = oku(k < 400 ? c.getInputStream() : c.getErrorStream()); } catch (Exception ignored) { }
+            return new String[]{String.valueOf(k), j};
+        } catch (Exception e) {
+            return new String[]{"-1", ""};
         } finally {
             if (c != null) c.disconnect();
         }
@@ -386,6 +516,47 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        // ---------------- dil ve ayarlar
+        /** Seçilmiş dil; ilk açılışta "" (dil seçme ekranı gösterilir). */
+        @JavascriptInterface
+        public String lang() { return prefs.getString("lang", ""); }
+
+        @JavascriptInterface
+        public void setLang(String l) {
+            if (!"tr".equals(l) && !"en".equals(l)) return;
+            prefs.edit().putString("lang", l).apply();
+            runOnUiThread(new Runnable() { @Override public void run() { kanalHazirla(); } });
+        }
+
+        @JavascriptInterface
+        public boolean sesAcik() { return prefs.getBoolean("ses", true); }
+
+        @JavascriptInterface
+        public void setSes(boolean acik) { prefs.edit().putBoolean("ses", acik).apply(); }
+
+        @JavascriptInterface
+        public void ses(String ad) { sesCal(ad); }
+
+        @JavascriptInterface
+        public String surum() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+            catch (Exception e) { return ""; }
+        }
+
+        /** Bütün cihaz eşleşmelerini unutur: sonraki bağlantıda yine kod istenir. */
+        @JavascriptInterface
+        public void eslesmeleriUnut() {
+            SharedPreferences.Editor e = prefs.edit();
+            for (String k : prefs.getAll().keySet()) if (k.startsWith("tok:")) e.remove(k);
+            e.apply();
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try { CookieManager.getInstance().removeAllCookies(null); } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        // ---------------- cihaz bulma
         @JavascriptInterface
         public String lastHost() {
             return prefs.getString("host", "");
@@ -448,6 +619,64 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        // ---------------- iki aşamalı doğrulama
+        /**
+         * Bu uygulama cihazla eşleşmiş mi? onPairCheck(host, durum):
+         * "ok" = eşleşmiş ya da cihaz kod istemiyor, "need" = kod gerekli, "err" = cihaza ulaşılamadı.
+         */
+        @JavascriptInterface
+        public void pairCheck(final String host) {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    String[] r = istek(host, "/api/pair/check", null);
+                    String durum;
+                    int k = Integer.parseInt(r[0]);
+                    if (k == 404) durum = "ok";              // eski firmware: doğrulama yok
+                    else if (k != 200) durum = "err";
+                    else {
+                        try {
+                            JSONObject o = new JSONObject(r[1]);
+                            durum = (o.optBoolean("auth") || !o.optBoolean("required", true)) ? "ok" : "need";
+                        } catch (Exception e) { durum = "err"; }
+                    }
+                    js("onPairCheck(" + JSONObject.quote(host) + "," + JSONObject.quote(durum) + ")");
+                }
+            }).start();
+        }
+
+        /** Cihazdan ekranında yeni kod göstermesini ister. onPairStart(host, json|null) */
+        @JavascriptInterface
+        public void pairStart(final String host) {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    String[] r = istek(host, "/api/pair/start", "");
+                    String j = "-1".equals(r[0]) || r[1].length() == 0 ? null : r[1];
+                    js("onPairStart(" + JSONObject.quote(host) + "," + (j == null ? "null" : JSONObject.quote(j)) + ")");
+                }
+            }).start();
+        }
+
+        /** Kodu cihaza gönderir; doğruysa anahtar saklanır. onPairVerify(host, json|null) */
+        @JavascriptInterface
+        public void pairVerify(final String host, final String kod) {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    String temiz = kod == null ? "" : kod.replaceAll("[^0-9]", "");
+                    String[] r = istek(host, "/api/pair/verify", "kod=" + temiz);
+                    String j = "-1".equals(r[0]) || r[1].length() == 0 ? null : r[1];
+                    if (j != null) {
+                        try {
+                            JSONObject o = new JSONObject(j);
+                            if (o.optBoolean("ok") && o.optString("token").length() == 32)
+                                prefs.edit().putString("tok:" + host, o.optString("token")).apply();
+                        } catch (Exception ignored) { }
+                    }
+                    js("onPairVerify(" + JSONObject.quote(host) + "," + (j == null ? "null" : JSONObject.quote(j)) + ")");
+                }
+            }).start();
+        }
+
+        // ---------------- paneli açma
         /** Uygulamaya gömülü bulut (Firebase) panelini açar; o sitenin içindeki gezinme uygulamada kalır. */
         @JavascriptInterface
         public void openCloud() {
@@ -455,7 +684,7 @@ public class MainActivity extends Activity {
                 @Override public void run() {
                     deviceHost = Uri.parse(BULUT).getHost();
                     izlemeyiDurdur();   // bulutta uyarıyı panel (app.js) bildirir
-                    web.loadUrl(BULUT);
+                    web.loadUrl(BULUT + "/?lang=" + dil());
                 }
             });
         }
@@ -463,10 +692,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void open(final String host) {
             prefs.edit().putString("host", host).apply();
+            final String tok = prefs.getString("tok:" + host, "");
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     deviceHost = host;
-                    web.loadUrl("http://" + host + "/");
+                    String url = "http://" + host + "/?lang=" + dil();
+                    if (tok.length() == 32) url += "&gmauth=" + tok;
+                    web.loadUrl(url);
                     izlemeyiBaslat(host);
                 }
             });
@@ -482,6 +714,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         izlemeyiDurdur();
+        if (sesHavuzu != null) { sesHavuzu.release(); sesHavuzu = null; }
         if (web != null) {
             web.setVisibility(View.GONE);
             web.destroy();

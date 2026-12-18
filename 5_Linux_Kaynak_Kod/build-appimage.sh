@@ -17,7 +17,7 @@ SURUM="$(python3 -c '
 import re, sys
 t = open(sys.argv[1], encoding="utf-8").read()
 m = re.search(r"^SURUM\s*=\s*\"([^\"]+)\"", t, re.M)
-print(m.group(1) if m else "1.5.1")
+print(m.group(1) if m else "1.7.0")
 ' "$HERE/hava-monitor.py")"
 
 # 1) tar.gz paketi (build.ps1 ile birebir aynı yapı, LF satır sonları)
@@ -32,6 +32,16 @@ for name in ("hava-monitor.py", "kur.sh", "kaldir.sh", "hava-monitor.svg", "BENI
     with open(out, "wb") as f:
         f.write(data)
     os.chmod(out, 0o755 if name.endswith((".py", ".sh")) else 0o644)
+# Montserrat ve buton sesleri (sesler/ yoksa uygulama sessiz çalışır)
+import glob, shutil
+os.makedirs(os.path.join(dst_dir, "fonts"), exist_ok=True)
+for f in glob.glob(os.path.join(src_dir, "fonts", "*")):
+    shutil.copy(f, os.path.join(dst_dir, "fonts"))
+wav = glob.glob(os.path.join(src_dir, "..", "sesler", "*.wav"))
+if wav:
+    os.makedirs(os.path.join(dst_dir, "sesler"), exist_ok=True)
+    for f in wav:
+        shutil.copy(f, os.path.join(dst_dir, "sesler"))
 PY
 OUT_TAR="$INDIR/HavaMonitor-Linux.tar.gz"
 tar -czf "$OUT_TAR" -C "$TMP/tar_stage" "hava-monitor"
@@ -44,6 +54,8 @@ mkdir -p "$APPDIR/usr/bin" \
          "$APPDIR/usr/share/icons/hicolor/scalable/apps"
 
 install -m 755 "$STAGE/hava-monitor.py" "$APPDIR/usr/bin/hava-monitor.py"
+cp -r "$STAGE/fonts" "$APPDIR/usr/bin/fonts"
+[ -d "$STAGE/sesler" ] && cp -r "$STAGE/sesler" "$APPDIR/usr/bin/sesler"
 install -m 644 "$STAGE/hava-monitor.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/hava-monitor.svg"
 
 # SVG içindeki gömülü 256x256 PNG verisini çıkar (AppImage simgesi + .DirIcon için)

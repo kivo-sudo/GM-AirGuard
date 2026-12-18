@@ -8,10 +8,11 @@
 // ============================== shared CSS ==============================
 // "Carbon Instrument" (dark) & "Ceramic Lab" (light).
 static const char APP_CSS[] = R"CSS(
-:root{--bg:#090a0c;--s1:#111317;--s2:#171a20;--s3:#1e222b;--line:rgba(255,255,255,.08);--l2:rgba(255,255,255,.15);--txt:#f2f4f7;--mut:#8e96a6;--dim:#5e6675;--acc:#2dd4bf;--ar:45,212,191;--af:#041b17;--ok:#22c55e;--or:34,197,94;--warn:#f59e0b;--wr:245,158,11;--alm:#ef4444;--lr:239,68,68;--sh:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.03);--mn:ui-monospace,Menlo,Consolas,monospace}
-[data-theme="light"]{--bg:#f3f4f6;--s1:#fff;--s2:#f6f7f9;--s3:#eceef2;--line:rgba(15,23,42,.09);--l2:rgba(15,23,42,.16);--txt:#101318;--mut:#565e6d;--dim:#828a99;--acc:#0d9488;--ar:13,148,136;--af:#fff;--ok:#16a34a;--or:22,163,74;--warn:#d97706;--wr:217,119,6;--alm:#dc2626;--lr:220,38,38;--sh:0 1px 3px rgba(15,23,42,.07),0 1px 0 rgba(15,23,42,.03)}
+:root{--bg:#090a0c;--s1:#111317;--s2:#171a20;--s3:#1e222b;--line:rgba(255,255,255,.08);--l2:rgba(255,255,255,.15);--txt:#f2f4f7;--mut:#8e96a6;--dim:#5e6675;--acc:#ff5a36;--ar:255,90,54;--af:#ffffff;--ok:#22c55e;--or:34,197,94;--warn:#f59e0b;--wr:245,158,11;--alm:#ef4444;--lr:239,68,68;--sh:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.03);--mn:ui-monospace,Menlo,Consolas,monospace}
+[data-theme="light"]{--bg:#f3f4f6;--s1:#fff;--s2:#f6f7f9;--s3:#eceef2;--line:rgba(15,23,42,.09);--l2:rgba(15,23,42,.16);--txt:#101318;--mut:#565e6d;--dim:#828a99;--acc:#d9441e;--ar:217,68,30;--af:#fff;--ok:#16a34a;--or:22,163,74;--warn:#d97706;--wr:217,119,6;--alm:#dc2626;--lr:220,38,38;--sh:0 1px 3px rgba(15,23,42,.07),0 1px 0 rgba(15,23,42,.03)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth}
-body{margin:0;color:var(--txt);font:14.5px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+@font-face{font-family:Montserrat;font-weight:100 900;font-display:swap;src:local("Montserrat"),url(/gm-font/montserrat.ttf)}
+body{margin:0;color:var(--txt);font:14.5px/1.45 Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 @keyframes pulse{50%{opacity:.38}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes rise{from{transform:translateY(5px)}}
 .hidden{display:none!important}.mt6{margin-top:6px}.mt8{margin-top:8px}.mt10{margin-top:10px}.span2{grid-column:1/-1}.step{border:0;padding:0;margin:0}
 .tnum,.row span:last-child,.di-big,.big,.stat b,.cstat b,.chip,.trendpill,.readout,.dot,.tile .tv,.tile .tsub{font-variant-numeric:tabular-nums}
@@ -117,9 +118,9 @@ details{margin-top:10px;padding:6px 12px}details summary{color:var(--mut);font-s
 )CSS";
 
 // ============================== HTML: dashboard ==============================
-static const char DASH_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090a0c" id="metaTheme"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232dd4bf'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23041b17' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<title>{{DEV}} · Hava Monitörü</title><style>{{CSS}}</style></head><body data-mtab="p">
+static const char DASH_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a0c" id="metaTheme"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ff5a36'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23ffffff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<title>{{DEV}} · Hava Monitörü</title><script src="/i18n.js"></script><style>{{CSS}}</style></head><body data-mtab="p">
 <header class="topbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
 <div class="brandtxt"><h1 id="devName">{{DEV}}</h1><small>Hava Monitörü</small></div></div>
 <div class="top-mid"><span id="pill" class="pill OK">...</span><span class="chip ok" id="diChip">DI --</span><span class="livedot" id="liveDot"><i></i><span>canlı</span></span></div>
@@ -221,8 +222,8 @@ function toast(m,ok){var w=$('toasts');if(!w)return;var d=mk('div','toast'+(ok==
 var _cb=null;function cfm(t,m,ok,dng,cb){S('cfmT',t);S('cfmM',m);var y=$('cfmYes');y.textContent=ok||'Onayla';y.className='btn'+(dng?' danger':'');_cb=cb;$('cfmModal').classList.remove('hidden');y.focus();}
 function clM(){$('cfmModal').classList.add('hidden');_cb=null;}$('cfmNo').onclick=clM;$('cfmYes').onclick=()=>{var f=_cb;clM();if(f)f();};$('cfmModal').onclick=e=>{if(e.target===$('cfmModal'))clM();};
 on(D,'keydown',e=>{if(e.key==='Escape'&&!$('cfmModal').classList.contains('hidden'))clM();});
-var ACC=['#2dd4bf','#38bdf8','#f59e0b','#a3e635','#fb7185'],hmx=x=>{var h=(x||'').replace('#','');if(h.length!==6)return{rgb:'45,212,191',fg:'#041b17'};var r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return{rgb:r+','+g+','+b,fg:((.299*r+.587*g+.114*b)/255)>.58?'#071312':'#ffffff'};},gmT=()=>L.getItem('gm-theme')||'auto',gmR=()=>{var t=gmT();return t==='auto'?((W.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'):t;};
-function syncAcc(){var r=gmR(),a=L.getItem('gm-acc'),ds=E.style,ax=a||(r==='light'?'#0d9488':'#2dd4bf'),m=hmx(ax);['--acc','--ar','--af'].forEach((k,i)=>a?ds.setProperty(k,[a,m.rgb,m.fg][i]):ds.removeProperty(k));try{if(IS_CLOUD&&typeof W.parent.HAVA_THEME==='function')W.parent.HAVA_THEME(r,ax,m.rgb,m.fg);}catch(e){}}
+var ACC=['#ff5a36','#2dd4bf','#38bdf8','#f59e0b','#a3e635','#fb7185'],hmx=x=>{var h=(x||'').replace('#','');if(h.length!==6)return{rgb:'255,90,54',fg:'#ffffff'};var r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return{rgb:r+','+g+','+b,fg:((.299*r+.587*g+.114*b)/255)>.58?'#071312':'#ffffff'};},gmT=()=>L.getItem('gm-theme')||'auto',gmR=()=>{var t=gmT();return t==='auto'?((W.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'):t;};
+function syncAcc(){var r=gmR(),a=L.getItem('gm-acc'),ds=E.style,ax=a||(r==='light'?'#d9441e':'#ff5a36'),m=hmx(ax);['--acc','--ar','--af'].forEach((k,i)=>a?ds.setProperty(k,[a,m.rgb,m.fg][i]):ds.removeProperty(k));try{if(IS_CLOUD&&typeof W.parent.HAVA_THEME==='function')W.parent.HAVA_THEME(r,ax,m.rgb,m.fg);}catch(e){}}
 function applyTheme(){var r=gmR();E.setAttribute('data-theme',r);var mt=$('metaTheme');if(mt)mt.setAttribute('content',r==='light'?'#f3f4f6':'#090a0c');S('themeTxt',r==='light'?'Koyu':'Açık');Q('#themeSeg button').forEach(x=>tg(x,'on',x.dataset.t===gmT()));syncAcc();try{if(hi)dc();}catch(e){}}
 function toggleTheme(){L.setItem('gm-theme',gmR()==='light'?'dark':'light');applyTheme();}
 function setTheme(t){L.setItem('gm-theme',t);applyTheme();toast(t==='auto'?'Otomatik tema':(t==='light'?'Açık tema':'Koyu tema'));}
@@ -335,8 +336,8 @@ rTok();rst();rrt();loadLcd();startL();
 </script></body></html>)HTML";
 
 // ============================== HTML: setup wizard ==============================
-static const char SETUP_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090a0c" id="metaTheme"><title>{{DEV}} · Kurulum</title><style>{{CSS}}</style></head><body>
+static const char SETUP_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a0c" id="metaTheme"><title>{{DEV}} · Kurulum</title><script src="/i18n.js"></script><style>{{CSS}}</style></head><body>
 <header class="topbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
 <div class="brandtxt"><h1>{{DEV}} · Kurulum</h1><small>İlk kurulum sihirbazı</small></div></div>
 <span class="hmeta">192.168.4.1 · adım <b id="stepNo">1</b>/6</span>
@@ -376,8 +377,8 @@ updEx();setInterval(live,2000);live();
 </script></body></html>)HTML";
 
 // ============================== HTML: OTA upload page ==============================
-static const char OTA_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090a0c" id="metaTheme"><title>{{DEV}} · OTA</title><style>{{CSS}}</style></head><body>
+static const char OTA_HTML[] = R"HTML(<!DOCTYPE html><html lang="tr" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a0c" id="metaTheme"><title>{{DEV}} · OTA</title><script src="/i18n.js"></script><style>{{CSS}}</style></head><body>
 <header class="topbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-7 5-5 5 5M5 21h14"/></svg></span>
 <div class="brandtxt"><h1>{{DEV}} · OTA</h1><small>Firmware Güncelleme</small></div></div>
 <span class="badge ok">WiFi + BLE</span>

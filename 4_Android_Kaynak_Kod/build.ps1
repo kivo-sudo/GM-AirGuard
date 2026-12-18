@@ -9,16 +9,22 @@ $bt = "$tools\sdk\build-tools\34.0.0"
 $jar = "$tools\sdk\platforms\android-34\android.jar"
 $out = Join-Path (Split-Path -Parent $here) '0_Android_Indir'
 $b = Join-Path $here 'build'
-$versionCode = 4; $versionName = '1.5.1'
+$versionCode = 5; $versionName = '1.7.0'
 
 function Invoke-Tool { param($exe) $a = $args; & $exe @a; if ($LASTEXITCODE -ne 0) { throw "$exe başarısız ($LASTEXITCODE)" } }
 
 if (Test-Path $b) { Remove-Item -Recurse -Force $b }
 New-Item -ItemType Directory -Force $b, "$b\gen", "$b\obj", "$b\dex", $out | Out-Null
 
-# 1) Kaynaklar
+# 1) Kaynaklar (buton sesleri depo kökündeki sesler\ klasöründen eklenir; yoksa uygulama sessiz çalışır)
+Copy-Item -Recurse "$here\assets" "$b\assets"
+$sesler = Join-Path (Split-Path -Parent $here) 'sesler'
+$wav = @(Get-ChildItem $sesler -Filter *.wav -ErrorAction SilentlyContinue)
+if ($wav.Count) { New-Item -ItemType Directory -Force "$b\assets\sesler" | Out-Null; $wav | Copy-Item -Destination "$b\assets\sesler" }
+Write-Host "Buton sesi: $($wav.Count) dosya"
 Invoke-Tool "$bt\aapt2.exe" compile --dir "$here\res" -o "$b\res.zip"
-Invoke-Tool "$bt\aapt2.exe" link -I $jar --manifest "$here\AndroidManifest.xml" -A "$here\assets" `
+# -0: sesler ve yazı tipi sıkıştırılmadan konur (SoundPool/openFd bunu ister)
+Invoke-Tool "$bt\aapt2.exe" link -I $jar --manifest "$here\AndroidManifest.xml" -A "$b\assets" -0 wav -0 ttf `
     --java "$b\gen" --min-sdk-version 21 --target-sdk-version 34 `
     --version-code $versionCode --version-name $versionName -o "$b\base.apk" "$b\res.zip"
 

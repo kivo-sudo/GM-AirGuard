@@ -18,6 +18,10 @@ mkdir -p "$HEDEF" "$BIN" "$APPS" "$IKONLAR"
 install -m 755 "$KAYNAK/hava-monitor.py" "$HEDEF/hava-monitor.py"
 install -m 755 "$KAYNAK/kaldir.sh" "$HEDEF/kaldir.sh"
 install -m 644 "$KAYNAK/hava-monitor.svg" "$IKONLAR/hava-monitor.svg"
+# Montserrat yazı tipi ve buton sesleri programın yanına
+rm -rf "$HEDEF/fonts" "$HEDEF/sesler"
+[ -d "$KAYNAK/fonts" ] && cp -r "$KAYNAK/fonts" "$HEDEF/fonts"
+[ -d "$KAYNAK/sesler" ] && cp -r "$KAYNAK/sesler" "$HEDEF/sesler"
 
 cat > "$BIN/hava-monitor" <<EOF
 #!/bin/sh

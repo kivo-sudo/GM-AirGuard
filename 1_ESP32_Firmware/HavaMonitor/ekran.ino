@@ -51,7 +51,8 @@ enum EkranModu {
   EKR_BILGI,
   EKR_REBOOT,
   EKR_OTA,
-  EKR_CALIS
+  EKR_CALIS,
+  EKR_ESLESME
 };
 
 static EkranModu ekrMod = EKR_YOK;
@@ -733,6 +734,39 @@ void ekranYenidenBaslat(const String& neden) {
     tftUnlock();
     delay(80);
     if (!tftLock(100)) return;
+  }
+  tftUnlock();
+}
+
+// Iki asamali dogrulama: uygulamaya girilecek 6 haneli kod (eslesme.ino)
+void ekranEslesmeKodu(const String& kod, int kalanSn, int toplamSn, bool tamCiz) {
+  if (!tftLock(50)) return;
+  if (tamCiz || ekrMod != EKR_ESLESME) {
+    ekrMod = EKR_ESLESME;
+    tft.fillScreen(TC_BG);
+    tft.fillRect(0, 0, TFT_W, 30, TC_HEADER);
+    tft.drawFastHLine(0, 30, TFT_W, TC_ACCENT);
+    tftTextFit(10, 7, "CIHAZ ESLESTIRME", TC_TEXT, F_SM, 296);
+
+    tft.fillRoundRect(12, 42, 296, 184, 10, TC_PANEL);
+    tft.drawRoundRect(12, 42, 296, 184, 10, TC_ACCENT);
+    tftTextCenteredFit(22, 54, 276, 18, "Uygulamaya bu kodu girin", TC_MUTED, F_SM);
+    tftTextCenteredFit(22, 74, 276, 16, "Enter this code in the app", TC_MUTED, F_XS);
+
+    // Kod kutusu: "482 913" bicimi okumayi kolaylastirir
+    tft.fillRoundRect(40, 98, 240, 58, 10, TC_BG);
+    tft.drawRoundRect(40, 98, 240, 58, 10, TC_PANEL3);
+    String goster = kod.length() == 6 ? (kod.substring(0, 3) + " " + kod.substring(3)) : kod;
+    tftTextCenteredFit(40, 98, 240, 58, goster, TC_ACCENT, F_LG);
+    ckOtaBar = -1;
+  }
+  if (kalanSn != ckOtaBar) {
+    ckOtaBar = kalanSn;
+    int pct = toplamSn > 0 ? (kalanSn * 100) / toplamSn : 0;
+    tft.fillRect(30, 168, 260, 12, TC_PANEL);
+    tftDrawShimmerBar(30, 168, 260, 10, max(2, pct), kalanSn <= 15 ? TC_WARN : TC_ACCENT, (uint8_t)kalanSn);
+    tft.fillRect(22, 188, 276, 30, TC_PANEL);
+    tftTextCenteredFit(22, 190, 276, 18, "Kalan sure: " + String(kalanSn) + " sn", kalanSn <= 15 ? TC_WARN : TC_TEXT, F_XS);
   }
   tftUnlock();
 }

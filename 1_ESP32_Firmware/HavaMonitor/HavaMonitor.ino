@@ -78,6 +78,7 @@
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>   // "ArduinoJson" by Benoit Blanchon (v7) - bulut.ino kullanır
 #include "webpages.h"
+#include "dil_eslesme.h"   // /i18n.js (TR/EN) + iki aşamalı doğrulama sayfası
 // KURULUM.bat bulut_ayar.h dosyasını üretir (gizli; depoya eklenmez).
 // Dosya yoksa bulut bilgileri cihazın /bulut sayfasından girilir.
 #if __has_include("bulut_ayar.h")
@@ -128,7 +129,7 @@ DHT dht(D4, DHTTYPE);
 #define LED_OFF LOW
 
 // ---------- Firmware / constants ----------
-#define FIRMWARE_VERSION "1.6.1"
+#define FIRMWARE_VERSION "1.7.0"
 static const char* DEFAULT_UPDATE_URL = "https://mth.tc/havaguncel";
 static const char* OTA_PORTAL_URL = "https://bcan77.github.io/ciftpulsar-ota/";
 static const char* AP_SSID = "GasMon-Setup";
@@ -733,6 +734,7 @@ void factoryReset() {
   prefs.begin("gasmon", false);
   prefs.clear();
   prefs.end();
+  eslesmeSil();   // eşleşmiş tüm uygulama/tarayıcıları unut
 }
 
 // ============================== web handlers (pages live in webpages.h) ==============================
@@ -883,7 +885,7 @@ void handleSave() {
   server.send(200, "text/html",
     "<!DOCTYPE html><html lang='tr'><head><meta charset='utf-8'>"
     "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
-    "<meta name='theme-color' content='#090a0c'><title>Yeniden başlatılıyor</title>"
+    "<meta name='theme-color' content='#090a0c'><title>Yeniden başlatılıyor</title><script src='/i18n.js'></script>"
     "<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font:14.5px/1.5 system-ui,-apple-system,sans-serif;background:#090a0c;color:#f2f4f7}"
     ".c{width:min(420px,100%);background:#111317;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px;text-align:center}"
     "h2{margin:0 0 8px;font-size:18px;font-weight:750}p{margin:0;color:#8e96a6;font-size:13.5px}"
@@ -1185,7 +1187,7 @@ void handleReset() {
   server.send(200, "text/html",
     "<!DOCTYPE html><html lang='tr'><head><meta charset='utf-8'>"
     "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
-    "<meta name='theme-color' content='#090a0c'><title>Fabrika ayarları</title>"
+    "<meta name='theme-color' content='#090a0c'><title>Fabrika ayarları</title><script src='/i18n.js'></script>"
     "<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font:14.5px/1.5 system-ui,-apple-system,sans-serif;background:#090a0c;color:#f2f4f7}"
     ".c{width:min(420px,100%);background:#111317;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px;text-align:center}"
     "h2{margin:0 0 8px;font-size:18px;font-weight:750}p{margin:0;color:#8e96a6;font-size:13.5px}</style></head><body><div class='c'>"
@@ -1233,6 +1235,7 @@ void startOtaServices() {
   });
 
   cpOta.begin(false);
+  eslesmeBasliklar();   // Cookie + X-GM-Auth başlıkları okunabilsin (kütüphaneden sonra)
   server.onNotFound(handleNotFound);
   server.begin();
   cpBle.begin(bleName);
@@ -1248,24 +1251,28 @@ void handleNotFound() {
   }
 }
 
+// KORU(f): iki aşamalı doğrulama (eslesme.ino) geçilmeden işleyici çalışmaz
+#define KORU(f) []() { if (yetkiGerekli()) f(); }
+
 void setupWebRoutes() {
-  server.on("/", handleRoot);
-  server.on("/setup", handleSetupPage);
-  server.on("/save", HTTP_POST, handleSave);
-  server.on("/api/setup-save", HTTP_POST, handleSetupSave);
-  server.on("/api/test-wifi", HTTP_POST, handleTestWifi);
-  server.on("/api/status", handleApiStatus);
-  server.on("/api/history", handleApiHistory);
-  server.on("/api/ranges", handleApiRanges);
-  server.on("/api/lcd", handleApiLcd);
-  server.on("/api/scan", handleApiScan);
-  server.on("/api/buzzer", HTTP_POST, handleApiBuzzer);
-  server.on("/api/calibrate", HTTP_POST, handleApiCalibrate);
-  server.on("/api/check-update", HTTP_POST, handleCheckUpdate);
+  eslesmeRoutes(); // /api/pair/* + /i18n.js (eslesme.ino) - açık uçlar
+  server.on("/", KORU(handleRoot));
+  server.on("/setup", KORU(handleSetupPage));
+  server.on("/save", HTTP_POST, KORU(handleSave));
+  server.on("/api/setup-save", HTTP_POST, KORU(handleSetupSave));
+  server.on("/api/test-wifi", HTTP_POST, KORU(handleTestWifi));
+  server.on("/api/status", handleApiStatus);   // açık: uygulamalar cihazı bununla bulur
+  server.on("/api/history", KORU(handleApiHistory));
+  server.on("/api/ranges", KORU(handleApiRanges));
+  server.on("/api/lcd", KORU(handleApiLcd));
+  server.on("/api/scan", KORU(handleApiScan));
+  server.on("/api/buzzer", HTTP_POST, KORU(handleApiBuzzer));
+  server.on("/api/calibrate", HTTP_POST, KORU(handleApiCalibrate));
+  server.on("/api/check-update", HTTP_POST, KORU(handleCheckUpdate));
   bulutRoutes();   // /bulut ayar sayfası + /api/bulut-cfg (bulut.ino)
-  server.on("/update", HTTP_GET, handleOtaPage);
-  server.on("/reboot", HTTP_POST, handleReboot);
-  server.on("/reset", HTTP_POST, handleReset);
+  server.on("/update", HTTP_GET, KORU(handleOtaPage));
+  server.on("/reboot", HTTP_POST, KORU(handleReboot));
+  server.on("/reset", HTTP_POST, KORU(handleReset));
   server.on("/generate_204", handleNotFound);
   server.on("/gen_204", handleNotFound);
   server.on("/connecttest.txt", handleNotFound);
@@ -1691,6 +1698,7 @@ void setup() {
   lastMinPush = lastHrPush = lastDayPush = lastTierSave = millis();
 
   loadConfig();
+  eslesmeYukle();
 
   ekranBaslat();
 
@@ -1829,7 +1837,7 @@ void loop() {
   // TFT refresh 500ms (paused while OTA draws its own progress screen)
   if (now - lastLcdMs >= 500 && !otaBusy) {
     lastLcdMs = now;
-    ekranGuncelle();
+    if (!eslesmeEkrani()) ekranGuncelle();   // eşleştirme kodu varsa o gösterilir
   }
 
   delay(5);

@@ -364,11 +364,12 @@ function sesCal(sev) {
 
 function bildir(sev, ad, ust) {
   const m = MESAJ[sev];
-  const baslik = (sev === 0 ? 'Tehlike geçti · ' : '') + m.baslik + ' – ' + ad;
+  const T = (s) => (window.gmT ? window.gmT(s) : s); // i18n.js (İngilizce seçiliyse)
+  const baslik = (sev === 0 ? T('Tehlike geçti') + ' · ' : '') + T(m.baslik) + ' – ' + ad;
   try {
-    if (window.Hava && typeof window.Hava.bildir === 'function') window.Hava.bildir(sev, baslik, m.metin);
+    if (window.Hava && typeof window.Hava.bildir === 'function') window.Hava.bildir(sev, baslik, T(m.metin));
     else if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(baslik, { body: m.metin, tag: 'hava-' + ust, renotify: true, requireInteraction: sev >= 2 });
+      new Notification(baslik, { body: T(m.metin), tag: 'hava-' + ust, renotify: true, requireInteraction: sev >= 2 });
     }
   } catch (e) {}
   try { if (navigator.vibrate && sev > 0) navigator.vibrate(sev >= 2 ? [400, 150, 400, 150, 400] : [250, 120, 250]); } catch (e) {}
@@ -433,5 +434,9 @@ function goster(sev, kim, list) {
 // Çevrim dışı olan cihazların uyarısı zamanla düşsün
 setInterval(() => { if (Object.keys(devices).length) tehlikeKontrol(devices); }, 15000);
 document.addEventListener('click', () => sesBaglami(), { once: true });
+
+// Dil düğmesi (i18n.js: Türkçe / English, seçim bu tarayıcıda saklanır)
+$('langBtn').textContent = window.GM_LANG === 'en' ? 'Türkçe' : 'English';
+$('langBtn').addEventListener('click', () => { if (window.gmSetLang) window.gmSetLang(window.GM_LANG === 'en' ? 'tr' : 'en'); });
 
 show('vLoading');

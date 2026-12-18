@@ -7,6 +7,7 @@
 <title>Hava Monitörü · Bulut</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232dd4bf'/><path d='M7 16h5l2-6 4 12 2-6h5' stroke='%23041b17' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="stylesheet" href="bulut.css">
+<script src="i18n.js"></script>
 <script src="config.js"></script>
 <script type="module" src="app.js"></script>
 </head>
@@ -17,6 +18,7 @@
     <div><b id="barTitle">Hava Monitörü</b><small id="barSub">Bulut paneli</small></div>
   </div>
   <div class="baract">
+    <button class="btn ghost sm" id="langBtn" type="button" data-gm-raw="1"></button>
     <span class="conn hidden" id="conn"><i></i><span id="connTxt">bağlanıyor</span></span>
     <button class="btn ghost sm hidden" id="backBtn">‹ Cihazlar</button>
     <button class="btn ghost sm hidden" id="outBtn">Çıkış</button>

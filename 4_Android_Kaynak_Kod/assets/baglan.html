@@ -1,120 +1,292 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090a0c">
+<meta name="theme-color" content="#0d0d0f">
 <title>GM AirGuard</title>
 <style>
-:root{--bg:#090a0c;--s1:#111317;--s2:#171a20;--ln:rgba(255,255,255,.08);--l2:rgba(255,255,255,.15);--fg:#f2f4f7;--mut:#8e96a6;--acc:#2dd4bf;--af:#041b17;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+/* Kapak görseliyle uyumlu: turuncu (#FF5A36) + beyaz, yuvarlak hatlar, Montserrat */
+@font-face{font-family:Montserrat;font-weight:100 900;src:url(fonts/Montserrat.ttf)}
+:root{--bg:#0d0d0f;--s1:#17171a;--s2:#1f1f23;--ln:rgba(255,255,255,.08);--l2:rgba(255,255,255,.14);--fg:#f5f5f6;--mut:#9a9aa3;--acc:#ff5a36;--acc2:#ff7a5c;--af:#fff;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
-.gh{display:flex;align-items:center;gap:10px;padding:9px 12px;margin-bottom:16px;background:var(--s1);border:1px solid var(--ln);border-radius:11px;color:var(--mut);text-decoration:none;font-size:12.5px;line-height:1.35}
-.gh:active,.gh:hover{border-color:var(--acc);color:var(--fg)}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--fg);font:500 14.5px/1.45 Montserrat,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+.hidden{display:none!important}
+.gh{display:flex;align-items:center;gap:10px;padding:9px 12px;margin-bottom:16px;background:var(--s1);border:1px solid var(--ln);border-radius:12px;color:var(--mut);text-decoration:none;font-size:12px;line-height:1.35}
+.gh:active{border-color:var(--acc);color:var(--fg)}
 .gh svg{width:19px;height:19px;flex:none;fill:currentColor}
-.brand{display:flex;align-items:center;gap:11px;margin-bottom:4px}
-.logo{width:38px;height:38px;border-radius:10px;background:var(--acc);color:var(--af);display:grid;place-items:center;flex:none}
-.logo svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
-h1{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:0}
-.sub{color:var(--mut);margin:4px 0 18px;font-size:13.5px}
-.card{background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:12px}
-.card h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin:0 0 10px;font-weight:800}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--acc);display:grid;place-items:center;flex:none}
+.logo svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round}
+h1{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0}
+.iconbtn{margin-left:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--l2);background:var(--s1);color:var(--fg);display:grid;place-items:center;padding:0;flex:none}
+.iconbtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sub{color:var(--mut);margin:6px 0 18px;font-size:13px}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--acc);margin:0 0 10px;font-weight:800}
 .bar{height:4px;background:var(--s2);border-radius:999px;overflow:hidden;margin:4px 0 10px}
 .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 #msg{color:var(--mut);font-size:13px;min-height:20px}
-#msg.err{color:var(--bad)}
-.dev{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--l2);border-radius:12px;margin-top:8px;background:var(--s2);cursor:pointer;transition:.15s ease}
-.dev:active,.dev:hover{border-color:var(--acc)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.err{color:var(--bad)!important}.okm{color:var(--ok)!important}
+.dev{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--l2);border-radius:14px;margin-top:8px;background:var(--s2);transition:.15s ease}
+.dev:active{border-color:var(--acc)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}
 .dot.WARN{background:var(--warn)}.dot.ALARM{background:var(--bad)}
-.dev b{display:block;font-size:14.5px;font-weight:750}
-.dev small{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
-.dev .go{margin-left:auto;color:var(--acc);font-weight:750;font-size:13.5px;white-space:nowrap}
-button{appearance:none;border:1px solid var(--l2);background:var(--s2);color:var(--fg);font:750 14px/1 inherit;border-radius:10px;padding:11px 16px;min-height:44px;width:100%;cursor:pointer}
+.dev b{display:block;font-size:14.5px;font-weight:700}
+.dev small{color:var(--mut);font-size:11.5px;font-variant-numeric:tabular-nums}
+.dev .go{margin-left:auto;color:var(--acc);font-weight:700;font-size:13px;white-space:nowrap}
+button{appearance:none;border:1px solid var(--l2);background:var(--s2);color:var(--fg);font:700 14px/1 Montserrat,system-ui,sans-serif;border-radius:12px;padding:12px 16px;min-height:46px;width:100%;transition:transform .08s ease}
+button:active{transform:scale(.97)}
 button.pri{background:var(--acc);color:var(--af);border-color:transparent}
 button:disabled{opacity:.5}
 .row{display:flex;gap:8px}
-input{flex:1;min-width:0;background:var(--s2);border:1px solid var(--l2);color:var(--fg);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;outline:none}
+input{flex:1;min-width:0;background:var(--s2);border:1px solid var(--l2);color:var(--fg);border-radius:12px;padding:10px 12px;min-height:46px;font:500 16px Montserrat,system-ui,sans-serif;outline:none}
 input:focus{border-color:var(--acc)}
 .row button{width:auto;flex:none}
-.hint{color:var(--mut);font-size:12px;line-height:1.45;margin-top:8px}
+.hint{color:var(--mut);font-size:12px;line-height:1.5;margin-top:8px}
+/* Tam ekran katmanlar: dil seçimi, kod, ayarlar */
+.sheet{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:max(20px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom));animation:gir .18s ease}
+@keyframes gir{from{opacity:0;transform:translateY(8px)}}
+.center{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;max-width:420px;margin:0 auto}
+.biglogo{width:84px;height:84px;border-radius:24px;background:var(--acc);display:grid;place-items:center;margin-bottom:18px;box-shadow:0 14px 40px rgba(255,90,54,.28)}
+.biglogo svg{width:46px;height:46px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round}
+.center h2{font-size:23px;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+.center p{color:var(--mut);margin:0 0 22px;font-size:13.5px}
+.langbtn{display:flex;align-items:center;gap:14px;text-align:left;padding:16px;margin-top:10px;border-radius:16px;font-size:16px;min-height:64px}
+.langbtn .fl{width:34px;height:34px;border-radius:10px;background:var(--s1);display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--acc);flex:none;border:1px solid var(--l2)}
+.langbtn small{display:block;color:var(--mut);font-weight:500;font-size:12px;margin-top:2px}
+.kod{flex:none;color:var(--fg);width:100%;font:800 32px/1 Montserrat,ui-monospace,monospace;letter-spacing:.4em;text-align:center;padding:16px 8px 16px calc(8px + .4em);border-radius:16px;border:1.5px solid var(--l2);background:var(--s1)}
+.kod:focus{border-color:var(--acc)}
+.cap{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
+.devname{display:inline-block;margin:0 0 20px;padding:6px 12px;border-radius:999px;background:var(--s1);border:1px solid var(--l2);font-size:12.5px;color:var(--mut)}
+.kmsg{min-height:22px;margin-top:14px;font-size:13.5px;color:var(--mut)}
+.shead{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.shead h2{margin:0;font-size:20px;font-weight:800}
+.shead .iconbtn{margin-left:0}
+.seg{display:flex;gap:4px;padding:4px;background:var(--s2);border:1px solid var(--l2);border-radius:13px}
+.seg button{border:0;background:transparent;color:var(--mut);min-height:40px;border-radius:9px;font-size:13.5px}
+.seg button.on{background:var(--acc);color:#fff}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sw b{font-weight:700}.sw small{display:block;color:var(--mut);font-size:12px;font-weight:500}
+.tog{width:52px;height:30px;border-radius:999px;background:var(--s2);border:1px solid var(--l2);position:relative;flex:none;padding:0;min-height:0}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mut);transition:.18s}
+.tog.on{background:var(--acc);border-color:var(--acc)}.tog.on::after{left:25px;background:#fff}
+.ver{color:var(--mut);font-size:12px;text-align:center;margin-top:18px}
 </style>
 </head>
 <body>
 <a class="gh" href="https://github.com/kivo-sudo/GM-AirGuard">
   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
-  <span>Geleceğin Mühendisleri'nin GitHub adresini ziyaret edebilirsiniz</span>
+  <span data-t="gh"></span>
 </a>
-<div class="brand">
-  <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></div>
-  <div><h1>GM AirGuard</h1></div>
+<div class="top">
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h6"/></svg></div>
+  <h1>GM AirGuard</h1>
+  <button class="iconbtn" id="ayarBtn" onclick="ayarAc()" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
 </div>
-<p class="sub">Telefonunuz cihazla aynı Wi-Fi ağında olmalı.</p>
+<p class="sub" data-t="sub"></p>
 
 <div class="card">
-  <h2>Cihazlar</h2>
+  <h2 data-t="cihazlar"></h2>
   <div class="bar"><i id="prog"></i></div>
-  <div id="msg">Hazır.</div>
+  <div id="msg"></div>
   <div id="list"></div>
-  <div style="margin-top:12px"><button class="pri" id="scanBtn" onclick="startScan()">Ağı tara</button></div>
+  <div style="margin-top:12px"><button class="pri" id="scanBtn" onclick="startScan()" data-t="tara"></button></div>
 </div>
 
 <div class="card">
-  <h2>Elle bağlan</h2>
+  <h2 data-t="elle"></h2>
   <div class="row">
-    <input id="ip" placeholder="ör. 192.168.1.50" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <button onclick="manual()">Bağlan</button>
+    <input id="ip" placeholder="192.168.1.50" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button onclick="manual()" data-t="baglan"></button>
   </div>
-  <div class="hint">Kurulum modunda (GasMon-Setup ağına bağlıyken) adres: 192.168.4.1. IP adresi cihazın LCD ekranında da görünür.</div>
+  <div class="hint" data-t="elleIpucu"></div>
 </div>
 
 <div class="card">
-  <h2>İnternetten (bulut)</h2>
-  <button class="pri" onclick="cloud()">İnternetten bağlan</button>
-  <div class="hint">Evden uzaktayken kullanın.</div>
+  <h2 data-t="bulut"></h2>
+  <button class="pri" onclick="cloud()" data-t="bulutBtn"></button>
+  <div class="hint" data-t="bulutIpucu"></div>
 </div>
+
+<!-- İlk açılış: dil seçimi -->
+<div class="sheet hidden" id="dilEkrani"><div class="center">
+  <div class="biglogo"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h6"/></svg></div>
+  <h2>GM AirGuard</h2>
+  <p>Dil seçin · Choose your language</p>
+  <button class="langbtn" onclick="dilSec('tr')"><span class="fl">TR</span><span>Türkçe<small>Uygulama Türkçe olsun</small></span></button>
+  <button class="langbtn" onclick="dilSec('en')"><span class="fl">EN</span><span>English<small>Use the app in English</small></span></button>
+  <p class="hint" style="margin-top:18px">Ayarlardan değiştirilebilir · You can change it in Settings</p>
+</div></div>
+
+<!-- İki aşamalı doğrulama: cihaz ekranındaki kod -->
+<div class="sheet hidden" id="kodEkrani"><div class="center">
+  <div class="biglogo"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+  <div class="cap" data-t="kodCap"></div>
+  <h2 data-t="kodBaslik"></h2>
+  <p data-t="kodAcik"></p>
+  <span class="devname" id="kodCihaz"></span>
+  <input class="kod" id="kodIn" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="––––––">
+  <button class="pri" style="margin-top:12px" id="kodBtn" onclick="kodDogrula()" data-t="dogrula"></button>
+  <button style="margin-top:8px" onclick="kodIste()" data-t="yeniKod"></button>
+  <div class="kmsg" id="kodMsg"></div>
+  <button style="margin-top:10px;background:none;border:0;color:var(--mut)" onclick="kodKapat()" data-t="vazgec"></button>
+</div></div>
+
+<!-- Ayarlar -->
+<div class="sheet hidden" id="ayarEkrani"><div style="max-width:520px;margin:0 auto">
+  <div class="shead">
+    <button class="iconbtn" onclick="ayarKapat()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h2 data-t="ayarlar"></h2>
+  </div>
+  <div class="card">
+    <h2 data-t="dil"></h2>
+    <div class="seg" id="dilSeg"><button data-l="tr" onclick="dilDegis('tr')">Türkçe</button><button data-l="en" onclick="dilDegis('en')">English</button></div>
+    <div class="hint" data-t="dilIpucu"></div>
+  </div>
+  <div class="card">
+    <div class="sw"><div><b data-t="sesler"></b><small data-t="seslerIpucu"></small></div><button class="tog" id="sesTog" onclick="sesDegis()" aria-label="ses"></button></div>
+  </div>
+  <div class="card">
+    <h2 data-t="guvenlik"></h2>
+    <button onclick="unut()" data-t="unut"></button>
+    <div class="hint" data-t="unutIpucu"></div>
+    <div class="hint" id="unutMsg"></div>
+  </div>
+  <div class="ver" id="ver"></div>
+</div></div>
 
 <script>
-var seen={};
+var L={
+tr:{gh:"Geleceğin Mühendisleri'nin GitHub adresini ziyaret edebilirsiniz",sub:"Telefonunuz cihazla aynı Wi-Fi ağında olmalı.",cihazlar:"Cihazlar",tara:"Ağı tara",hazir:"Hazır.",elle:"Elle bağlan",baglan:"Bağlan",
+elleIpucu:"Kurulum modunda (GasMon-Setup ağına bağlıyken) adres: 192.168.4.1. IP adresi cihazın ekranında da görünür.",bulut:"İnternetten (bulut)",bulutBtn:"İnternetten bağlan",bulutIpucu:"Evden uzaktayken kullanın.",
+taraniyor:"Ağ taranıyor…",bulundu:" cihaz bulundu. Açmak için dokunun.",wifiYok:"Wi-Fi bağlantısı bulunamadı. Wi-Fi'yi açıp tekrar deneyin.",
+yok:"Cihaz bulunamadı. Aynı ağda olduğunuzdan emin olun, IP'yi elle girin veya evden uzaktaysanız \"İnternetten bağlan\" düğmesini kullanın.",
+bulutaBaglan:"İnternetten bağlanılıyor…",baglaniyor:"Bağlanılıyor: ",sonCihaz:"Son cihaz deneniyor: ",yanitYok:"Bu adreste cihaz yanıt vermedi: ",ac:"Aç ›",cihaz:"Cihaz",
+kodCap:"İki aşamalı doğrulama",kodBaslik:"Cihaz kodunu girin",kodAcik:"Cihazın ekranında 6 haneli bir kod belirdi. Kod 2 dakika geçerlidir.",dogrula:"Doğrula",yeniKod:"Yeni kod iste",vazgec:"Vazgeç",
+kodIsteniyor:"Kod isteniyor…",kodEkranda:"Kod cihaz ekranında gösteriliyor.",dogrulaniyor:"Doğrulanıyor…",eslesti:"Eşleşti! Panel açılıyor…",kod6:"Kod 6 haneli olmalı.",
+yanlis:"Kod yanlış. Kalan deneme: ",kilit1:"Çok fazla yanlış deneme. ",kilit2:" sn sonra yeniden deneyin.",sureDoldu:"Kodun süresi doldu. Yeni kod isteyin.",ulasilamadi:"Cihaza ulaşılamadı.",
+ayarlar:"Ayarlar",dil:"Dil",dilIpucu:"Cihaz paneli de seçilen dilde açılır.",sesler:"Buton sesleri",seslerIpucu:"Dokunuşlarda kısa ses çalar.",guvenlik:"Güvenlik",unut:"Eşleşmiş cihazları unut",
+unutIpucu:"Bir sonraki bağlantıda cihaz ekranındaki kod yeniden sorulur.",unutuldu:"Eşleşmeler silindi.",surum:"Sürüm "},
+en:{gh:"Visit the Geleceğin Mühendisleri GitHub page",sub:"Your phone must be on the same Wi-Fi network as the device.",cihazlar:"Devices",tara:"Scan network",hazir:"Ready.",elle:"Connect manually",baglan:"Connect",
+elleIpucu:"In setup mode (joined to the GasMon-Setup network) the address is 192.168.4.1. The IP address is also shown on the device screen.",bulut:"Over the internet (cloud)",bulutBtn:"Connect over the internet",bulutIpucu:"Use this when you are away from home.",
+taraniyor:"Scanning network…",bulundu:" device(s) found. Tap to open.",wifiYok:"No Wi-Fi connection found. Turn on Wi-Fi and try again.",
+yok:"No device found. Make sure you are on the same network, enter the IP manually, or use \"Connect over the internet\" when away from home.",
+bulutaBaglan:"Connecting over the internet…",baglaniyor:"Connecting: ",sonCihaz:"Trying the last device: ",yanitYok:"No device answered at this address: ",ac:"Open ›",cihaz:"Device",
+kodCap:"Two-step verification",kodBaslik:"Enter the device code",kodAcik:"A 6-digit code has appeared on the device screen. It is valid for 2 minutes.",dogrula:"Verify",yeniKod:"Request a new code",vazgec:"Cancel",
+kodIsteniyor:"Requesting a code…",kodEkranda:"The code is shown on the device screen.",dogrulaniyor:"Verifying…",eslesti:"Paired! Opening the dashboard…",kod6:"The code must be 6 digits.",
+yanlis:"Wrong code. Attempts left: ",kilit1:"Too many wrong attempts. Try again in ",kilit2:" s.",sureDoldu:"The code has expired. Request a new one.",ulasilamadi:"Could not reach the device.",
+ayarlar:"Settings",dil:"Language",dilIpucu:"The device dashboard also opens in the selected language.",sesler:"Button sounds",seslerIpucu:"Plays a short sound when you tap.",guvenlik:"Security",unut:"Forget paired devices",
+unutIpucu:"The code on the device screen will be asked again on the next connection.",unutuldu:"Pairings removed.",surum:"Version "}
+};
+var dl='tr',seen={},pendingAuto=false,kodHost=null;
 function $(id){return document.getElementById(id)}
+function T(k){return (L[dl]&&L[dl][k])||L.tr[k]||k}
+function uygula(){
+  document.documentElement.lang=dl;
+  [].forEach.call(document.querySelectorAll('[data-t]'),function(e){e.textContent=T(e.getAttribute('data-t'))});
+  $('ayarBtn').setAttribute('aria-label',T('ayarlar'));
+  [].forEach.call(document.querySelectorAll('#dilSeg button'),function(b){b.className=b.getAttribute('data-l')===dl?'on':''});
+  [].forEach.call(document.querySelectorAll('.dev .go'),function(g){g.textContent=T('ac')});
+}
+function ses(a){try{Hava.ses(a)}catch(e){}}
+// Bütün düğmelerde dokunma sesi
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,.dev,a');if(t&&!t.hasAttribute('data-sessiz'))ses('tik')},true);
+
 function msg(t,err){var m=$('msg');m.textContent=t;m.className=err?'err':''}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function addDev(host,j){
   if(seen[host])return;seen[host]=1;
-  var d=document.createElement('div');d.className='dev';
-  d.innerHTML='<span class="dot '+esc(j.status)+'"></span><div><b>'+esc(j.name||'Cihaz')+'</b><small>'+esc(host)+' · v'+esc(j.fw)+' · '+esc(j.durum||j.status||'')+'</small></div><span class="go">Aç ›</span>';
-  d.onclick=function(){Hava.open(host)};
+  var d=document.createElement('div');d.className='dev';d.setAttribute('role','button');
+  d.innerHTML='<span class="dot '+esc(j.status)+'"></span><div><b>'+esc(j.name||T('cihaz'))+'</b><small>'+esc(host)+' · v'+esc(j.fw)+' · '+esc(j.status||'')+'</small></div><span class="go">'+esc(T('ac'))+'</span>';
+  d.onclick=function(){baglan(host)};
   $('list').appendChild(d);
 }
 function onFound(host,txt){try{addDev(host,JSON.parse(txt))}catch(e){}}
-function onProgress(n,t){$('prog').style.width=Math.round(n*100/t)+'%';msg('Ağ taranıyor… '+n+'/'+t)}
+function onProgress(n,t){$('prog').style.width=Math.round(n*100/t)+'%';msg(T('taraniyor')+' '+n+'/'+t)}
 function onScanDone(found,nets){
   $('scanBtn').disabled=false;$('prog').style.width='100%';
-  if(found>0)msg(found+' cihaz bulundu. Açmak için dokunun.');
-  else if(nets===0)msg('Wi-Fi bağlantısı bulunamadı. Wi-Fi\'yi açıp tekrar deneyin.',true);
-  else msg('Cihaz bulunamadı. Aynı ağda olduğunuzdan emin olun, IP\'yi elle girin veya evden uzaktaysanız "İnternetten bağlan" düğmesini kullanın.',true);
+  if(found>0)msg(found+T('bulundu'));
+  else if(nets===0)msg(T('wifiYok'),true);
+  else msg(T('yok'),true);
 }
-function cloud(){msg('İnternetten bağlanılıyor…');Hava.openCloud()}
-function startScan(){$('scanBtn').disabled=true;$('prog').style.width='0';msg('Ağ taranıyor…');Hava.scan()}
-var pendingAuto=false;
+function cloud(){msg(T('bulutaBaglan'));Hava.openCloud()}
+function startScan(){$('scanBtn').disabled=true;$('prog').style.width='0';msg(T('taraniyor'));Hava.scan()}
 function onProbe(host,txt){
-  if(txt){var j;try{j=JSON.parse(txt)}catch(e){}if(j){addDev(host,j);msg('Bağlanılıyor: '+host);Hava.open(host);return}}
-  msg('Bu adreste cihaz yanıt vermedi: '+host,true);
+  if(txt){var j;try{j=JSON.parse(txt)}catch(e){}if(j){addDev(host,j);baglan(host);return}}
+  msg(T('yanitYok')+host,true);
   if(pendingAuto){pendingAuto=false;startScan()}
 }
 function clean(h){return h.trim().replace(/^https?:\/\//i,'').replace(/\/.*$/,'')}
-function manual(){var h=clean($('ip').value);if(!h)return;pendingAuto=false;msg('Bağlanılıyor: '+h+' …');Hava.probeHost(h)}
+function manual(){var h=clean($('ip').value);if(!h)return;pendingAuto=false;msg(T('baglaniyor')+h+' …');Hava.probeHost(h)}
 $('ip').addEventListener('keydown',function(e){if(e.key==='Enter')manual()});
 
-(function init(){
-  var q=new URLSearchParams(location.search);
+// ---- İki aşamalı doğrulama: önce eşleşme var mı bakılır, yoksa kod istenir
+function baglan(host){msg(T('baglaniyor')+host);Hava.pairCheck(host)}
+function onPairCheck(host,durum){
+  if(durum==='ok'){Hava.open(host);return}
+  if(durum==='need'){kodAc(host);return}
+  msg(T('ulasilamadi')+' ('+host+')',true);ses('hata');
+}
+function kodAc(host){kodHost=host;$('kodCihaz').textContent=host;$('kodIn').value='';kmsg('');$('kodEkrani').classList.remove('hidden');kodIste();setTimeout(function(){$('kodIn').focus()},250)}
+function kodKapat(){kodHost=null;$('kodEkrani').classList.add('hidden');msg(T('hazir'))}
+function kmsg(t,c){var m=$('kodMsg');m.textContent=t;m.className='kmsg'+(c?' '+c:'')}
+function kodIste(){if(!kodHost)return;kmsg(T('kodIsteniyor'));Hava.pairStart(kodHost)}
+function onPairStart(host,txt){
+  if(host!==kodHost)return;var j=null;try{j=JSON.parse(txt)}catch(e){}
+  if(!j){kmsg(T('ulasilamadi'),'err');ses('hata');return}
+  if(j.ok)kmsg(T('kodEkranda'));else if(j.err==='locked'){kmsg(T('kilit1')+j.wait+T('kilit2'),'err');ses('hata')}
+}
+function kodDogrula(){
+  var k=$('kodIn').value.replace(/\D/g,'');
+  if(k.length!==6){kmsg(T('kod6'),'err');ses('hata');return}
+  $('kodBtn').disabled=true;kmsg(T('dogrulaniyor'));Hava.pairVerify(kodHost,k);
+}
+function onPairVerify(host,txt){
+  if(host!==kodHost)return;$('kodBtn').disabled=false;var j=null;try{j=JSON.parse(txt)}catch(e){}
+  if(!j){kmsg(T('ulasilamadi'),'err');ses('hata');return}
+  if(j.ok){kmsg(T('eslesti'),'okm');ses('basari');setTimeout(function(){$('kodEkrani').classList.add('hidden');Hava.open(host)},700);return}
+  ses('hata');$('kodIn').value='';
+  if(j.err==='wrong')kmsg(T('yanlis')+j.left,'err');
+  else if(j.err==='locked')kmsg(T('kilit1')+j.wait+T('kilit2'),'err');
+  else kmsg(T('sureDoldu'),'err');
+}
+$('kodIn').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,6);if(this.value.length===6)kodDogrula()});
+
+// ---- Dil ve ayarlar
+function dilSec(x){Hava.setLang(x);dl=x;uygula();ses('onay');$('dilEkrani').classList.add('hidden');baslat()}
+function dilDegis(x){if(x===dl)return;Hava.setLang(x);dl=x;uygula();msg(T('hazir'));ses('onay')}
+function sesGoster(){$('sesTog').className='tog'+(Hava.sesAcik()?' on':'')}
+function sesDegis(){Hava.setSes(!Hava.sesAcik());sesGoster();ses('tik')}
+function unut(){Hava.eslesmeleriUnut();$('unutMsg').textContent=T('unutuldu');$('unutMsg').className='hint okm'}
+function ayarAc(){sesGoster();$('unutMsg').textContent='';$('ver').textContent='GM AirGuard · '+T('surum')+Hava.surum();$('ayarEkrani').classList.remove('hidden')}
+function ayarKapat(){$('ayarEkrani').classList.add('hidden')}
+// Android geri tuşu: açık bir alt ekran varsa onu kapatır (MainActivity çağırır)
+function geriTusu(){
+  if(!$('ayarEkrani').classList.contains('hidden')){ayarKapat();return true}
+  if(!$('kodEkrani').classList.contains('hidden')){kodKapat();return true}
+  return false;
+}
+
+var q=new URLSearchParams(location.search);
+function baslat(){
+  msg(T('hazir'));
   var last=Hava.lastHost();
   if(last)$('ip').value=last;
   if(q.get('msg'))msg(q.get('msg'),true);
   if(q.get('manual'))return;
   if(!Hava.shouldAuto())return;
-  if(last){pendingAuto=true;msg('Son cihaz deneniyor: '+last+' …');Hava.probeHost(last)}
+  if(last){pendingAuto=true;msg(T('sonCihaz')+last+' …');Hava.probeHost(last)}
   else startScan();
+}
+(function init(){
+  var secili=Hava.lang();
+  dl=secili==='en'?'en':'tr';
+  uygula();
+  if(!secili){$('dilEkrani').classList.remove('hidden');return}  // ilk açılış: önce dil
+  baslat();
 })();
 </script>
 </body>
