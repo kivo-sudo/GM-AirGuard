@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Color;
 import android.media.AudioAttributes;
@@ -119,6 +120,11 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- tehlike uyarısı
     private static final String KANAL = "tehlike";
+    private static final String KANAL_GUNCEL = "guncelleme";
+    private static final String SURUM_ADRESI = "https://hava-monitor.web.app/surum.json";
+    private static final String INDIR_ADRESI = "https://hava-monitor.web.app/indir/";
+    /** Daha yeni sürüm yayınlandıysa numarası, yoksa "" */
+    volatile String yeniSurum = "";
     String baslik(int sev) {
         switch (sev) {
             case 2: return t("TEHLİKE: Gaz algılandı!", "DANGER: Gas detected!");
@@ -348,6 +354,86 @@ public class MainActivity extends Activity {
             web.restoreState(savedInstanceState);
         }
         else web.loadUrl(PICKER);
+        guncellemeDenetle();
+    }
+
+    // ---------------------------------------------------------------- tema
+    /** "auto" (telefonun ayarı), "dark" (karanlık) veya "light" (aydınlık) */
+    String tema() {
+        String t = prefs.getString("tema", "auto");
+        return "dark".equals(t) || "light".equals(t) ? t : "auto";
+    }
+
+    boolean aydinlik() {
+        String t = tema();
+        if (!"auto".equals(t)) return "light".equals(t);
+        int gece = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return gece != Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Panel adresine eklenen dil ve tema parametreleri */
+    String panelParametre() { return "lang=" + dil() + "&theme=" + (aydinlik() ? "light" : "dark"); }
+
+    // ---------------------------------------------------------------- yeni sürüm bildirimi
+    static int[] surumSayi(String v) {
+        String[] p = v.trim().split("\\.");
+        int[] r = new int[3];
+        for (int i = 0; i < 3 && i < p.length; i++) {
+            try { r[i] = Integer.parseInt(p[i].replaceAll("[^0-9]", "")); } catch (Exception ignored) { }
+        }
+        return r;
+    }
+
+    static boolean dahaYeni(String a, String b) {
+        int[] x = surumSayi(a), y = surumSayi(b);
+        for (int i = 0; i < 3; i++) if (x[i] != y[i]) return x[i] > y[i];
+        return false;
+    }
+
+    /** Açılışta hava-monitor.web.app/surum.json okunur; yeni sürüm varsa bildirim ve şerit gösterilir. */
+    void guncellemeDenetle() {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(SURUM_ADRESI + "?t=" + System.currentTimeMillis()).openConnection();
+                    c.setConnectTimeout(6000); c.setReadTimeout(6000);
+                    BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+                    StringBuilder sb = new StringBuilder(); String l;
+                    while ((l = r.readLine()) != null) sb.append(l);
+                    r.close();
+                    JSONObject j = new JSONObject(sb.toString());
+                    String v = j.optString("android", j.optString("surum", ""));
+                    String bu = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                    if (v.length() == 0 || !dahaYeni(v, bu)) return;
+                    yeniSurum = v;
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            guncellemeBildirimi(yeniSurum);
+                            js("window.gmGuncel&&gmGuncel('" + yeniSurum.replaceAll("[^0-9.]", "") + "')");
+                        }
+                    });
+                } catch (Exception ignored) { }
+            }
+        }).start();
+    }
+
+    void guncellemeBildirimi(String v) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(new NotificationChannel(KANAL_GUNCEL, t("Güncellemeler", "Updates"), NotificationManager.IMPORTANCE_DEFAULT));
+            }
+            Intent ac = new Intent(Intent.ACTION_VIEW, Uri.parse(INDIR_ADRESI));
+            PendingIntent pi = PendingIntent.getActivity(this, 2, ac,
+                    PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, KANAL_GUNCEL) : new Notification.Builder(this);
+            String metin = "GM AirGuard v" + v + t(" indirilebilir. İndirmek için dokunun.", " is available. Tap to download.");
+            b.setSmallIcon(android.R.drawable.stat_sys_download_done)
+             .setContentTitle(t("Yeni sürüm var, indir", "New version available, download it"))
+             .setContentText(metin).setStyle(new Notification.BigTextStyle().bigText(metin))
+             .setContentIntent(pi).setAutoCancel(true).setColor(Color.rgb(255, 90, 54));
+            nm.notify(1002, b.build());
+        } catch (Exception ignored) { }
     }
 
     /** Cihaz dışındaki bağlantılar (ör. OTA portalı) harici tarayıcıda açılır. */
@@ -532,6 +618,27 @@ public class MainActivity extends Activity {
         public boolean sesAcik() { return prefs.getBoolean("ses", true); }
 
         @JavascriptInterface
+        public String tema() { return MainActivity.this.tema(); }
+
+        @JavascriptInterface
+        public void setTema(String t) {
+            if (!"auto".equals(t) && !"dark".equals(t) && !"light".equals(t)) return;
+            prefs.edit().putString("tema", t).apply();
+        }
+
+        @JavascriptInterface
+        public boolean temaAydinlik() { return aydinlik(); }
+
+        /** Yeni sürüm varsa numarası, yoksa "" */
+        @JavascriptInterface
+        public String yeniSurum() { return yeniSurum; }
+
+        @JavascriptInterface
+        public void indir() {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(INDIR_ADRESI))); } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
         public void setSes(boolean acik) { prefs.edit().putBoolean("ses", acik).apply(); }
 
         @JavascriptInterface
@@ -684,7 +791,7 @@ public class MainActivity extends Activity {
                 @Override public void run() {
                     deviceHost = Uri.parse(BULUT).getHost();
                     izlemeyiDurdur();   // bulutta uyarıyı panel (app.js) bildirir
-                    web.loadUrl(BULUT + "/?lang=" + dil());
+                    web.loadUrl(BULUT + "/?" + panelParametre());
                 }
             });
         }
@@ -696,7 +803,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     deviceHost = host;
-                    String url = "http://" + host + "/?lang=" + dil();
+                    String url = "http://" + host + "/?" + panelParametre();
                     if (tok.length() == 32) url += "&gmauth=" + tok;
                     web.loadUrl(url);
                     izlemeyiBaslat(host);

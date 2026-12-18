@@ -889,13 +889,13 @@ void handleSave() {
     "<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font:14.5px/1.5 system-ui,-apple-system,sans-serif;background:#090a0c;color:#f2f4f7}"
     ".c{width:min(420px,100%);background:#111317;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px;text-align:center}"
     "h2{margin:0 0 8px;font-size:18px;font-weight:750}p{margin:0;color:#8e96a6;font-size:13.5px}"
-    ".spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.12);border-top-color:#2dd4bf;border-radius:50%;margin:18px auto;animation:s .9s linear infinite}"
+    ".spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.12);border-top-color:#ff5a36;border-radius:50%;margin:18px auto;animation:s .9s linear infinite}"
     "@keyframes s{to{transform:rotate(360deg)}}</style></head><body><div class='c'>"
     "<h2 id='t'>Kaydedildi. Cihaz yeniden başlatılıyor…</h2><div class='spin'></div>"
     "<p id='m'>Cihaz kalibre oluyor, sonra TFT ekranda yeni adres görünecek. Lütfen bekleyin.</p>"
     "</div><script>let n=0,iv=setInterval(async()=>{n++;try{const r=await fetch('/api/status',{cache:'no-store'});"
     "if(r.ok){clearInterval(iv);document.getElementById('t').textContent='Cihaz geri geldi!';"
-    "document.getElementById('m').innerHTML=\"<a href='/' style='color:#2dd4bf;font-weight:700'>Panele git</a>\";location.href='/';}}catch(e){}"
+    "document.getElementById('m').innerHTML=\"<a href='/' style='color:#ff5a36;font-weight:700'>Panele git</a>\";location.href='/';}}catch(e){}"
     "if(n>30){clearInterval(iv);document.getElementById('m').textContent='Cihaz yeni WiFi ağına geçti. Cihaz ekranındaki IP adresini tarayıcınıza yazın.';}},2000)</script>"
     "</body></html>");
   rebootWithNotice(cfgSsid.length() ? ("WiFi:" + cfgSsid).substring(0, 20) : "Ayarlar kaydedildi");

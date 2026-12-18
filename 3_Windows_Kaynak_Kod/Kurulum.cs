@@ -1,4 +1,4 @@
-// GM AirGuard - Windows kurulum sihirbazı
+﻿// GM AirGuard - Windows kurulum sihirbazı
 // İçine gömülü HavaMonitor.exe'yi kullanıcının klasörüne kurar (yönetici izni gerekmez):
 //   %LOCALAPPDATA%\Programs\Hava Monitoru\HavaMonitor.exe
 // Başlat menüsü + (isteğe bağlı) masaüstü kısayolu oluşturur ve
@@ -17,15 +17,15 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("GM AirGuard Kurulumu")]
 [assembly: AssemblyProduct("GM AirGuard")]
 [assembly: AssemblyCompany("Geleceğin Mühendisleri")]
-[assembly: AssemblyVersion("1.7.0.0")]
-[assembly: AssemblyFileVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyFileVersion("1.8.0.0")]
 
 namespace HavaKurulum
 {
     static class Bilgi
     {
         public const string Ad = "GM AirGuard";
-        public const string Surum = "1.7.0";
+        public const string Surum = "1.8.0";
         public const string Yayinci = "Geleceğin Mühendisleri";
         public const string Web = "https://github.com/kivo-sudo/GM-AirGuard";
         public const string RegYol = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HavaMonitor";

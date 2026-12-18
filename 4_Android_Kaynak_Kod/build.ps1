@@ -9,7 +9,7 @@ $bt = "$tools\sdk\build-tools\34.0.0"
 $jar = "$tools\sdk\platforms\android-34\android.jar"
 $out = Join-Path (Split-Path -Parent $here) '0_Android_Indir'
 $b = Join-Path $here 'build'
-$versionCode = 5; $versionName = '1.7.0'
+$versionCode = 6; $versionName = '1.8.0'
 
 function Invoke-Tool { param($exe) $a = $args; & $exe @a; if ($LASTEXITCODE -ne 0) { throw "$exe başarısız ($LASTEXITCODE)" } }
 

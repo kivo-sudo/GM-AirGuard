@@ -25,7 +25,7 @@ function esc(s) {
 
 function hexToRgbFg(x) {
   const h = String(x || '').replace('#', '');
-  if (h.length !== 6) return { rgb: '45,212,191', fg: '#041b17' };
+  if (h.length !== 6) return { rgb: '255,90,54', fg: '#ffffff' };
   const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
   return { rgb: `${r},${g},${b}`, fg: (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.58 ? '#071312' : '#ffffff' };
 }
@@ -48,7 +48,7 @@ function syncSavedCloudTheme() {
   try {
     const t = localStorage.getItem('gm-theme') || 'auto';
     const r = t === 'auto' ? (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
-    const a = localStorage.getItem('gm-acc') || '';
+    const a = localStorage.getItem('gm-vurgu') || '';
     applyCloudTheme(r, a);
   } catch (e) {}
 }

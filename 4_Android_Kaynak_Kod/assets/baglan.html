@@ -10,6 +10,8 @@
 /* Kapak görseliyle uyumlu: turuncu (#FF5A36) + beyaz, yuvarlak hatlar, Montserrat */
 @font-face{font-family:Montserrat;font-weight:100 900;src:url(fonts/Montserrat.ttf)}
 :root{--bg:#0d0d0f;--s1:#17171a;--s2:#1f1f23;--ln:rgba(255,255,255,.08);--l2:rgba(255,255,255,.14);--fg:#f5f5f6;--mut:#9a9aa3;--acc:#ff5a36;--acc2:#ff7a5c;--af:#fff;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+html[data-theme=light]{--bg:#f3f4f6;--s1:#fff;--s2:#f6f7f9;--ln:rgba(15,23,42,.09);--l2:rgba(15,23,42,.16);--fg:#101318;--mut:#565e6d;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+.guncel{display:flex;align-items:center;gap:10px;background:var(--acc);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:700;font-size:13px;cursor:pointer}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg)}
 body{color:var(--fg);font:500 14.5px/1.45 Montserrat,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
@@ -81,6 +83,7 @@ input:focus{border-color:var(--acc)}
   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
   <span data-t="gh"></span>
 </a>
+<div class="guncel hidden" id="guncel" onclick="Hava.indir()"></div>
 <div class="top">
   <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h6"/></svg></div>
   <h1>GM AirGuard</h1>
@@ -147,6 +150,11 @@ input:focus{border-color:var(--acc)}
     <div class="hint" data-t="dilIpucu"></div>
   </div>
   <div class="card">
+    <h2 data-t="tema"></h2>
+    <div class="seg" id="temaSeg"><button data-th="auto" onclick="temaDegis('auto')" data-t="sistem"></button><button data-th="dark" onclick="temaDegis('dark')" data-t="karanlik"></button><button data-th="light" onclick="temaDegis('light')" data-t="aydinlik"></button></div>
+    <div class="hint" data-t="temaIpucu"></div>
+  </div>
+  <div class="card">
     <div class="sw"><div><b data-t="sesler"></b><small data-t="seslerIpucu"></small></div><button class="tog" id="sesTog" onclick="sesDegis()" aria-label="ses"></button></div>
   </div>
   <div class="card">
@@ -168,7 +176,7 @@ bulutaBaglan:"İnternetten bağlanılıyor…",baglaniyor:"Bağlanılıyor: ",so
 kodCap:"İki aşamalı doğrulama",kodBaslik:"Cihaz kodunu girin",kodAcik:"Cihazın ekranında 6 haneli bir kod belirdi. Kod 2 dakika geçerlidir.",dogrula:"Doğrula",yeniKod:"Yeni kod iste",vazgec:"Vazgeç",
 kodIsteniyor:"Kod isteniyor…",kodEkranda:"Kod cihaz ekranında gösteriliyor.",dogrulaniyor:"Doğrulanıyor…",eslesti:"Eşleşti! Panel açılıyor…",kod6:"Kod 6 haneli olmalı.",
 yanlis:"Kod yanlış. Kalan deneme: ",kilit1:"Çok fazla yanlış deneme. ",kilit2:" sn sonra yeniden deneyin.",sureDoldu:"Kodun süresi doldu. Yeni kod isteyin.",ulasilamadi:"Cihaza ulaşılamadı.",
-ayarlar:"Ayarlar",dil:"Dil",dilIpucu:"Cihaz paneli de seçilen dilde açılır.",sesler:"Buton sesleri",seslerIpucu:"Dokunuşlarda kısa ses çalar.",guvenlik:"Güvenlik",unut:"Eşleşmiş cihazları unut",
+ayarlar:"Ayarlar",tema:"Tema",sistem:"Sistem",karanlik:"Karanlık",aydinlik:"Aydınlık",temaIpucu:"Cihaz paneli de bu temayla açılır.",yeniSurum:"Yeni sürüm var (v{v}), indirmek için dokunun",dil:"Dil",dilIpucu:"Cihaz paneli de seçilen dilde açılır.",sesler:"Buton sesleri",seslerIpucu:"Dokunuşlarda kısa ses çalar.",guvenlik:"Güvenlik",unut:"Eşleşmiş cihazları unut",
 unutIpucu:"Bir sonraki bağlantıda cihaz ekranındaki kod yeniden sorulur.",unutuldu:"Eşleşmeler silindi.",surum:"Sürüm "},
 en:{gh:"Visit the Geleceğin Mühendisleri GitHub page",sub:"Your phone must be on the same Wi-Fi network as the device.",cihazlar:"Devices",tara:"Scan network",hazir:"Ready.",elle:"Connect manually",baglan:"Connect",
 elleIpucu:"In setup mode (joined to the GasMon-Setup network) the address is 192.168.4.1. The IP address is also shown on the device screen.",bulut:"Over the internet (cloud)",bulutBtn:"Connect over the internet",bulutIpucu:"Use this when you are away from home.",
@@ -178,7 +186,7 @@ bulutaBaglan:"Connecting over the internet…",baglaniyor:"Connecting: ",sonCiha
 kodCap:"Two-step verification",kodBaslik:"Enter the device code",kodAcik:"A 6-digit code has appeared on the device screen. It is valid for 2 minutes.",dogrula:"Verify",yeniKod:"Request a new code",vazgec:"Cancel",
 kodIsteniyor:"Requesting a code…",kodEkranda:"The code is shown on the device screen.",dogrulaniyor:"Verifying…",eslesti:"Paired! Opening the dashboard…",kod6:"The code must be 6 digits.",
 yanlis:"Wrong code. Attempts left: ",kilit1:"Too many wrong attempts. Try again in ",kilit2:" s.",sureDoldu:"The code has expired. Request a new one.",ulasilamadi:"Could not reach the device.",
-ayarlar:"Settings",dil:"Language",dilIpucu:"The device dashboard also opens in the selected language.",sesler:"Button sounds",seslerIpucu:"Plays a short sound when you tap.",guvenlik:"Security",unut:"Forget paired devices",
+ayarlar:"Settings",tema:"Theme",sistem:"System",karanlik:"Dark",aydinlik:"Light",temaIpucu:"The device dashboard also opens with this theme.",yeniSurum:"A new version is available (v{v}). Tap to download",dil:"Language",dilIpucu:"The device dashboard also opens in the selected language.",sesler:"Button sounds",seslerIpucu:"Plays a short sound when you tap.",guvenlik:"Security",unut:"Forget paired devices",
 unutIpucu:"The code on the device screen will be asked again on the next connection.",unutuldu:"Pairings removed.",surum:"Version "}
 };
 var dl='tr',seen={},pendingAuto=false,kodHost=null;
@@ -189,8 +197,13 @@ function uygula(){
   [].forEach.call(document.querySelectorAll('[data-t]'),function(e){e.textContent=T(e.getAttribute('data-t'))});
   $('ayarBtn').setAttribute('aria-label',T('ayarlar'));
   [].forEach.call(document.querySelectorAll('#dilSeg button'),function(b){b.className=b.getAttribute('data-l')===dl?'on':''});
+  temaUygula();
+  var yv='';try{yv=Hava.yeniSurum()}catch(e){}if(yv)gmGuncel(yv);
   [].forEach.call(document.querySelectorAll('.dev .go'),function(g){g.textContent=T('ac')});
 }
+function temaUygula(){var t='auto',a=false;try{t=Hava.tema();a=Hava.temaAydinlik()}catch(e){}document.documentElement.setAttribute('data-theme',a?'light':'dark');[].forEach.call(document.querySelectorAll('#temaSeg button'),function(b){b.className=b.getAttribute('data-th')===t?'on':''})}
+function temaDegis(t){try{Hava.setTema(t)}catch(e){}temaUygula();ses('onay')}
+window.gmGuncel=function(v){var e=$('guncel');e.textContent='\u2B07  '+T('yeniSurum').replace('{v}',v);e.classList.remove('hidden')};
 function ses(a){try{Hava.ses(a)}catch(e){}}
 // Bütün düğmelerde dokunma sesi
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,.dev,a');if(t&&!t.hasAttribute('data-sessiz'))ses('tik')},true);

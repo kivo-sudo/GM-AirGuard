@@ -14,6 +14,7 @@ var W=window,D=document,K='gm-lang',l=null;
 try{l=new URLSearchParams(location.search).get('lang');}catch(e){}
 try{if(l==='en'||l==='tr')localStorage.setItem(K,l);else l=localStorage.getItem(K);}catch(e){}
 if(l!=='en'&&l!=='tr')l='tr';
+try{var th=new URLSearchParams(location.search).get('theme');if(th==='dark'||th==='light'||th==='auto')localStorage.setItem('gm-theme',th);}catch(e){}
 W.GM_LANG=l;D.documentElement.lang=l;D.documentElement.setAttribute('translate','no');D.documentElement.classList.add('notranslate');
 W.gmSetLang=function(x){try{localStorage.setItem(K,x);}catch(e){}var u=new URL(location.href);u.searchParams.set('lang',x);location.replace(u.toString());};
 function picker(){var c=D.getElementById('card-view');if(!c||D.getElementById('gmLangSeg'))return;
@@ -23,6 +24,7 @@ var ref=c.querySelector('.mut');if(ref&&ref.nextSibling){c.insertBefore(sg,ref.n
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',picker);else picker();
 if(l!=='en')return;
 var M={
+'Karanlık':'Dark','Aydınlık':'Light','Karanlık mod':'Dark mode','Aydınlık mod':'Light mode',
 'Hava Monitörü':'Air Monitor','canlı':'live','Özet':'Summary','Grafikler':'Charts','Ekran':'Display','Ayarlar':'Settings','Sessiz':'Muted','Sesli':'Sound on','Açık':'Light','Koyu':'Dark','Tema':'Theme','Sesli uyarı':'Sound alarm','Tema değiştir':'Toggle theme','Mobil menü':'Mobile menu',
 'Tehlike Endeksi':'Danger Index','ölçülüyor':'measuring','Hava temiz':'Air is clean','Gaz, sıcaklık, nem ve ışık bileşik skoru.':'Combined score of gas, temperature, humidity and light.',
 'Hava':'Air','Sıcaklık':'Temperature','Nem':'Humidity','Ortam Işığı':'Ambient light','Canlı Eğilim':'Live trend','Grafikler & Geçmiş':'Charts & History','Dokunun veya gezdirin':'Tap or hover',

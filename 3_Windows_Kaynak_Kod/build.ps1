@@ -57,6 +57,14 @@ $sesler = Join-Path (Split-Path -Parent $here) 'sesler'
 $wav = @(Get-ChildItem $sesler -Filter *.wav -ErrorAction SilentlyContinue)
 foreach ($w in $wav) { $kaynak += "/resource:$($w.FullName),ses_$($w.Name)" }
 Write-Host "Buton sesi: $($wav.Count) dosya"
+# WebView2 (uygulama içi panel): lib\webview2 içindeki Microsoft DLL'leri gömülür, ilk açılışta çıkarılır
+$wv2 = Join-Path $here 'lib\webview2'
+$kaynak += "/resource:$(Join-Path $wv2 'Microsoft.Web.WebView2.Core.dll'),wv2_core.dll"
+$kaynak += "/resource:$(Join-Path $wv2 'Microsoft.Web.WebView2.WinForms.dll'),wv2_winforms.dll"
+$kaynak += "/resource:$(Join-Path $wv2 'x64\WebView2Loader.dll'),wv2_loader_x64.dll"
+$kaynak += "/resource:$(Join-Path $wv2 'x86\WebView2Loader.dll'),wv2_loader_x86.dll"
+$kaynak += "/r:$(Join-Path $wv2 'Microsoft.Web.WebView2.Core.dll')"
+$kaynak += "/r:$(Join-Path $wv2 'Microsoft.Web.WebView2.WinForms.dll')"
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:"$ico" `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
     @kaynak `

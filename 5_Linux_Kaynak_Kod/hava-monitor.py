@@ -36,7 +36,7 @@ import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-SURUM = "1.7.0"
+SURUM = "1.8.0"
 GITHUB = "https://github.com/kivo-sudo/GM-AirGuard"
 AYAR_KLASORU = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "hava-monitor")
 AYAR_DOSYASI = os.path.join(AYAR_KLASORU, "ayarlar.json")
@@ -320,6 +320,88 @@ class Tarayici:
                     "cihazlar": sorted(self.cihazlar.values(), key=lambda c: c["ad"].lower())}
 
 
+# ------------------------------------------------------------------ panel vekili
+# Cihaz paneli uygulama penceresinin içinde (iframe) açılır. Tarayıcının çerez kuralları
+# iframe'deki eşleşmeyi engellemesin diye panel 127.0.0.1 üzerindeki bu vekilden gelir;
+# vekil her isteğe eşleşme anahtarını "X-GM-Auth" başlığıyla ekleyip cihaza iletir.
+ATLANAN_BASLIKLAR = {"connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade",
+                     "proxy-authorization", "proxy-authenticate", "content-length", "host"}
+
+
+class PanelVekili:
+    def __init__(self):
+        self.hedef = None
+        vekil = self
+
+        class Isleyici(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *a):
+                pass
+
+            def _ilet(self):
+                host = vekil.hedef
+                if not host:
+                    self.send_error(503)
+                    return
+                n = int(self.headers.get("Content-Length") or 0)
+                govde = self.rfile.read(n) if n else None
+                basliklar = {k: v for k, v in self.headers.items() if k.lower() not in ATLANAN_BASLIKLAR}
+                basliklar["Host"] = host
+                a = anahtar(host)
+                if a:
+                    basliklar["X-GM-Auth"] = a
+                try:
+                    import http.client
+                    ad, _, port = host.partition(":")
+                    b = http.client.HTTPConnection(ad, int(port or 80), timeout=60)
+                    b.request(self.command, self.path, body=govde, headers=basliklar)
+                    y = b.getresponse()
+                    veri = y.read()
+                    self.send_response(y.status, y.reason)
+                    for k, v in y.getheaders():
+                        if k.lower() not in ATLANAN_BASLIKLAR:
+                            self.send_header(k, v)
+                    self.send_header("Content-Length", str(len(veri)))
+                    self.end_headers()
+                    if self.command != "HEAD":
+                        self.wfile.write(veri)
+                    b.close()
+                except Exception:
+                    try:
+                        self.send_error(502)
+                    except Exception:
+                        pass
+
+            do_GET = do_POST = do_HEAD = do_PUT = do_DELETE = _ilet
+
+        self.sunucu = ThreadingHTTPServer(("127.0.0.1", 0), Isleyici)
+        self.port = self.sunucu.server_address[1]
+        threading.Thread(target=self.sunucu.serve_forever, daemon=True).start()
+
+
+# ------------------------------------------------------------------ yeni sürüm denetimi
+SURUM_ADRESI = "https://hava-monitor.web.app/surum.json"
+INDIR_ADRESI = "https://hava-monitor.web.app/indir/"
+
+
+def surum_sayi(v):
+    return tuple(int(re.sub(r"\D", "", p) or 0) for p in (str(v).split(".") + ["0", "0"])[:3])
+
+
+def guncelleme_denetle():
+    """Daha yeni Linux sürümü yayınlandıysa numarasını, yoksa None döndürür."""
+    try:
+        with urllib.request.urlopen(SURUM_ADRESI + "?t=%d" % int(time.time()), timeout=6) as r:
+            j = json.loads(r.read().decode("utf-8"))
+        v = str(j.get("linux") or j.get("surum") or "")
+        if v and surum_sayi(v) > surum_sayi(SURUM):
+            return v
+    except Exception:
+        pass
+    return None
+
+
 # ------------------------------------------------------------------ tarayıcı penceresi
 def uygulama_penceresi_ac(url):
     """Chromium tabanlı bir tarayıcı varsa adres çubuğu olmayan uygulama penceresi açar."""
@@ -328,7 +410,7 @@ def uygulama_penceresi_ac(url):
         yol = shutil.which(ad)
         if yol:
             try:
-                subprocess.Popen([yol, "--app=" + url, "--window-size=560,760"],
+                subprocess.Popen([yol, "--app=" + url, "--window-size=1100,820"],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
                 return
             except OSError:
@@ -411,7 +493,14 @@ input:focus{outline:none;border-color:var(--acc)}.hint{color:var(--mut);font-siz
 .langbtn{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:16px;margin-top:10px;border-radius:16px;font-size:16px}
 .langbtn .fl{width:34px;height:34px;border-radius:10px;background:var(--s1);display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--acc);flex:none;border:1px solid var(--l2)}
 .langbtn small{display:block;color:inherit;opacity:.75;font-weight:500;font-size:12px;margin-top:2px}
+html[data-theme=light]{--bg:#f3f4f6;--s1:#fff;--s2:#f6f7f9;--ln:rgba(15,23,42,.09);--l2:rgba(15,23,42,.16);--fg:#101318;--mut:#565e6d;--ok:#16a34a;--bad:#dc2626}
+.guncel{display:flex;align-items:center;gap:10px;background:var(--acc);color:#fff;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-weight:700;font-size:13px;cursor:pointer}
+.panelsheet{padding:0;display:flex;flex-direction:column;overflow:hidden}
+.pbar{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--s1);border-bottom:1px solid var(--ln);flex:none}
+.pbar .logo{width:30px;height:30px;border-radius:9px}.pbar .logo svg{width:18px;height:18px}.pbar b{font-weight:800;font-size:15px}
+#panelCerceve{flex:1;border:0;width:100%;background:var(--bg)}
 </style></head><body><main>
+<div class="guncel hidden" id="guncel"></div>
 <div class="ust">
 <a class="gh" href="__GITHUB__" target="_blank" rel="noopener">
 <svg viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
@@ -452,9 +541,16 @@ input:focus{outline:none;border-color:var(--acc)}.hint{color:var(--mut);font-siz
 <div class="sheet hidden" id="ayarEkrani"><div style="max-width:520px;margin:0 auto">
 <div class="shead"><button class="b g" id="ayarKapat">‹</button><h2 data-t="ayarlar"></h2></div>
 <div class="card"><h2 data-t="dil"></h2><div class="seg" id="dilSeg"><button data-l="tr">Türkçe</button><button data-l="en">English</button></div><div class="hint" data-t="dilIpucu"></div></div>
+<div class="card"><h2 data-t="tema"></h2><div class="seg" id="temaSeg"><button data-th="auto" data-t="sistem"></button><button data-th="dark" data-t="karanlik"></button><button data-th="light" data-t="aydinlik"></button></div><div class="hint" data-t="temaIpucu"></div></div>
 <div class="card"><div class="sw" id="sesSw"><div><b data-t="sesler"></b><small data-t="seslerIpucu"></small></div><span class="tog" id="sesTog"></span></div></div>
 <div class="card"><h2 data-t="guvenlik"></h2><button class="b g w" id="unut" data-t="unut"></button><div class="hint" data-t="unutIpucu"></div><div class="hint" id="unutMsg"></div></div>
 </div></div>
+
+<div class="sheet panelsheet hidden" id="panelEkrani">
+<div class="pbar"><button class="b g" id="panelGeri">‹ <span data-t="geri"></span></button>
+<div class="logo"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h6"/></svg></div><b id="panelBaslik"></b></div>
+<iframe id="panelCerceve" title="GM AirGuard"></iframe>
+</div>
 
 <script>
 var L={
@@ -467,7 +563,7 @@ kodCap:"İki aşamalı doğrulama",kodBaslik:"Cihaz kodunu girin",kodAcik:"Cihaz
 kodIsteniyor:"Kod isteniyor…",kodEkranda:"Kod cihaz ekranında gösteriliyor.",dogrulaniyor:"Doğrulanıyor…",eslesti:"Eşleşti! Panel açılıyor…",kod6:"Kod 6 haneli olmalı.",
 yanlis:"Kod yanlış. Kalan deneme: ",kilit1:"Çok fazla yanlış deneme. ",kilit2:" sn sonra yeniden deneyin.",sureDoldu:"Kodun süresi doldu. Yeni kod isteyin.",ulasilamadi:"Cihaza ulaşılamadı.",
 dil:"Dil",dilIpucu:"Cihaz paneli de seçilen dilde açılır.",sesler:"Buton sesleri",seslerIpucu:"Tıklamalarda kısa ses çalar.",guvenlik:"Güvenlik",unut:"Eşleşmiş cihazları unut",
-unutIpucu:"Bir sonraki bağlantıda cihaz ekranındaki kod yeniden sorulur. Tarayıcınızdaki oturum çerezi tarayıcı kapanana kadar kalabilir.",unutuldu:"Eşleşmeler silindi."},
+unutIpucu:"Bir sonraki bağlantıda cihaz ekranındaki kod yeniden sorulur. Tarayıcınızdaki oturum çerezi tarayıcı kapanana kadar kalabilir.",unutuldu:"Eşleşmeler silindi.",tema:"Tema",sistem:"Sistem",karanlik:"Karanlık",aydinlik:"Aydınlık",temaIpucu:"Cihaz paneli de bu temayla açılır.",geri:"Geri",yeniSurum:"Yeni sürüm var (v{v}), indirmek için tıklayın"},
 en:{gh:"Visit the Geleceğin Mühendisleri GitHub page",ayarlar:"Settings",sub:"Find the device on your local network and open its dashboard · Linux",cihazlar:"Devices",tara:"Scan network",hazir:"Ready.",elle:"Connect manually",baglan:"Connect",
 elleIpucu:"In setup mode (joined to the GasMon-Setup network) the address is 192.168.4.1. The IP address is also shown on the device screen.",bulut:"Over the internet (cloud)",ac2:"Open",bulutIpucu:"Use this when you are away from home.",kapat:"Quit the app",
 izlemeYok:"Status monitoring starts when a device dashboard is opened",ulasilamiyor:"⚠ Cannot reach the device: ",temiz:"Air is clean",izleniyor:"Monitoring",gordum:"Got it",tehlikeUst:"🚨 DANGER – ",dikkatUst:"⚠️ CAUTION – ",
@@ -477,15 +573,21 @@ kodCap:"Two-step verification",kodBaslik:"Enter the device code",kodAcik:"A 6-di
 kodIsteniyor:"Requesting a code…",kodEkranda:"The code is shown on the device screen.",dogrulaniyor:"Verifying…",eslesti:"Paired! Opening the dashboard…",kod6:"The code must be 6 digits.",
 yanlis:"Wrong code. Attempts left: ",kilit1:"Too many wrong attempts. Try again in ",kilit2:" s.",sureDoldu:"The code has expired. Request a new one.",ulasilamadi:"Could not reach the device.",
 dil:"Language",dilIpucu:"The device dashboard also opens in the selected language.",sesler:"Button sounds",seslerIpucu:"Plays a short sound when you click.",guvenlik:"Security",unut:"Forget paired devices",
-unutIpucu:"The code on the device screen will be asked again on the next connection. The session cookie in your browser may remain until the browser is closed.",unutuldu:"Pairings removed."}
+unutIpucu:"The code on the device screen will be asked again on the next connection. The session cookie in your browser may remain until the browser is closed.",unutuldu:"Pairings removed.",tema:"Theme",sistem:"System",karanlik:"Dark",aydinlik:"Light",temaIpucu:"The device dashboard also opens with this theme.",geri:"Back",yeniSurum:"A new version is available (v{v}). Click to download"}
 };
-var $=function(i){return document.getElementById(i)};var dl='tr',sesAcik=true,asil=document.title,onceki=null,susturuldu=-1,sesT=null,basT=null,ac=null,kodHost=null,sonIz='';
+var $=function(i){return document.getElementById(i)};var tema='auto',dl='tr',sesAcik=true,asil=document.title,onceki=null,susturuldu=-1,sesT=null,basT=null,ac=null,kodHost=null,sonIz='';
 function T(k){return (L[dl]&&L[dl][k])||L.tr[k]||k}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function post(u,o){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o||{})}).then(function(r){return r.json()})}
 function msg(t,e){$('msg').textContent=t;$('msg').className=e?'err':''}
 function uygula(){document.documentElement.lang=dl;Array.prototype.forEach.call(document.querySelectorAll('[data-t]'),function(e){e.textContent=T(e.getAttribute('data-t'))});
- Array.prototype.forEach.call(document.querySelectorAll('#dilSeg button'),function(b){b.className=b.getAttribute('data-l')===dl?'on':''});sonIz='';}
+ Array.prototype.forEach.call(document.querySelectorAll('#dilSeg button'),function(b){b.className=b.getAttribute('data-l')===dl?'on':''});sonIz='';temaUygula();}
+function aydinlikMi(){return tema==='light'||(tema==='auto'&&!!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches))}
+function temaUygula(){document.documentElement.setAttribute('data-theme',aydinlikMi()?'light':'dark');
+ Array.prototype.forEach.call(document.querySelectorAll('#temaSeg button'),function(b){b.className=b.getAttribute('data-th')===tema?'on':''})}
+// ---- panel uygulamanın içinde (iframe)
+function panelAc(url,baslik){$('panelBaslik').textContent=baslik||'';$('panelCerceve').src=url+(url.indexOf('?')<0?'?':'&')+'theme='+(aydinlikMi()?'light':'dark');$('panelEkrani').classList.remove('hidden')}
+function panelKapat(){$('panelEkrani').classList.add('hidden');$('panelCerceve').src='about:blank'}
 // Buton sesleri (Epidemic Sound, programın yanındaki sesler/ klasörü; yoksa sessiz)
 var SES={};['tik','onay','basari','hata'].forEach(function(a){var s=new Audio('/ses/'+a+'.wav');s.preload='auto';SES[a]=s});
 function cal(a){if(!sesAcik)return;var s=SES[a]||SES.tik;try{var c=s.cloneNode();c.volume=.8;c.play().catch(function(){})}catch(e){}}
@@ -507,6 +609,9 @@ function serit(iz){var e=$('serit');clearInterval(sesT);clearInterval(basT);docu
  var ust=(s>=2?T('tehlikeUst'):T('dikkatUst'))+ad,a=false;document.title=ust;basT=setInterval(function(){a=!a;document.title=a?asil:ust},1000)}
 function yenile(){fetch('/api/durum').then(function(r){return r.json()}).then(function(d){
  if(d.dil&&d.dil!==dl){dl=d.dil;uygula()}sesAcik=d.ses!==false;
+ if(d.tema&&d.tema!==tema){tema=d.tema;temaUygula()}
+ if(d.yeni_surum){$('guncel').textContent='\u2B07  '+T('yeniSurum').replace('{v}',d.yeni_surum);$('guncel').classList.remove('hidden')}
+ if(d.oto_panel&&d.oto_panel.panel)panelAc(d.oto_panel.panel,d.oto_panel.ad);
  var t=d.tarama;if(t.toplam){$('prog').style.width=Math.round(t.n*100/t.toplam)+'%'}
  if(t.calisiyor)msg(T('taraniyor')+t.n+'/'+t.toplam);else if(t.toplam&&!kodHost&&!$('msg').dataset.k){$('tara').disabled=false;
   msg(t.cihazlar.length?t.cihazlar.length+T('bulundu'):(t.ag_sayisi?T('yok'):T('agYok')))}
@@ -521,7 +626,7 @@ function yenile(){fetch('/api/durum').then(function(r){return r.json()}).then(fu
 // ---- bağlanma: önce eşleşme denetlenir, gerekirse cihaz ekranındaki kod sorulur
 function sabitMsg(t,e){msg(t,e);$('msg').dataset.k='1';setTimeout(function(){delete $('msg').dataset.k},6000)}
 function baglan(h){sabitMsg(T('baglaniyor')+h+' …');post('/api/ac',{host:h}).then(function(r){
- if(r.durum==='need'){kodAc(h);return}if(!r.tamam)cal('hata');sabitMsg(r.mesaj,!r.tamam)})}
+ if(r.durum==='need'){kodAc(h);return}if(!r.tamam)cal('hata');sabitMsg(r.mesaj,!r.tamam);if(r.panel)panelAc(r.panel,r.ad)})}
 function kmsg(t,c){$('kodMsg').textContent=t;$('kodMsg').className='kmsg'+(c?' '+c:'')}
 function kodAc(h){kodHost=h;$('kodCihaz').textContent=h;$('kodIn').value='';kmsg('');$('kodEkrani').classList.remove('hidden');kodIste();setTimeout(function(){$('kodIn').focus()},200)}
 function kodKapat(){kodHost=null;$('kodEkrani').classList.add('hidden')}
@@ -550,7 +655,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){$('ayarEkra
 $('tara').onclick=function(){$('tara').disabled=true;post('/api/tara')};
 $('baglan').onclick=function(){var h=$('ip').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(h)baglan(h)};
 $('ip').onkeydown=function(e){if(e.key==='Enter')$('baglan').click()};
-$('bulutAc').onclick=function(){var u=$('bulut').value.trim();if(u)post('/api/bulut',{url:u}).then(function(r){sabitMsg(r.mesaj)})};
+$('bulutAc').onclick=function(){var u=$('bulut').value.trim();if(u)post('/api/bulut',{url:u}).then(function(r){sabitMsg(r.mesaj);if(r.panel)panelAc(r.panel,r.ad)})};
+$('panelGeri').onclick=panelKapat;
+$('guncel').onclick=function(){post('/api/indir')};
+Array.prototype.forEach.call(document.querySelectorAll('#temaSeg button'),function(b){b.setAttribute('data-sessiz','1');b.onclick=function(){var x=b.getAttribute('data-th');if(x===tema)return;tema=x;temaUygula();post('/api/ayar',{tema:x});cal('onay')}});
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',temaUygula)}catch(e){}
 $('cikis').onclick=function(e){e.preventDefault();post('/api/cikis').then(function(){document.body.innerHTML='<main><h1>'+esc(T('kapandiB'))+'</h1><p class="sub">'+esc(T('kapandiA'))+'</p></main>'})};
 dl='__DIL__'==='en'?'en':'tr';uygula();msg(T('hazir'));
 if('__DIL_SECILDI__'!=='1')$('dilEkrani').classList.remove('hidden');   // ilk açılış: önce dil
@@ -563,6 +672,24 @@ class Uygulama:
         self.tarayici = Tarayici()
         self.izleyici = Izleyici()
         self.sunucu = None
+        self.vekil = PanelVekili()
+        self.oto_panel = None      # açılışta kendiliğinden açılan panel (sayfa ilk yoklamada alır)
+        self.yeni_surum = None
+        threading.Thread(target=self._surum_denetle, daemon=True).start()
+
+    def _surum_denetle(self):
+        v = guncelleme_denetle()
+        if not v:
+            return
+        self.yeni_surum = v
+        if shutil.which("notify-send"):
+            try:
+                subprocess.Popen(["notify-send", "-a", "GM AirGuard", "-i", "software-update-available",
+                                  t("Yeni sürüm var, indir", "New version available, download it"),
+                                  "GM AirGuard v" + v + t(" indirilebilir: ", " is available: ") + INDIR_ADRESI],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                pass
 
     def ac(self, host):
         j = yokla(host, 4)
@@ -576,12 +703,10 @@ class Uygulama:
         if durum == "err":
             return {"tamam": False, "mesaj": t("Cihaza ulaşılamadı: ", "Could not reach the device: ") + host}
         self.izleyici.baslat(host)
-        url = "http://%s/?lang=%s" % (host, dil())
-        a = anahtar(host)
-        if a:
-            url += "&gmauth=" + a
-        tarayicida_ac(url)
-        return {"tamam": True, "mesaj": t("Panel açıldı, durum izleniyor: ", "Dashboard opened, monitoring: ") + host}
+        self.vekil.hedef = host
+        url = "http://127.0.0.1:%d/?lang=%s" % (self.vekil.port, dil())
+        return {"tamam": True, "panel": url, "ad": (j.get("name") or j.get("ad") or host) + "  ·  " + host,
+                "mesaj": t("Panel açıldı, durum izleniyor: ", "Dashboard opened, monitoring: ") + host}
 
     def kod_iste(self, host):
         kod, j = cihaz_istegi(host, "/api/pair/start", {})
@@ -598,9 +723,9 @@ class Uygulama:
         if not url.startswith(("http://", "https://")):
             url = "https://" + url
         ayar_yaz(bulut=url)
-        tarayicida_ac(url + ("&" if "?" in url else "?") + "lang=" + dil())
-        return {"tamam": True, "mesaj": t("Bulut paneli açıldı. Tehlike uyarılarını panel de gösterir.",
-                                          "Cloud dashboard opened. It shows danger alerts too.")}
+        return {"tamam": True, "panel": url + ("&" if "?" in url else "?") + "lang=" + dil(), "ad": t("Bulut paneli", "Cloud dashboard"),
+                "mesaj": t("Bulut paneli açıldı. Tehlike uyarılarını panel de gösterir.",
+                           "Cloud dashboard opened. It shows danger alerts too.")}
 
     def durum(self):
         a = ayar_oku()
@@ -608,8 +733,11 @@ class Uygulama:
         for c in tarama["cihazlar"]:   # izlenen cihazın noktası canlı durumu göstersin
             if c["host"] == izleme["host"] and not izleme["ulasilamiyor"]:
                 c["seviye"] = izleme["seviye"]
+        oto, self.oto_panel = self.oto_panel, None
+        tema = a.get("tema") if a.get("tema") in ("dark", "light") else "auto"
         return {"tarama": tarama, "izleme": izleme, "dil": dil(), "ses": a.get("ses", True) is not False,
-                "son_host": a.get("son_host", ""), "bulut": a.get("bulut", "")}
+                "son_host": a.get("son_host", ""), "bulut": a.get("bulut", ""), "tema": tema,
+                "yeni_surum": self.yeni_surum, "oto_panel": oto}
 
 
 def dosya_oku(*yol):
@@ -681,12 +809,17 @@ def isleyici_yap(uyg):
                     ayar_yaz(dil=veri["dil"])
                 if isinstance(veri.get("ses"), bool):
                     ayar_yaz(ses=veri["ses"])
+                if veri.get("tema") in ("auto", "dark", "light"):
+                    ayar_yaz(tema=veri["tema"])
                 self._gonder(200, {"tamam": True})
             elif self.path == "/api/eslesme-unut":
                 ayar_yaz(eslesme={})
                 self._gonder(200, {"tamam": True})
             elif self.path == "/api/bulut":
                 self._gonder(200, uyg.bulut(str(veri.get("url", "")).strip()))
+            elif self.path == "/api/indir":
+                tarayicida_ac(INDIR_ADRESI)
+                self._gonder(200, {"tamam": True})
             elif self.path == "/api/cikis":
                 self._gonder(200, {"tamam": True})
                 threading.Thread(target=uyg.sunucu.shutdown, daemon=True).start()
@@ -716,7 +849,7 @@ def arayuz():
     son = a.get("son_host")
     if a.get("dil") in ("tr", "en"):   # ilk açılışta tarama dil seçildikten sonra başlar
         if son and yokla(son, 2.5) and eslesme_durumu(son) == "ok":
-            uyg.ac(son)
+            uyg.oto_panel = uyg.ac(son)
         else:
             uyg.tarayici.baslat(son)
     if not os.environ.get("HAVA_TARAYICI_ACMA"):
