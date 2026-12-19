@@ -1341,6 +1341,13 @@ namespace HavaMonitor
             return !string.IsNullOrEmpty(Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString());
         }
 
+        /// Paneldeki düğme tıklamalarını uygulamaya bildirir; uygulama Ses.Cal("tik") çalar.
+        const string PanelSesBetigi =
+            "(function(){if(window.__gmSes||!window.chrome||!chrome.webview)return;window.__gmSes=1;" +
+            "document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest(" +
+            "'button,a,.tab,.btn,.ibtn,.acc-dot,[role=button],input[type=checkbox],input[type=radio],label.switch,label.radcard,select,summary');" +
+            "if(t)chrome.webview.postMessage('gm-tik');},true);})();";
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static Control Sayfa(string url, Color arka)
         {
@@ -1353,6 +1360,18 @@ namespace HavaMonitor
                 if (!e.IsSuccess || wv.CoreWebView2 == null) return;
                 wv.CoreWebView2.Settings.IsStatusBarEnabled = false;
                 wv.CoreWebView2.Settings.AreDevToolsEnabled = false;
+                // Panel içindeki düğmelere de dokunma sesi (Android ve Linux'taki gibi)
+                wv.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(PanelSesBetigi);
+                wv.CoreWebView2.WebMessageReceived += (s2, e2) =>
+                {
+                    try { if (e2.TryGetWebMessageAsString() == "gm-tik") Ses.Cal("tik"); } catch { }
+                };
+                // İlk sayfa betik kaydı bitmeden yüklenebilir; her yüklemede bir kez daha çalıştır
+                // (betik kendini iki kez bağlamaz)
+                wv.CoreWebView2.NavigationCompleted += (s2, e2) =>
+                {
+                    try { wv.CoreWebView2.ExecuteScriptAsync(PanelSesBetigi); } catch { }
+                };
                 // Panelin dış bağlantıları (GitHub, OTA portalı) varsayılan tarayıcıda açılır
                 wv.CoreWebView2.NewWindowRequested += (s2, e2) =>
                 {

@@ -328,6 +328,12 @@ ATLANAN_BASLIKLAR = {"connection", "keep-alive", "transfer-encoding", "te", "tra
                      "proxy-authorization", "proxy-authenticate", "content-length", "host"}
 
 
+PANEL_SES_BETIGI = (b"<script>(function(){if(window.parent===window)return;"
+                    b"document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest("
+                    b"'button,a,.tab,.btn,.ibtn,.acc-dot,[role=button],input[type=checkbox],input[type=radio],"
+                    b"label.switch,label.radcard,select,summary');if(t)parent.postMessage('gm-tik','*');},true);})();</script>")
+
+
 class PanelVekili:
     def __init__(self):
         self.hedef = None
@@ -358,6 +364,10 @@ class PanelVekili:
                     b.request(self.command, self.path, body=govde, headers=basliklar)
                     y = b.getresponse()
                     veri = y.read()
+                    # Panel içindeki düğmelere de dokunma sesi: tıklamayı ana pencereye bildirir
+                    if ("text/html" in (y.getheader("Content-Type") or "") and not y.getheader("Content-Encoding")
+                            and b"</body>" in veri):
+                        veri = veri.replace(b"</body>", PANEL_SES_BETIGI + b"</body>", 1)
                     self.send_response(y.status, y.reason)
                     for k, v in y.getheaders():
                         if k.lower() not in ATLANAN_BASLIKLAR:
@@ -589,9 +599,10 @@ function temaUygula(){document.documentElement.setAttribute('data-theme',aydinli
 function panelAc(url,baslik){$('panelBaslik').textContent=baslik||'';$('panelCerceve').src=url+(url.indexOf('?')<0?'?':'&')+'theme='+(aydinlikMi()?'light':'dark');$('panelEkrani').classList.remove('hidden')}
 function panelKapat(){$('panelEkrani').classList.add('hidden');$('panelCerceve').src='about:blank'}
 // Buton sesleri (Epidemic Sound, programın yanındaki sesler/ klasörü; yoksa sessiz)
-var SES={};['tik','onay','basari','hata'].forEach(function(a){var s=new Audio('/ses/'+a+'.wav');s.preload='auto';SES[a]=s});
+var SES={};['tik','onay','basari','hata'].forEach(function(a){var s=new Audio('/ses/'+a+'.wav');s.preload='auto';s.onerror=function(){if(SES[a]===s)delete SES[a]};SES[a]=s});
 function cal(a){if(!sesAcik)return;var s=SES[a]||SES.tik;try{var c=s.cloneNode();c.volume=.8;c.play().catch(function(){})}catch(e){}}
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,.dev,a,.sw');if(t&&!t.hasAttribute('data-sessiz'))cal('tik')},true);
+window.addEventListener('message',function(e){if(e.data==='gm-tik'&&e.source===$('panelCerceve').contentWindow)cal('tik')});
 // Tehlike alarmı (sentez bip)
 function sesBag(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
 function bip(f,d,b){var c=sesBag();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,c.currentTime+b);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+b+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+b+d);o.connect(g).connect(c.destination);o.start(c.currentTime+b);o.stop(c.currentTime+b+d+.05)}
