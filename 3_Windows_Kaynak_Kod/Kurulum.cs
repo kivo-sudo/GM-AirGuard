@@ -102,6 +102,13 @@ namespace HavaKurulum
                 if (s == null) throw new Exception(Dil.T("Kurulum dosyası bozuk (uygulama bulunamadı).", "The setup file is damaged (the app is missing)."));
                 using (var f = File.Create(Bilgi.Exe)) s.CopyTo(f);
             }
+            // Uygulama içi panel için Microsoft WebView2 DLL'leri (uygulamanın yanına)
+            string yukleyici = Environment.Is64BitOperatingSystem ? "wv2_loader_x64.dll" : "wv2_loader_x86.dll";
+            foreach (var d in new[] { new[] { "wv2_core.dll", "Microsoft.Web.WebView2.Core.dll" },
+                                      new[] { "wv2_winforms.dll", "Microsoft.Web.WebView2.WinForms.dll" },
+                                      new[] { yukleyici, "WebView2Loader.dll" } })
+                using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(d[0]))
+                    if (s != null) using (var f = File.Create(Path.Combine(Bilgi.Klasor, d[1]))) s.CopyTo(f);
             string ben = Assembly.GetExecutingAssembly().Location;
             if (!string.Equals(Path.GetFullPath(ben), Path.GetFullPath(Bilgi.Kaldirici), StringComparison.OrdinalIgnoreCase))
                 File.Copy(ben, Bilgi.Kaldirici, true);

@@ -57,14 +57,17 @@ $sesler = Join-Path (Split-Path -Parent $here) 'sesler'
 $wav = @(Get-ChildItem $sesler -Filter *.wav -ErrorAction SilentlyContinue)
 foreach ($w in $wav) { $kaynak += "/resource:$($w.FullName),ses_$($w.Name)" }
 Write-Host "Buton sesi: $($wav.Count) dosya"
-# WebView2 (uygulama içi panel): lib\webview2 içindeki Microsoft DLL'leri gömülür, ilk açılışta çıkarılır
+# WebView2 (uygulama içi panel): uygulama yalnızca DLL'lere başvurur; DLL'leri kurulum programı
+# uygulamanın yanına koyar (taşınabilir cikti\ klasörüne de kopyalanır)
 $wv2 = Join-Path $here 'lib\webview2'
-$kaynak += "/resource:$(Join-Path $wv2 'Microsoft.Web.WebView2.Core.dll'),wv2_core.dll"
-$kaynak += "/resource:$(Join-Path $wv2 'Microsoft.Web.WebView2.WinForms.dll'),wv2_winforms.dll"
-$kaynak += "/resource:$(Join-Path $wv2 'x64\WebView2Loader.dll'),wv2_loader_x64.dll"
-$kaynak += "/resource:$(Join-Path $wv2 'x86\WebView2Loader.dll'),wv2_loader_x86.dll"
 $kaynak += "/r:$(Join-Path $wv2 'Microsoft.Web.WebView2.Core.dll')"
 $kaynak += "/r:$(Join-Path $wv2 'Microsoft.Web.WebView2.WinForms.dll')"
+Copy-Item (Join-Path $wv2 'Microsoft.Web.WebView2.Core.dll'), (Join-Path $wv2 'Microsoft.Web.WebView2.WinForms.dll') $out -Force
+Copy-Item (Join-Path $wv2 'x64\WebView2Loader.dll') $out -Force
+$kurKaynak = @("/resource:$(Join-Path $wv2 'Microsoft.Web.WebView2.Core.dll'),wv2_core.dll",
+    "/resource:$(Join-Path $wv2 'Microsoft.Web.WebView2.WinForms.dll'),wv2_winforms.dll",
+    "/resource:$(Join-Path $wv2 'x64\WebView2Loader.dll'),wv2_loader_x64.dll",
+    "/resource:$(Join-Path $wv2 'x86\WebView2Loader.dll'),wv2_loader_x86.dll")
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:"$ico" `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
     @kaynak `
@@ -74,6 +77,7 @@ if ($LASTEXITCODE -ne 0) { throw "Uygulama derlenemedi" }
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:"$ico" `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
     /resource:"$out\HavaMonitor.exe,HavaMonitor.exe" `
+    @kurKaynak `
     /out:"$indir\HavaMonitor-Windows-Kurulum.exe" (Join-Path $here 'Kurulum.cs')
 if ($LASTEXITCODE -ne 0) { throw "Kurulum derlenemedi" }
 Get-Item "$out\HavaMonitor.exe", "$indir\HavaMonitor-Windows-Kurulum.exe" | Select-Object FullName, Length

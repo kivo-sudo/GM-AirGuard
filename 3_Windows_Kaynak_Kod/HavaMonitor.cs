@@ -1308,9 +1308,9 @@ namespace HavaMonitor
     }
 
     // ================================================================ uygulama içi web görünümü (WebView2)
-    // Microsoft.Web.WebView2 (lib\webview2, Microsoft lisansı) uygulamanın içine gömülüdür;
-    // ilk açılışta %LOCALAPPDATA%\HavaMonitor\webview2 klasörüne çıkarılır. Bilgisayarda
-    // WebView2 Runtime (Windows 10/11'de hazır gelir) yoksa panel eskisi gibi Edge'de açılır.
+    // Microsoft.Web.WebView2 DLL'leri (lib\webview2, Microsoft lisansı) kurulum programı
+    // tarafından HavaMonitor.exe'nin yanına konur. DLL'ler ya da bilgisayarda WebView2 Runtime
+    // (Windows 10/11'de hazır gelir) yoksa panel eskisi gibi Edge penceresinde açılır.
     static class Web
     {
         static string klasor;
@@ -1320,11 +1320,10 @@ namespace HavaMonitor
         {
             try
             {
-                klasor = Path.Combine(Ayar.Klasor, "webview2");
-                Directory.CreateDirectory(klasor);
-                Cikar("wv2_core.dll", "Microsoft.Web.WebView2.Core.dll");
-                Cikar("wv2_winforms.dll", "Microsoft.Web.WebView2.WinForms.dll");
-                Cikar(Environment.Is64BitProcess ? "wv2_loader_x64.dll" : "wv2_loader_x86.dll", "WebView2Loader.dll");
+                klasor = AppDomain.CurrentDomain.BaseDirectory;
+                if (!File.Exists(Path.Combine(klasor, "Microsoft.Web.WebView2.Core.dll")) ||
+                    !File.Exists(Path.Combine(klasor, "Microsoft.Web.WebView2.WinForms.dll")) ||
+                    !File.Exists(Path.Combine(klasor, "WebView2Loader.dll"))) { Var = false; return; }
                 AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
                 {
                     string p = Path.Combine(klasor, new System.Reflection.AssemblyName(e.Name).Name + ".dll");
@@ -1333,17 +1332,6 @@ namespace HavaMonitor
                 Var = Baslat();
             }
             catch { Var = false; }
-        }
-
-        static void Cikar(string kaynak, string dosya)
-        {
-            using (var st = typeof(Web).Assembly.GetManifestResourceStream(kaynak))
-            {
-                if (st == null) throw new FileNotFoundException(kaynak);
-                string p = Path.Combine(klasor, dosya);
-                if (File.Exists(p) && new FileInfo(p).Length == st.Length) return;
-                using (var f = File.Create(p)) st.CopyTo(f);
-            }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
