@@ -119,8 +119,6 @@ Build outputs are written directly to `0_Windows_Indir`, `0_Android_Indir` and `
 
 ## Dependencies
 
-These lists also appear on GitHub's **Insights → Dependency graph** page: [`2_Bulut_Firebase/sablon/package.json`](2_Bulut_Firebase/sablon/package.json) for the web dashboard and [`.github/bagimliliklar.json`](.github/bagimliliklar.json) for the device firmware (submitted by a GitHub Actions workflow).
-
 **Device firmware (install in the Arduino IDE)**
 
 | Library | Used for | Source |

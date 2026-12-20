@@ -114,8 +114,6 @@ bash 5_Linux_Kaynak_Kod/build-appimage.sh
 
 ## Bağımlılıklar
 
-Bu listeler GitHub'ın **Insights → Dependency graph** (Bağımlılıklar) sayfasında da görünür: web paneli için [`2_Bulut_Firebase/sablon/package.json`](2_Bulut_Firebase/sablon/package.json), cihaz yazılımı için [`.github/bagimliliklar.json`](.github/bagimliliklar.json) (GitHub Actions ile bildirilir).
-
 **Cihaz yazılımı (Arduino IDE'de kurulmalı)**
 
 | Kütüphane | Ne için | Kaynak |

@@ -1,33 +1,24 @@
-# Arduino kütüphanelerini GitHub'ın Bağımlılıklar (Dependency graph) sayfasına bildirir.
-# GitHub .ino dosyalarını okuyamadığı için liste .github/bagimliliklar.json dosyasından gelir.
-name: Bağımlılıkları bildir
+# Bir kerelik temizlik: GitHub'ın Bağımlılıklar (Dependency graph) sayfasına daha önce
+# bildirilen Arduino listesini boş bir bildirimle siler. Çalıştıktan sonra bu dosya da silinir.
+name: Bağımlılık listesini temizle
 
 on:
   push:
     branches: [main]
     paths:
-      - ".github/bagimliliklar.json"
       - ".github/workflows/bagimliliklar.yml"
-      - "1_ESP32_Firmware/**"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  bildir:
+  temizle:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/github-script@v7
         with:
           script: |
-            const fs = require('fs');
-            const liste = JSON.parse(fs.readFileSync('.github/bagimliliklar.json', 'utf8'));
-            const resolved = {};
-            for (const p of liste.paketler) {
-              resolved[p.ad] = { package_url: p.purl, relationship: 'direct', scope: 'runtime' };
-            }
             const sonuc = await github.rest.dependencyGraph.createRepositorySnapshot({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -41,12 +32,6 @@ jobs:
                 url: `https://github.com/${context.repo.owner}/${context.repo.repo}`
               },
               scanned: new Date().toISOString(),
-              manifests: {
-                'Arduino (cihaz yazılımı)': {
-                  name: 'Arduino (cihaz yazılımı)',
-                  file: { source_location: liste.dosya },
-                  resolved
-                }
-              }
+              manifests: {}
             });
-            core.info(`Bildirildi: ${Object.keys(resolved).length} paket, sonuç: ${sonuc.data.result}`);
+            core.info(`Temizlendi, sonuç: ${sonuc.data.result}`);
