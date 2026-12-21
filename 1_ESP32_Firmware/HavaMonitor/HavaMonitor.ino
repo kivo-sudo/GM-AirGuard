@@ -79,6 +79,18 @@
 #include <ArduinoJson.h>   // "ArduinoJson" by Benoit Blanchon (v7) - bulut.ino kullanır
 #include "webpages.h"
 #include "dil_eslesme.h"   // /i18n.js (TR/EN) + iki aşamalı doğrulama sayfası
+// Bölüm (Partition) ayarı denetimi: yazılım ~1,45 MB; varsayılan ayar yalnızca 1,25 MB yer
+// verir ve IDE anlaşılmaz "Sketch too big" hatası verir. OTA (kablosuz güncelleme) için de
+// iki uygulama alanı gerekir. Yeni Deneyap/ESP32 paketleri seçili ayarı bildirir; eskileri
+// bildirmez, o zaman bu denetim sessizce atlanır.
+#if defined(ARDUINO_PARTITION_default) || defined(ARDUINO_PARTITION_defaultffat) || \
+    defined(ARDUINO_PARTITION_minimal) || defined(ARDUINO_PARTITION_noota_3g) || \
+    defined(ARDUINO_PARTITION_noota_3gffat)
+#error "Hafiza ayari kucuk. Araclar > Partition Scheme > 'Minimal SPIFFS (1.9MB APP with OTA)' secip tekrar yukleyin. / Tools > Partition Scheme > 'Minimal SPIFFS (1.9MB APP with OTA)'"
+#elif defined(ARDUINO_PARTITION_huge_app) || defined(ARDUINO_PARTITION_no_ota) || defined(ARDUINO_PARTITION_noota_ffat)
+#error "Bu ayar kablosuz guncellemeyi (OTA) bozar. Araclar > Partition Scheme > 'Minimal SPIFFS (1.9MB APP with OTA)' secin. / Tools > Partition Scheme > 'Minimal SPIFFS (1.9MB APP with OTA)'"
+#endif
+
 // KURULUM.bat bulut_ayar.h dosyasını üretir (gizli; depoya eklenmez).
 // Dosya yoksa bulut bilgileri cihazın /bulut sayfasından girilir.
 #if __has_include("bulut_ayar.h")

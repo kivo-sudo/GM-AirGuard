@@ -81,7 +81,7 @@ Home routers block incoming connections, so the device **connects out** to Fireb
 ### 1. Firmware
 
 - **Arduino IDE** → board: **Deneyap Kart** (or **ESP32 Dev Module**)
-- **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. The firmware is about 1.4 MB, so the default partition is too small.
+- **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. The firmware is about 1.4 MB, so the default partition is too small. If another setting is selected, the Arduino IDE stops with a message that names the correct setting.
 - **Libraries:** Adafruit GFX Library · Adafruit ILI9341 · Adafruit BusIO · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
 
 > **Note:** On the generic ESP32 package, CiftPulsarOTA requires a 3.x core older than 3.3 (`collectHeaders` signature changed). On the **Deneyap Gelistirme Kartlari** (`2.0.1`) core it compiles as-is.

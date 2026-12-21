@@ -76,7 +76,7 @@ Ev modemi dışarıdan bağlantıya izin vermediği için cihaz Firebase'e **ken
 ### 1. Firmware
 
 - **Arduino IDE** → kart: **Deneyap Kart** (veya **ESP32 Dev Module**)
-- **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. Firmware yaklaşık 1,4 MB; varsayılan bölüm yetmez.
+- **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. Firmware yaklaşık 1,4 MB; varsayılan bölüm yetmez. Başka bir ayar seçilirse Arduino IDE doğru ayarı söyleyen bir mesajla durur.
 - **Kütüphaneler:** Adafruit GFX Library · Adafruit ILI9341 · Adafruit BusIO · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
 
 > **Not:** Genel ESP32 çekirdeğinde CiftPulsarOTA için 3.3 öncesi bir 3.x sürümü gerekir (`collectHeaders` imzası değişti). **Deneyap Geliştirme Kartları (`2.0.1`)** paketinde doğrudan derlenir.
