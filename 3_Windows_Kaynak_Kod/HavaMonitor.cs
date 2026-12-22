@@ -28,8 +28,8 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("GM AirGuard")]
 [assembly: System.Reflection.AssemblyProduct("GM AirGuard")]
-[assembly: System.Reflection.AssemblyVersion("1.8.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.8.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.9.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.9.0.0")]
 
 namespace HavaMonitor
 {
@@ -64,6 +64,13 @@ namespace HavaMonitor
         {
             get { return Oku("ses.txt") != "0"; }
             set { Yaz("ses.txt", value ? "1" : "0"); }
+        }
+
+        /// Pencere kapatılınca (X) uygulama saatin yanında izlemeyi sürdürsün mü
+        public static bool ArkaPlan
+        {
+            get { return Oku("arkaplan.txt") != "0"; }
+            set { Yaz("arkaplan.txt", value ? "1" : "0"); }
         }
 
         /// "auto" (Windows'un ayarına uyar), "dark" (karanlık) veya "light" (aydınlık)
@@ -573,7 +580,7 @@ namespace HavaMonitor
         {
             Text = Dil.T("Ayarlar", "Settings") + " · GM AirGuard";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
-            ClientSize = new Size(420, 410);
+            ClientSize = new Size(420, 440);
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             BackColor = Tema.Bg; ForeColor = Tema.Yazi;
@@ -608,14 +615,20 @@ namespace HavaMonitor
                 AutoSize = true, Location = new Point(24, 252), ForeColor = Tema.Yazi, FlatStyle = FlatStyle.Flat
             };
             ses.CheckedChanged += delegate { Ayar.SesAcik = ses.Checked; Ses.Cal("tik"); };
+            var arka = new CheckBox
+            {
+                Text = Dil.T("Pencere kapalıyken de izle ve uyar", "Keep monitoring when the window is closed"), Checked = Ayar.ArkaPlan, Font = Tema.Yazi_(9.75f, 1),
+                AutoSize = true, Location = new Point(24, 282), ForeColor = Tema.Yazi, FlatStyle = FlatStyle.Flat
+            };
+            arka.CheckedChanged += delegate { Ayar.ArkaPlan = arka.Checked; Ses.Cal("tik"); };
 
-            var guvB = new Label { Text = Dil.T("GÜVENLİK", "SECURITY"), ForeColor = Tema.Vurgu, Font = Tema.Yazi_(8.25f, 2), AutoSize = true, Location = new Point(24, 290) };
-            var unut = new Button(); Tema.Dugme(unut, Dil.T("Eşleşmiş cihazları unut", "Forget paired devices"), false); unut.Bounds = new Rectangle(22, 312, 376, 38);
-            var unutA = new Label { Text = Dil.T("Bir sonraki bağlantıda cihaz ekranındaki kod yeniden sorulur.", "The code on the device screen will be asked again on the next connection."), ForeColor = Tema.Soluk, Font = Tema.Yazi_(8.25f, 0), AutoSize = false, Bounds = new Rectangle(24, 354, 376, 34) };
+            var guvB = new Label { Text = Dil.T("GÜVENLİK", "SECURITY"), ForeColor = Tema.Vurgu, Font = Tema.Yazi_(8.25f, 2), AutoSize = true, Location = new Point(24, 320) };
+            var unut = new Button(); Tema.Dugme(unut, Dil.T("Eşleşmiş cihazları unut", "Forget paired devices"), false); unut.Bounds = new Rectangle(22, 342, 376, 38);
+            var unutA = new Label { Text = Dil.T("Bir sonraki bağlantıda cihaz ekranındaki kod yeniden sorulur.", "The code on the device screen will be asked again on the next connection."), ForeColor = Tema.Soluk, Font = Tema.Yazi_(8.25f, 0), AutoSize = false, Bounds = new Rectangle(24, 384, 376, 34) };
             unut.Click += delegate { Eslesme.HepsiniUnut(); unutA.Text = Dil.T("Eşleşmeler silindi.", "Pairings removed."); unutA.ForeColor = Tema.Iyi; };
 
-            var surum = new Label { Text = "GM AirGuard v" + Application.ProductVersion, ForeColor = Tema.Soluk, Font = Tema.Yazi_(7.5f, 0), AutoSize = true, Location = new Point(24, 388) };
-            Controls.AddRange(new Control[] { serit, b, dilB, tr, en, dilA, temaB, temaA, ses, guvB, unut, unutA, surum });
+            var surum = new Label { Text = "GM AirGuard v" + Application.ProductVersion, ForeColor = Tema.Soluk, Font = Tema.Yazi_(7.5f, 0), AutoSize = true, Location = new Point(24, 418) };
+            Controls.AddRange(new Control[] { serit, b, dilB, tr, en, dilA, temaB, temaA, ses, arka, guvB, unut, unutA, surum });
             Controls.AddRange(temaDugmeleri.ToArray());
             Ses.Bagla(this);
         }
@@ -767,11 +780,32 @@ namespace HavaMonitor
             tepsi.Icon = Icon ?? SystemIcons.Application;
             tepsi.Text = "GM AirGuard";
             tepsi.Visible = true;
-            tepsi.DoubleClick += delegate { Show(); WindowState = FormWindowState.Normal; Activate(); };
+            tepsi.DoubleClick += delegate { OneGetir(); };
+            var menu = new ContextMenuStrip();
+            menu.Items.Add(Dil.T("GM AirGuard'ı aç", "Open GM AirGuard"), null, delegate { OneGetir(); });
+            menu.Items.Add(Dil.T("Çıkış (uyarılar durur)", "Exit (alerts stop)"), null, delegate { cikis = true; Close(); });
+            tepsi.ContextMenuStrip = menu;
+            FormClosing += (s, e) =>
+            {
+                // Çarpıya basılınca izleme sürsün: pencere saatin yanına gizlenir
+                if (e.CloseReason != CloseReason.UserClosing || cikis || YenidenAc || !Ayar.ArkaPlan) return;
+                if (izlenen == null && !BulutAcik)
+                {
+                    string son = LoadLast();
+                    if (string.IsNullOrEmpty(son)) return;   // izlenecek cihaz yok: normal kapan
+                    IzlemeyiBaslat(son);
+                }
+                e.Cancel = true;
+                Hide();
+                balonGuncelleme = false;
+                tepsi.ShowBalloonTip(5000, Dil.T("GM AirGuard izlemeye devam ediyor", "GM AirGuard keeps monitoring"),
+                    Dil.T("Tehlike olursa uyarır. Tamamen kapatmak için saatin yanındaki simgeye sağ tıklayıp Çıkış'ı seçin.",
+                          "It will alert you in case of danger. To quit, right-click the icon next to the clock and choose Exit."), ToolTipIcon.Info);
+            };
             tepsi.BalloonTipClicked += delegate
             {
                 if (balonGuncelleme) { balonGuncelleme = false; IndirmeSayfasi(); return; }
-                Show(); WindowState = FormWindowState.Normal; Activate();
+                OneGetir();
             };
             Resize += delegate { if (WindowState == FormWindowState.Minimized && izlenen != null) Hide(); };
             FormClosed += delegate
@@ -797,6 +831,26 @@ namespace HavaMonitor
         }
 
         bool balonGuncelleme;
+        bool cikis;               // tepsi menüsünden "Çıkış" seçildi
+        Control bulutSayfa;       // açık bulut paneli (uyarıları uygulamaya iletir)
+        bool BulutAcik { get { return bulutSayfa != null && !bulutSayfa.IsDisposed; } }
+
+        /// Gizli veya küçültülmüş pencereyi öne getirir.
+        public void OneGetir()
+        {
+            Show();
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Activate();
+        }
+
+        /// Bulut panelinin verdiği uyarı: cihaz yerelden izlenmiyorsa Windows uyarısı gösterilir.
+        void BulutUyari(int sev, string baslik)
+        {
+            int k = baslik.LastIndexOf(" – ");
+            string ad = k >= 0 ? baslik.Substring(k + 3) : baslik;
+            if (izlenen != null && ad == izlenenAd && (DateTime.UtcNow - sonUlasma).TotalSeconds < 20) return;
+            Uyar(Math.Max(0, Math.Min(2, sev)), ad, 1);
+        }
 
         void SayfalariKur()
         {
@@ -890,8 +944,10 @@ namespace HavaMonitor
             {
                 try
                 {
-                    var w = Web.Sayfa(url, Bg);
+                    bool bulut = url.StartsWith("https://");
+                    var w = Web.Sayfa(url, Bg, bulut ? BulutUyari : (Action<int, string>)null);
                     SayfaAc(w, baslik, true);
+                    bulutSayfa = bulut ? w : null;
                     SetStatus(Dil.T("Panel açıldı: ", "Dashboard opened: ") + gorunen);
                     return;
                 }
@@ -956,6 +1012,7 @@ namespace HavaMonitor
         bool yanik;
         string izlenen;           // izlenen cihazın adresi
         int sonSeviye = -1;
+        string izlenenAd; DateTime sonUlasma = DateTime.MinValue;
         bool kontrolSuruyor;
         TehlikeForm uyariPenceresi;
 
@@ -994,6 +1051,7 @@ namespace HavaMonitor
                 }
                 int sev = Seviye(d.Status);
                 string ad = d.Name ?? host;
+                izlenenAd = ad; sonUlasma = DateTime.UtcNow;
                 SeritGuncelle(sev, ad);
                 if (sonSeviye == -1 ? sev > 0 : sev != sonSeviye) Uyar(sev, ad, sonSeviye);
                 sonSeviye = sev;
@@ -1357,8 +1415,13 @@ namespace HavaMonitor
             "'button,a,.tab,.btn,.ibtn,.acc-dot,[role=button],input[type=checkbox],input[type=radio],label.switch,label.radcard,select,summary');" +
             "if(t)chrome.webview.postMessage('gm-tik');},true);})();";
 
+        /// Bulut paneli tehlikeyi window.Hava.bildir ile haber verir (Android'deki gibi).
+        const string UyariBetigi =
+            "(function(){if(window.Hava||!window.chrome||!chrome.webview)return;" +
+            "window.Hava={bildir:function(s,b){chrome.webview.postMessage('gm-uyari|'+(s|0)+'|'+b);}};})();";
+
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public static Control Sayfa(string url, Color arka)
+        public static Control Sayfa(string url, Color arka, Action<int, string> uyari)
         {
             var wv = new Microsoft.Web.WebView2.WinForms.WebView2();
             wv.CreationProperties = new Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties { UserDataFolder = Path.Combine(Ayar.Klasor, "webview2-veri") };
@@ -1371,15 +1434,26 @@ namespace HavaMonitor
                 wv.CoreWebView2.Settings.AreDevToolsEnabled = false;
                 // Panel içindeki düğmelere de dokunma sesi (Android ve Linux'taki gibi)
                 wv.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(PanelSesBetigi);
+                if (uyari != null) wv.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(UyariBetigi);
                 wv.CoreWebView2.WebMessageReceived += (s2, e2) =>
                 {
-                    try { if (e2.TryGetWebMessageAsString() == "gm-tik") Ses.Cal("tik"); } catch { }
+                    try
+                    {
+                        string m = e2.TryGetWebMessageAsString();
+                        if (m == "gm-tik") Ses.Cal("tik");
+                        else if (uyari != null && m != null && m.StartsWith("gm-uyari|"))
+                        {
+                            string[] p = m.Split(new[] { '|' }, 3);
+                            uyari(int.Parse(p[1]), p[2]);
+                        }
+                    }
+                    catch { }
                 };
                 // İlk sayfa betik kaydı bitmeden yüklenebilir; her yüklemede bir kez daha çalıştır
                 // (betik kendini iki kez bağlamaz)
                 wv.CoreWebView2.NavigationCompleted += (s2, e2) =>
                 {
-                    try { wv.CoreWebView2.ExecuteScriptAsync(PanelSesBetigi); } catch { }
+                    try { wv.CoreWebView2.ExecuteScriptAsync(PanelSesBetigi); if (uyari != null) wv.CoreWebView2.ExecuteScriptAsync(UyariBetigi); } catch { }
                 };
                 // Panelin dış bağlantıları (GitHub, OTA portalı) varsayılan tarayıcıda açılır
                 wv.CoreWebView2.NewWindowRequested += (s2, e2) =>
@@ -1423,6 +1497,10 @@ namespace HavaMonitor
         [STAThread]
         static void Main()
         {
+            // Uygulama saatin yanında zaten çalışıyorsa ikinci kopya açma, onu öne getir
+            bool ilk;
+            var ac = new EventWaitHandle(false, EventResetMode.AutoReset, "GMAirGuard.PencereyiAc", out ilk);
+            if (!ilk) { ac.Set(); return; }
             ServicePointManager.DefaultConnectionLimit = 128;
             Web.Hazirla();
             Application.EnableVisualStyles();
@@ -1438,9 +1516,15 @@ namespace HavaMonitor
             {
                 Tema.Uygula(Ayar.Aydinlik);
                 var f = new MainForm();
+                var bekle = ThreadPool.RegisterWaitForSingleObject(ac, (s, z) =>
+                {
+                    try { f.BeginInvoke(new Action(f.OneGetir)); } catch { }
+                }, null, Timeout.Infinite, false);
                 Application.Run(f);
+                bekle.Unregister(null);
                 yeniden = f.YenidenAc;   // Ayarlar'dan dil veya tema değişti: yeniden kur
             } while (yeniden);
+            GC.KeepAlive(ac);
         }
     }
 }

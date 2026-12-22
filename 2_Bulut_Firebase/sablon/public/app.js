@@ -112,6 +112,12 @@ window.addEventListener('popstate', () => {
 let listUnsub = null;
 onAuthStateChanged(auth, (u) => {
   $('outBtn').classList.toggle('hidden', !u);
+  // Android uygulaması kapalıyken de izleyebilsin diye oturumu uygulamaya ver (çıkışta sil)
+  try {
+    if (window.Hava && typeof window.Hava.bulutTakip === 'function') {
+      window.Hava.bulutTakip(u ? JSON.stringify({ key: CFG.firebase.apiKey, db: CFG.firebase.databaseURL, rt: u.refreshToken }) : '');
+    }
+  } catch (e) {}
   if (!u) {
     if (listUnsub) { listUnsub(); listUnsub = null; }
     devices = {};

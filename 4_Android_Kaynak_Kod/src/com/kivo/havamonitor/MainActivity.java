@@ -18,7 +18,9 @@ import android.media.SoundPool;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Vibrator;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
 import android.webkit.CookieManager;
@@ -119,49 +121,26 @@ public class MainActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- tehlike uyarısı
-    private static final String KANAL = "tehlike";
     private static final String KANAL_GUNCEL = "guncelleme";
     private static final String SURUM_ADRESI = "https://hava-monitor.web.app/surum.json";
     private static final String INDIR_ADRESI = "https://hava-monitor.web.app/indir/";
     /** Daha yeni sürüm yayınlandıysa numarası, yoksa "" */
     volatile String yeniSurum = "";
-    String baslik(int sev) {
-        switch (sev) {
-            case 2: return t("TEHLİKE: Gaz algılandı!", "DANGER: Gas detected!");
-            case 1: return t("DİKKAT: Hava kirleniyor", "CAUTION: Air is getting polluted");
-            default: return t("Hava temiz", "Air is clean");
-        }
-    }
-    String metin(int sev) {
-        switch (sev) {
-            case 2: return t("Ortamı hemen terk edin ve pencereleri açın. Elektrik düğmelerine dokunmayın, ateş yakmayın. Acil: 112 · Doğalgaz arıza: 187",
-                             "Leave the room now and open the windows. Do not touch light switches or light a flame. Emergency: 112 · Gas emergency: 187");
-            case 1: return t("Gaz veya duman seviyesi yükseliyor. Ortamı havalandırın ve kaynağı kontrol edin.",
-                             "Gas or smoke level is rising. Ventilate the room and check the source.");
-            default: return t("Ortam güvenli.", "The room is safe.");
-        }
-    }
+    String baslik(int sev) { return Uyari.baslik(this, sev); }
+    String metin(int sev) { return Uyari.metin(this, sev); }
     private volatile Thread izleyici;      // yerel cihaz durumunu izleyen iş parçacığı
     private volatile int yerelSeviye = 0;  // yerel cihazın son bilinen tehlike seviyesi
 
     static int seviye(String durum) {
         if (durum == null) return 0;
-        String d = durum.toUpperCase();
+        String d = durum.toUpperCase(java.util.Locale.ROOT);
         if (d.equals("ALARM")) return 2;
         if (d.equals("UYARI") || d.equals("WARN")) return 1;
         return 0;
     }
 
     private void kanalHazirla() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel k = new NotificationChannel(KANAL, t("Tehlike uyarıları", "Danger alerts"), NotificationManager.IMPORTANCE_HIGH);
-            k.setDescription(t("Hava kirlendiğinde veya gaz algılandığında uyarır", "Alerts when the air gets polluted or gas is detected"));
-            k.enableVibration(true);
-            k.setVibrationPattern(new long[]{0, 400, 150, 400, 150, 400});
-            k.enableLights(true);
-            k.setLightColor(Color.RED);
-            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(k);
-        }
+        Uyari.kanalHazirla(this);
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
@@ -169,30 +148,7 @@ public class MainActivity extends Activity {
     }
 
     /** Telefonun bildirim alanına tehlike uyarısı gönderir (seviye 0 = tehlike geçti). */
-    void telefonBildirimi(int sev, String baslik, String metin) {
-        try {
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            Intent ac = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            PendingIntent pi = PendingIntent.getActivity(this, 0, ac,
-                    PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, KANAL) : new Notification.Builder(this);
-            b.setSmallIcon(sev > 0 ? android.R.drawable.ic_dialog_alert : android.R.drawable.ic_dialog_info)
-             .setContentTitle(baslik).setContentText(metin)
-             .setStyle(new Notification.BigTextStyle().bigText(metin))
-             .setContentIntent(pi).setAutoCancel(true)
-             .setColor(sev >= 2 ? Color.rgb(185, 28, 28) : (sev == 1 ? Color.rgb(180, 83, 9) : Color.rgb(255, 90, 54)));
-            if (Build.VERSION.SDK_INT < 26) {
-                b.setPriority(sev > 0 ? Notification.PRIORITY_MAX : Notification.PRIORITY_DEFAULT);
-                if (sev > 0) b.setDefaults(Notification.DEFAULT_ALL);
-            }
-            if (sev >= 2) b.setCategory(Notification.CATEGORY_ALARM);
-            nm.notify(1001, b.build());
-            if (sev > 0) {
-                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-                if (v != null && v.hasVibrator()) v.vibrate(sev >= 2 ? new long[]{0, 400, 150, 400, 150, 400} : new long[]{0, 250, 120, 250}, -1);
-            }
-        } catch (Exception ignored) { }
-    }
+    void telefonBildirimi(int sev, String baslik, String metin) { Uyari.goster(this, sev, baslik, metin); }
 
     /** Yerel cihaz panelinin üstüne renkli uyarı şeridi ekler / kaldırır. */
     private void seritGoster(int sev, String baslik, String metin) {
@@ -225,7 +181,8 @@ public class MainActivity extends Activity {
                             String ad = o.optString("name", t("Cihaz", "Device"));
                             yerelSeviye = sev;
                             if (onceki != -1 && sev != onceki || onceki == -1 && sev > 0) {
-                                if (sev > 0 || onceki > 0)
+                                // Arka plan servisi çalışıyorsa bildirimi o verir; burada yalnız şerit gösterilir
+                                if (!IzlemeServisi.calisiyor && (sev > 0 || onceki > 0))
                                     telefonBildirimi(sev, (sev == 0 ? t("Tehlike geçti · ", "Danger over · ") : "") + baslik(sev) + " – " + ad, metin(sev));
                                 seritGoster(sev, baslik(sev) + " – " + ad, metin(sev));
                             }
@@ -357,6 +314,34 @@ public class MainActivity extends Activity {
         }
         else web.loadUrl(PICKER);
         guncellemeDenetle();
+        IzlemeServisi.guncelle(this);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        IzlemeServisi.mantik.goruldu();   // uygulama açıldı: uyarı görüldü, yinelenmesin
+    }
+
+    /** Pil tasarrufu arka plan takibini uyutmasın: Android'in kendi izin penceresi bir kez sorulur. */
+    void pilIzniIste() {
+        if (Build.VERSION.SDK_INT < 23 || !IzlemeServisi.acik(this) || prefs.getBoolean("pilSoruldu", false)) return;
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+            prefs.edit().putBoolean("pilSoruldu", true).apply();
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+        } catch (Exception ignored) { }
+    }
+
+    /** İzlenecek cihaz değişti: servisi başlat/durdur ve gerekiyorsa pil iznini sor. */
+    void takibiGuncelle() {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                IzlemeServisi.guncelle(MainActivity.this);
+                if (IzlemeServisi.hedefVar(MainActivity.this)) pilIzniIste();
+            }
+        });
     }
 
     // ---------------------------------------------------------------- tema
@@ -659,7 +644,10 @@ public class MainActivity extends Activity {
         public void eslesmeleriUnut() {
             SharedPreferences.Editor e = prefs.edit();
             for (String k : prefs.getAll().keySet()) if (k.startsWith("tok:")) e.remove(k);
+            e.remove("takipHost");
             e.apply();
+            IzlemeServisi.mantik.yereliUnut();
+            takibiGuncelle();
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     try { CookieManager.getInstance().removeAllCookies(null); } catch (Exception ignored) { }
@@ -802,7 +790,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void open(final String host) {
-            prefs.edit().putString("host", host).apply();
+            prefs.edit().putString("host", host).putString("takipHost", host).apply();
             final String tok = prefs.getString("tok:" + host, "");
             runOnUiThread(new Runnable() {
                 @Override public void run() {
@@ -811,6 +799,7 @@ public class MainActivity extends Activity {
                     if (tok.length() == 32) url += "&gmauth=" + tok;
                     web.loadUrl(url);
                     izlemeyiBaslat(host);
+                    takibiGuncelle();
                 }
             });
         }
@@ -818,7 +807,40 @@ public class MainActivity extends Activity {
         /** Bulut panelinin (app.js) tehlike bildirimi: telefonun bildirim alanına gönderir. */
         @JavascriptInterface
         public void bildir(int sev, String baslik, String metin) {
-            telefonBildirimi(Math.max(0, Math.min(2, sev)), baslik, metin);
+            int s = Math.max(0, Math.min(2, sev));
+            IzlemeServisi.mantik.panelUyardi(s, String.valueOf(baslik), SystemClock.elapsedRealtime());
+            telefonBildirimi(s, baslik, metin);
+        }
+
+        // ---------------- arka planda takip
+        @JavascriptInterface
+        public boolean arkaplanAcik() { return IzlemeServisi.acik(MainActivity.this); }
+
+        @JavascriptInterface
+        public void setArkaplan(boolean acik) {
+            // Yeniden açılınca pil izni daha önce reddedildiyse bir kez daha sorulur
+            prefs.edit().putBoolean("arkaplan", acik).putBoolean("pilSoruldu", false).apply();
+            takibiGuncelle();
+        }
+
+        /**
+         * Bulut paneli giriş yapınca oturumunu verir, çıkış yapınca "" gönderir.
+         * Böylece uygulama kapalıyken de cihaz internetten izlenir. Şifre alınmaz.
+         */
+        @JavascriptInterface
+        public void bulutTakip(String j) {
+            SharedPreferences.Editor e = prefs.edit();
+            try {
+                JSONObject o = new JSONObject(j == null || j.length() == 0 ? "{}" : j);
+                Uri db = Uri.parse(o.optString("db"));
+                String h = db.getHost() == null ? "" : db.getHost();
+                if (o.optString("rt").length() > 20 && "https".equals(db.getScheme())
+                        && (h.endsWith(".firebasedatabase.app") || h.endsWith(".firebaseio.com")))
+                    e.putString("bulutRt", o.optString("rt")).putString("bulutKey", o.optString("key")).putString("bulutDb", "https://" + h);
+                else e.remove("bulutRt").remove("bulutKey").remove("bulutDb");
+            } catch (Exception x) { return; }
+            e.apply();
+            takibiGuncelle();
         }
     }
 
