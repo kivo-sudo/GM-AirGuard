@@ -114,6 +114,8 @@ onAuthStateChanged(auth, (u) => {
   $('outBtn').classList.toggle('hidden', !u);
   if (!u) {
     if (listUnsub) { listUnsub(); listUnsub = null; }
+    devices = {};
+    tehlikeKontrol(devices);   // çıkış yapıldı: uyarı şeridi ve sesi sussun
     closePanel();
     $('barTitle').textContent = 'Hava Monitörü';
     $('barSub').textContent = 'Bulut paneli';
@@ -189,7 +191,7 @@ const inflight = new Map();
 
 function tunnel(id, m, p, b, ct, timeoutMs) {
   m = (m || 'GET').toUpperCase();
-  const k = m + ' ' + p;
+  const k = id + ' ' + m + ' ' + p;   // cihaz kimliği de anahtarda: başka cihazın yanıtı kullanılmasın
   if (m === 'GET' && inflight.has(k)) return inflight.get(k);
   const pr = new Promise((resolve, reject) => {
     const qref = push(ref(db, 'tunel/' + id + '/q'));
@@ -390,6 +392,8 @@ function tehlikeKontrol(list) {
   let enYuksek = 0, kim = [];
   Object.keys(list).forEach((id) => {
     const d = list[id] || {};
+    // Çevrim dışı cihazın durumu bilinmiyor: "tehlike geçti" deme, son seviyeyi unutma
+    if (!d.son || now() - d.son > ONLINE_MS) return;
     const sev = seviyeOf(d);
     const eski = onceki[id];
     onceki[id] = sev;

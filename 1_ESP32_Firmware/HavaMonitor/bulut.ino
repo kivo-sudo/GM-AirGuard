@@ -27,10 +27,11 @@ volatile unsigned long bulutSonBasari = 0;
 
 void bulutDurum(const String& s) {
   taskENTER_CRITICAL(&bulutMux);
+  bool ayni = strncmp(bulutDurumBuf, s.c_str(), sizeof(bulutDurumBuf) - 1) == 0;
   strncpy(bulutDurumBuf, s.c_str(), sizeof(bulutDurumBuf) - 1);
   bulutDurumBuf[sizeof(bulutDurumBuf) - 1] = 0;
   taskEXIT_CRITICAL(&bulutMux);
-  Serial.printf("[BULUT] %s\n", s.c_str());
+  if (!ayni) Serial.printf("[BULUT] %s\n", s.c_str());   // yalnızca durum değişince yaz
 }
 
 String bulutDurumOku() {
@@ -223,7 +224,7 @@ bool bulutYanitYaz(const String& key, int code, const String& tip, const String&
 }
 
 // ---------------------------------------------------------------- ana görev
-void bulutBilgiGonder() {
+bool bulutBilgiGonder() {
   JsonDocument o;
   o["ad"] = cfgName;
   o["fw"] = FIRMWARE_VERSION;
@@ -237,6 +238,7 @@ void bulutBilgiGonder() {
   int c = bulutDb("PATCH", "/cihazlar/" + bulutId, body, nullptr);
   if (c == 200) bulutSonBasari = millis();
   else if (c == 401) bToken = "";
+  return c == 200;
 }
 
 void bulutTask(void*) {
@@ -268,13 +270,13 @@ void bulutTask(void*) {
     if (sonBilgi == 0 || seviyeDegisti || now - sonBilgi >= 30000UL) {
       sonBilgi = now;
       sonSeviye = level;
-      bulutBilgiGonder();
+      if (!bulutBilgiGonder()) sonSeviye = -1;   // gitmediyse 30 sn bekleme, sonraki turda yeniden dene
     }
 
     // İstek kuyruğu
     String resp;
     int c = bulutDb("GET", "/tunel/" + bulutId + "/q", "", &resp);
-    if (c == 401) { bToken = ""; continue; }
+    if (c == 401) { bToken = ""; bulutDurum("yetki yok (401)"); vTaskDelay(pdMS_TO_TICKS(5000)); continue; }
     if (c != 200) {
       bulutDurum("veritabanı hatası (" + String(c) + ")");
       vTaskDelay(pdMS_TO_TICKS(5000));

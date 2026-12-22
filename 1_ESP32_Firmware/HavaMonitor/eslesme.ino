@@ -119,6 +119,8 @@ bool yetkiGerekli() {
       String yer = server.uri();
       String dil = server.arg("lang");
       if (dil == "en" || dil == "tr") yer += "?lang=" + dil;
+      String tema = server.arg("theme");   // uygulamadaki açık/koyu seçimi de panele geçsin
+      if (tema == "light" || tema == "dark" || tema == "auto") yer += String(yer.indexOf('?') < 0 ? "?" : "&") + "theme=" + tema;
       server.sendHeader("Set-Cookie", "gmauth=" + t + "; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax");
       server.sendHeader("Cache-Control", "no-store");
       server.sendHeader("Location", yer, true);
@@ -155,8 +157,7 @@ void handlePairStart() {
   if (!(eslKodAktif() && now - eslSonBaslat < 5000)) {
     char b[8];
     snprintf(b, sizeof(b), "%06lu", (unsigned long)(esp_random() % 1000000UL));
-    eslKod = b;
-    eslHatali = 0;
+    eslKod = b;   // yanlış deneme sayısı sıfırlanmaz: yeni kod isteyerek kilit aşılamasın
     eslSonBaslat = now;
   }
   eslKodBitis = now + ESL_KOD_SURE_MS;
@@ -178,6 +179,7 @@ void handlePairVerify() {
     if (eslHatali >= ESL_MAX_DENEME) {
       eslKodIptal();
       eslKilitBitis = millis() + ESL_KILIT_MS;
+      eslHatali = 0;
       server.send(200, "application/json",
         "{\"ok\":false,\"err\":\"locked\",\"wait\":" + String(ESL_KILIT_MS / 1000) + "}");
     } else {
@@ -187,6 +189,7 @@ void handlePairVerify() {
     return;
   }
   eslKodIptal();
+  eslHatali = 0;
   String t = eslYeniToken();
   Serial.println("[ESL] Yeni cihaz eslesti");
   server.sendHeader("Set-Cookie", "gmauth=" + t + "; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax");

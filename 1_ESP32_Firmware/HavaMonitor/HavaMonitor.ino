@@ -259,9 +259,9 @@ AggPt *bufMin = nullptr; int minIdx = 0, minCount = 0;
 AggPt *bufHr = nullptr;  int hrIdx = 0, hrCount = 0;
 AggPt *bufDay = nullptr; int dayIdx = 0, dayCount = 0;
 // accumulators for current minute / hour / day
-long accAO = 0, accIR = 0, accLDR = 0, accDI = 0; float accT = 0, accH = 0; int accN = 0;
-long accHrAO = 0, accHrIR = 0, accHrLDR = 0, accHrDI = 0; float accHrT = 0, accHrH = 0; int accHrN = 0;
-long accDayAO = 0, accDayIR = 0, accDayLDR = 0, accDayDI = 0; float accDayT = 0, accDayH = 0; int accDayN = 0;
+long accAO = 0, accIR = 0, accLDR = 0, accDI = 0; float accT = 0, accH = 0; int accN = 0, accTN = 0, accHN = 0;
+long accHrAO = 0, accHrIR = 0, accHrLDR = 0, accHrDI = 0; float accHrT = 0, accHrH = 0; int accHrN = 0, accHrTN = 0, accHrHN = 0;
+long accDayAO = 0, accDayIR = 0, accDayLDR = 0, accDayDI = 0; float accDayT = 0, accDayH = 0; int accDayN = 0, accDayTN = 0, accDayHN = 0;  // *TN/*HN: only valid DHT samples
 unsigned long lastMinPush = 0, lastHrPush = 0, lastDayPush = 0, lastTierSave = 0;
 // Live fast ring: 0.5s samples for the live graph (core-0 sensor task writes,
 // loop-task web handlers read). Guarded by fastMux (index race only — all
@@ -501,17 +501,17 @@ AggPt makeAgg(int ao, float t, float h, int ir, int ldr, int di) {
 void tierSave() {
   if (!LittleFS.begin(true)) return;
   File f;
-  f = LittleFS.open("/h_min.bin", "w"); if (f) { f.write((uint8_t*)bufMin, sizeof(AggPt)*MIN_N); f.write((uint8_t*)&minIdx, 4); f.write((uint8_t*)&minCount, 4); f.close(); }
-  f = LittleFS.open("/h_hr.bin", "w"); if (f) { f.write((uint8_t*)bufHr, sizeof(AggPt)*HR_N); f.write((uint8_t*)&hrIdx, 4); f.write((uint8_t*)&hrCount, 4); f.close(); }
-  f = LittleFS.open("/h_day.bin", "w"); if (f) { f.write((uint8_t*)bufDay, sizeof(AggPt)*DAY_N); f.write((uint8_t*)&dayIdx, 4); f.write((uint8_t*)&dayCount, 4); f.close(); }
+  if (bufMin) f = LittleFS.open("/h_min.bin", "w"); if (bufMin && f) { f.write((uint8_t*)bufMin, sizeof(AggPt)*MIN_N); f.write((uint8_t*)&minIdx, 4); f.write((uint8_t*)&minCount, 4); f.close(); }
+  if (bufHr) f = LittleFS.open("/h_hr.bin", "w"); if (bufHr && f) { f.write((uint8_t*)bufHr, sizeof(AggPt)*HR_N); f.write((uint8_t*)&hrIdx, 4); f.write((uint8_t*)&hrCount, 4); f.close(); }
+  if (bufDay) f = LittleFS.open("/h_day.bin", "w"); if (bufDay && f) { f.write((uint8_t*)bufDay, sizeof(AggPt)*DAY_N); f.write((uint8_t*)&dayIdx, 4); f.write((uint8_t*)&dayCount, 4); f.close(); }
 }
 
 void tierLoad() {
   if (!LittleFS.begin(true)) return;
   File f;
-  f = LittleFS.open("/h_min.bin", "r"); if (f && f.size() >= sizeof(AggPt)*MIN_N) { f.read((uint8_t*)bufMin, sizeof(AggPt)*MIN_N); f.read((uint8_t*)&minIdx, 4); f.read((uint8_t*)&minCount, 4); minIdx%=MIN_N; minCount=constrain(minCount,0,MIN_N); f.close(); }
-  f = LittleFS.open("/h_hr.bin", "r"); if (f && f.size() >= sizeof(AggPt)*HR_N) { f.read((uint8_t*)bufHr, sizeof(AggPt)*HR_N); f.read((uint8_t*)&hrIdx, 4); f.read((uint8_t*)&hrCount, 4); hrIdx%=HR_N; hrCount=constrain(hrCount,0,HR_N); f.close(); }
-  f = LittleFS.open("/h_day.bin", "r"); if (f && f.size() >= sizeof(AggPt)*DAY_N) { f.read((uint8_t*)bufDay, sizeof(AggPt)*DAY_N); f.read((uint8_t*)&dayIdx, 4); f.read((uint8_t*)&dayCount, 4); dayIdx%=DAY_N; dayCount=constrain(dayCount,0,DAY_N); f.close(); }
+  if (bufMin) f = LittleFS.open("/h_min.bin", "r"); if (bufMin && f && f.size() >= sizeof(AggPt)*MIN_N) { f.read((uint8_t*)bufMin, sizeof(AggPt)*MIN_N); f.read((uint8_t*)&minIdx, 4); f.read((uint8_t*)&minCount, 4); minIdx%=MIN_N; minCount=constrain(minCount,0,MIN_N); f.close(); }
+  if (bufHr) f = LittleFS.open("/h_hr.bin", "r"); if (bufHr && f && f.size() >= sizeof(AggPt)*HR_N) { f.read((uint8_t*)bufHr, sizeof(AggPt)*HR_N); f.read((uint8_t*)&hrIdx, 4); f.read((uint8_t*)&hrCount, 4); hrIdx%=HR_N; hrCount=constrain(hrCount,0,HR_N); f.close(); }
+  if (bufDay) f = LittleFS.open("/h_day.bin", "r"); if (bufDay && f && f.size() >= sizeof(AggPt)*DAY_N) { f.read((uint8_t*)bufDay, sizeof(AggPt)*DAY_N); f.read((uint8_t*)&dayIdx, 4); f.read((uint8_t*)&dayCount, 4); dayIdx%=DAY_N; dayCount=constrain(dayCount,0,DAY_N); f.close(); }
 }
 
 // total buffered seconds per tier (for range availability)
@@ -956,7 +956,8 @@ void handleTestWifi() {
 void handleApiStatus() {
   if (devMode == MODE_STA) wifiRssi = WiFi.RSSI();
   String host = sanitizeHostname(cfgName) + ".local";
-  String j = "{";
+  String j; j.reserve(1400);
+  j = "{";
   j += "\"name\":\"" + escJson(cfgName) + "\",";
   j += "\"status\":\"" + String(level == 2 ? "ALARM" : (level == 1 ? "WARN" : "OK")) + "\",";
   j += "\"durum\":\"" + levelName(level) + "\",";
@@ -1007,7 +1008,8 @@ void handleApiHistory() {
     for (int k = 0; k < take; k++) tmp[k] = fastRing[(start + k) % FAST_N];
     n = take;
     taskEXIT_CRITICAL(&fastMux);
-    String j = "{\"range\":\"live\",\"interval\":0.5,\"ranges\":" + availableRangesJson()
+    String j; j.reserve(5000);
+    j = "{\"range\":\"live\",\"interval\":0.5,\"ranges\":" + availableRangesJson()
       + ",\"baseline\":" + String(MQ2_BASELINE)
       + ",\"warn\":" + String(MQ2_WARN_RAW) + ",\"alarm\":" + String(MQ2_ALARM_RAW)
       + ",\"diWarn\":30,\"diAlarm\":60,\"count\":" + String(n);
@@ -1040,26 +1042,37 @@ void handleApiHistory() {
   else if (range == "1d") wantSec = 86400; else if (range == "7d") wantSec = 7*86400L;
   else if (range == "30d") wantSec = 30*86400L; else if (range == "365d") wantSec = 365*86400L;
   else if (range == "all") wantSec = 365*86400L;
-  String j = "{\"range\":\"" + range + "\",\"interval\":" + String(intervalSec)
+  // "all": until there are enough daily points use the finest tier that has data
+  if (range == "all" && dayCount < 2) {
+    if (hrCount >= 2) { buf = bufHr; cnt = hrCount; idx = hrIdx; intervalSec = 3600; }
+    else { buf = bufMin; cnt = minCount; idx = minIdx; intervalSec = 60; }
+  }
+  // Only the newest part that belongs to the range, downsampled to <=240 pts
+  int take = 0, stride = 1;
+  if (buf && cnt > 0) {
+    take = cnt;
+    long maxPts = wantSec / intervalSec;
+    if (maxPts < take) take = (int)maxPts;
+    stride = (take + 239) / 240;
+  } else {
+    intervalSec = 5;   // raw 5s ring is served below
+  }
+  String j; j.reserve(8000);   // one allocation instead of hundreds of small ones
+  j = "{\"range\":\"" + range + "\",\"interval\":" + String(intervalSec * stride)
     + ",\"ranges\":" + availableRangesJson()
     + ",\"baseline\":" + String(MQ2_BASELINE)
     + ",\"warn\":" + String(MQ2_WARN_RAW) + ",\"alarm\":" + String(MQ2_ALARM_RAW)
     + ",\"diWarn\":30,\"diAlarm\":60";
   if (buf && cnt > 0) {
     int cap = (buf == bufDay) ? DAY_N : (buf == bufHr ? HR_N : MIN_N);
-    int take = cnt;
-    long maxPts = wantSec / intervalSec;
-    if (maxPts < take) take = (int)maxPts;
-    if (take > 240) take = 240;  // downsample to <=240 pts
-    int stride = (take >= cnt || cnt <= 0) ? 1 : (cnt + take - 1) / take;
-    int out = 0; for (int k = 0; k < cnt; k += stride) out++;
-    if (out > 240) { stride = (cnt + 239) / 240; out = 0; for (int k = 0; k < cnt; k += stride) out++; }
+    int k0 = cnt - take + (take - 1) % stride;   // last point is always the newest
+    int out = (take - 1) / stride + 1;
     j += ",\"count\":" + String(out);
     const char* keys[6] = {"ao","t","h","ir","ldr","di"};
     for (int m = 0; m < 6; m++) {
       j += ",\""; j += keys[m]; j += "\":[";
       bool first = true;
-      for (int k = 0; k < cnt; k += stride) {
+      for (int k = k0; k < cnt; k += stride) {
         int bi = (idx - cnt + k + cap * 4) % cap;
         const AggPt& p = buf[bi];
         if (!first) j += ",";
@@ -1075,6 +1088,7 @@ void handleApiHistory() {
     }
   } else {
     // raw 5s ring (default 10m view)
+    int histCount = (range == "10m") ? min(::histCount, 120) : ::histCount;   // 120 * 5s = 10 min
     j += ",\"count\":" + String(histCount);
     j += ",\"ao\":[";
     for (int k = 0; k < histCount; k++) {
@@ -1122,6 +1136,14 @@ void handleApiRanges() {
   server.send(200, "application/json", "{\"ranges\":" + availableRangesJson() + "}");
 }
 
+// First 20 characters of a row; never cuts a Turkish (2-byte UTF-8) letter in half
+static String lcdOnizleme(const String& row) {
+  String o = expandLcdRow(row);
+  size_t i = 0; int n = 0;
+  while (i < o.length() && n < 20) { i++; while (i < o.length() && ((uint8_t)o[i] & 0xC0) == 0x80) i++; n++; }
+  return o.substring(0, i);
+}
+
 void handleApiLcd() {
   if (server.method() == HTTP_POST) {
     if (server.hasArg("lcd0")) cfgLcd0 = server.arg("lcd0").substring(0, 60);
@@ -1141,10 +1163,10 @@ void handleApiLcd() {
   String j = "{\"mode\":" + String(cfgUi)
     + ",\"lcd0\":\"" + escJson(cfgLcd0) + "\",\"lcd1\":\"" + escJson(cfgLcd1)
     + "\",\"lcd2\":\"" + escJson(cfgLcd2) + "\",\"lcd3\":\"" + escJson(cfgLcd3) + "\""
-    + ",\"preview\":[\"" + escJson(expandLcdRow(cfgLcd0)).substring(0,20) + "\",\""
-    + escJson(expandLcdRow(cfgLcd1)).substring(0,20) + "\",\""
-    + escJson(expandLcdRow(cfgLcd2)).substring(0,20) + "\",\""
-    + escJson(expandLcdRow(cfgLcd3)).substring(0,20) + "\"]}";
+    + ",\"preview\":[\"" + escJson(lcdOnizleme(cfgLcd0)) + "\",\""
+    + escJson(lcdOnizleme(cfgLcd1)) + "\",\""
+    + escJson(lcdOnizleme(cfgLcd2)) + "\",\""
+    + escJson(lcdOnizleme(cfgLcd3)) + "\"]}";
   server.send(200, "application/json", j);
 }
 
@@ -1160,6 +1182,7 @@ void handleApiScan() {
     shown++;
   }
   j += "]";
+  WiFi.scanDelete();   // free the scan results
   server.send(200, "application/json", j);
 }
 
@@ -1434,6 +1457,7 @@ void warmupAndCalibrate() {
     server.handleClient();
   }
   MQ2_BASELINE = (int)(sum / calSamples);
+  recomputeThresholds();   // the sensor task must not compare the new baseline with old limits
   // IR (A1) + LDR (A2) ambient calibration: mean + spread -> warn/alarm deltas
   long irSum = 0, ldrSum = 0; int irMn = 99999, irMx = -99999, ldrMn = 99999, ldrMx = -99999;
   for (int i = 0; i < calSamples; i++) {
@@ -1470,10 +1494,9 @@ void warmupAndCalibrate() {
   else if (irSpread < 3) { mqOK = false; mqFault += (mqFault.length() ? " | " : "") + String("IR A1 sabit: sensor olu/supheli"); }
   if (cfgLdrBase <= 20 || cfgLdrBase >= 4080) { mqOK = false; mqFault += (mqFault.length() ? " | " : "") + String("LDR A2 railde: kablo/isik kontrol"); }
   // DHT check
-  float h = dht.readHumidity();
-  float t = dht.readTemperature();
-  if (!isnan(h) && !isnan(t)) { dhtHum = h; dhtTempC = t; dhtOK = true; }
-  else dhtOK = false;
+  // The sensor task already reads the DHT every 2s; two tasks reading it at once
+  // corrupts the reading. Give it a moment if it has no valid value yet.
+  for (int i = 0; i < 25 && !dhtOK; i++) delay(100);
 
   Serial.printf("Baseline AO=%d (min=%d max=%d) -> WARN=%d ALARM=%d DHT=%s MQ=%s\n",
     MQ2_BASELINE, mn, mx, MQ2_WARN_RAW, MQ2_ALARM_RAW,
@@ -1646,6 +1669,8 @@ void sensorTaskFn(void* arg) {
     level = gasLevel;
     if (diLevel > level) level = diLevel;
     if (irFire && level < 1) level = 1;
+    // Baseline not measured yet (boot warm-up): a cold MQ-2 reads high, don't report a false alarm
+    if (calibrating && MQ2_BASELINE == 0) { level = 0; diLevel = 0; dangerIdx = 0; }
     if (!isnan(dhtTempC)) {
       if (isnan(lastTempC)) lastTempC = dhtTempC;
       else lastTempC = 0.99f * lastTempC + 0.01f * dhtTempC;
@@ -1683,6 +1708,8 @@ void sensorTaskFn(void* arg) {
           isnan(dhtTempC) ? -99 : dhtTempC, isnan(dhtHum) ? -99 : dhtHum,
           lastIR, lastLDR, dangerIdx, gasTrend, flashFool ? "FLASHFOOL " : "");
       }
+    } else {
+      handleBuzzer(0);   // don't leave a tone hanging when calibration / OTA starts mid-beep
     }
     vTaskDelayUntil(&prev, pdMS_TO_TICKS(500));
   }
@@ -1727,6 +1754,7 @@ void setup() {
   analogReadResolution(12);
   analogSetAttenuation(ADC_11db);
   // Core 0: fast sensor sampling; loop() stays on core 1 for web/TFT/tiers.
+  calibrating = true;   // no alarm / LEDs / buzzer / cloud report until the baseline is known
   xTaskCreatePinnedToCore(sensorTaskFn, "sens", 6144, NULL, 1, NULL, 0);
 
   // ---- First boot? -> setup AP + portal ----
@@ -1803,35 +1831,35 @@ void loop() {
     if (histCount < HIST_N) histCount++;
     // minute / hour / day accumulators
     accAO += lastAO; accIR += lastIR; accLDR += lastLDR; accDI += dangerIdx;
-    if (!isnan(dhtTempC)) accT += dhtTempC; if (!isnan(dhtHum)) accH += dhtHum; accN++;
+    if (!isnan(dhtTempC)) { accT += dhtTempC; accTN++; } if (!isnan(dhtHum)) { accH += dhtHum; accHN++; } accN++;
     accHrAO += lastAO; accHrIR += lastIR; accHrLDR += lastLDR; accHrDI += dangerIdx;
-    if (!isnan(dhtTempC)) accHrT += dhtTempC; if (!isnan(dhtHum)) accHrH += dhtHum; accHrN++;
+    if (!isnan(dhtTempC)) { accHrT += dhtTempC; accHrTN++; } if (!isnan(dhtHum)) { accHrH += dhtHum; accHrHN++; } accHrN++;
     accDayAO += lastAO; accDayIR += lastIR; accDayLDR += lastLDR; accDayDI += dangerIdx;
-    if (!isnan(dhtTempC)) accDayT += dhtTempC; if (!isnan(dhtHum)) accDayH += dhtHum; accDayN++;
+    if (!isnan(dhtTempC)) { accDayT += dhtTempC; accDayTN++; } if (!isnan(dhtHum)) { accDayH += dhtHum; accDayHN++; } accDayN++;
     if (bufMin && now - lastMinPush >= 60000UL && accN > 0) {
       lastMinPush = now;
-      float at = accT / accN, ah = accH / accN;
+      float at = accTN ? accT / accTN : NAN, ah = accHN ? accH / accHN : NAN;
       bufMin[minIdx] = makeAgg((int)(accAO/accN), at, ah, (int)(accIR/accN), (int)(accLDR/accN), (int)(accDI/accN));
       minIdx = (minIdx + 1) % MIN_N; if (minCount < MIN_N) minCount++;
-      accAO = accIR = accLDR = accDI = 0; accT = accH = 0; accN = 0;
+      accAO = accIR = accLDR = accDI = 0; accT = accH = 0; accN = accTN = accHN = 0;
     }
     if (bufHr && now - lastHrPush >= 3600000UL && accHrN > 0) {
       lastHrPush = now;
-      bufHr[hrIdx] = makeAgg((int)(accHrAO/accHrN), accHrT/accHrN, accHrH/accHrN, (int)(accHrIR/accHrN), (int)(accHrLDR/accHrN), (int)(accHrDI/accHrN));
+      bufHr[hrIdx] = makeAgg((int)(accHrAO/accHrN), accHrTN ? accHrT/accHrTN : NAN, accHrHN ? accHrH/accHrHN : NAN, (int)(accHrIR/accHrN), (int)(accHrLDR/accHrN), (int)(accHrDI/accHrN));
       hrIdx = (hrIdx + 1) % HR_N; if (hrCount < HR_N) hrCount++;
-      accHrAO = accHrIR = accHrLDR = accHrDI = 0; accHrT = accHrH = 0; accHrN = 0;
+      accHrAO = accHrIR = accHrLDR = accHrDI = 0; accHrT = accHrH = 0; accHrN = accHrTN = accHrHN = 0;
     }
     if (bufDay && now - lastDayPush >= 86400000UL && accDayN > 0) {
       lastDayPush = now;
-      bufDay[dayIdx] = makeAgg((int)(accDayAO/accDayN), accDayT/accDayN, accDayH/accDayN, (int)(accDayIR/accDayN), (int)(accDayLDR/accDayN), (int)(accDayDI/accDayN));
+      bufDay[dayIdx] = makeAgg((int)(accDayAO/accDayN), accDayTN ? accDayT/accDayTN : NAN, accDayHN ? accDayH/accDayHN : NAN, (int)(accDayIR/accDayN), (int)(accDayLDR/accDayN), (int)(accDayDI/accDayN));
       dayIdx = (dayIdx + 1) % DAY_N; if (dayCount < DAY_N) dayCount++;
-      accDayAO = accDayIR = accDayLDR = accDayDI = 0; accDayT = accDayH = 0; accDayN = 0;
+      accDayAO = accDayIR = accDayLDR = accDayDI = 0; accDayT = accDayH = 0; accDayN = accDayTN = accDayHN = 0;
     }
     if (now - lastTierSave >= 600000UL) { lastTierSave = now; tierSave(); }
     // Delayed first update check (~2 min after boot), then every 6h
     if (!otaBusy) {
       if (!firstUpdDone && now - bootMs > 120000) { firstUpdDone = true; checkForUpdate(true); }
-      else checkForUpdate(false);
+      else if (firstUpdDone) checkForUpdate(false);
     }
     // If STA dropped, keep AP fallback reachable info fresh
     if (devMode == MODE_STA && WiFi.status() != WL_CONNECTED) {
@@ -1842,6 +1870,7 @@ void loop() {
       staIP = WiFi.localIP().toString();
       devMode = MODE_STA;
       dnsServer.stop(); dnsActive = false;
+      WiFi.softAPdisconnect(true);   // back on WiFi: close the fallback AP
       Serial.printf("STA reconnected: %s\n", staIP.c_str());
     }
   }

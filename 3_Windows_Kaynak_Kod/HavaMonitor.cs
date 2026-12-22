@@ -774,7 +774,13 @@ namespace HavaMonitor
                 Show(); WindowState = FormWindowState.Normal; Activate();
             };
             Resize += delegate { if (WindowState == FormWindowState.Minimized && izlenen != null) Hide(); };
-            FormClosed += delegate { tepsi.Visible = false; tepsi.Dispose(); };
+            FormClosed += delegate
+            {
+                // Dil/tema değişince pencere yeniden kurulur: eskisi izlemeye devam edip çift uyarı vermesin
+                izlenen = null;
+                izlemeSaati.Stop(); yanipSaati.Stop(); guncelSaati.Stop();
+                tepsi.Visible = false; tepsi.Dispose();
+            };
             izlemeSaati.Interval = 4000;
             izlemeSaati.Tick += delegate { DurumKontrol(); };
             yanipSaati.Interval = 500;
@@ -977,7 +983,7 @@ namespace HavaMonitor
             Task.Factory.StartNew(() => Probe.Try(host, 3000)).ContinueWith(t =>
             {
                 kontrolSuruyor = false;
-                if (host != izlenen) return;
+                if (IsDisposed || host != izlenen) return;
                 var d = t.Result;
                 if (d == null)
                 {
@@ -1000,13 +1006,15 @@ namespace HavaMonitor
             durumSerit.ForeColor = sev == 0 ? Tema.Iyi : Color.White;
             if (sev >= 2) { if (!yanipSaati.Enabled) yanipSaati.Start(); }
             else { yanipSaati.Stop(); durumSerit.BackColor = sev == 1 ? Color.FromArgb(180, 83, 9) : Card; }
-            tepsi.Text = ("GM AirGuard – " + ad + ": " + Baslik(sev));
-            if (tepsi.Text.Length > 63) tepsi.Text = tepsi.Text.Substring(0, 63);
+            // Windows 63 karakterden uzun metinde hata verir (uyarı da gösterilmezdi): önce kısalt
+            string ipucu = "GM AirGuard – " + ad + ": " + Baslik(sev);
+            tepsi.Text = ipucu.Length > 63 ? ipucu.Substring(0, 63) : ipucu;
             Text = sev > 0 ? (sev >= 2 ? Dil.T("🚨 TEHLİKE – ", "🚨 DANGER – ") : Dil.T("⚠ DİKKAT – ", "⚠ CAUTION – ")) + ad + " · GM AirGuard" : "GM AirGuard";
         }
 
         void Uyar(int sev, string ad, int onceki)
         {
+            balonGuncelleme = false;   // bu balona tıklanınca indirme sayfası değil uygulama açılsın
             if (sev == 0)
             {
                 if (onceki > 0) tepsi.ShowBalloonTip(6000, Dil.T("Tehlike geçti · ", "Danger over · ") + ad, Dil.T("Hava tekrar temiz.", "The air is clean again."), ToolTipIcon.Info);
@@ -1148,7 +1156,8 @@ namespace HavaMonitor
             string h = txtIp.Text.Trim();
             if (h.StartsWith("http://")) h = h.Substring(7);
             if (h.StartsWith("https://")) h = h.Substring(8);
-            h = h.TrimEnd('/');
+            int egik = h.IndexOf('/');
+            if (egik >= 0) h = h.Substring(0, egik);   // yapıştırılan adresin sonundaki sayfa yolunu at
             if (h.Length == 0) return;
             SetStatus(Dil.T("Bağlanılıyor: ", "Connecting: ") + h + " ...");
             btnManual.Enabled = false;

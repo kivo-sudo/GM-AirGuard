@@ -349,9 +349,11 @@ public class MainActivity extends Activity {
 
         setContentView(web);
         if (savedInstanceState != null) {
-            deviceHost = prefs.getString("host", null);
+            deviceHost = savedInstanceState.getString("deviceHost");
             autoTried = true;
             web.restoreState(savedInstanceState);
+            // Cihaz paneli açıkken uygulama yeniden kurulduysa tehlike izlemesi de sürsün
+            if (deviceHost != null && savedInstanceState.getBoolean("izleniyor")) izlemeyiBaslat(deviceHost);
         }
         else web.loadUrl(PICKER);
         guncellemeDenetle();
@@ -488,6 +490,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        out.putString("deviceHost", deviceHost);
+        out.putBoolean("izleniyor", izleyici != null);
         web.saveState(out);
     }
 

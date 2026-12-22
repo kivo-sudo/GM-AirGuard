@@ -54,16 +54,23 @@ def ayar_oku():
         return {}
 
 
+AYAR_KILIDI = threading.RLock()
+
+
 def ayar_yaz(**kv):
-    a = ayar_oku()
-    a.update(kv)
-    try:
-        os.makedirs(AYAR_KLASORU, exist_ok=True)
-        with open(AYAR_DOSYASI, "w", encoding="utf-8") as f:
-            json.dump(a, f, ensure_ascii=False, indent=2)
-        os.chmod(AYAR_DOSYASI, 0o600)   # eşleşme anahtarları da burada
-    except OSError:
-        pass
+    # Kilit + geçici dosya: aynı anda okuyan/yazan istekler yarım dosya görüp ayarları silmesin
+    with AYAR_KILIDI:
+        a = ayar_oku()
+        a.update(kv)
+        gecici = AYAR_DOSYASI + ".yeni"
+        try:
+            os.makedirs(AYAR_KLASORU, exist_ok=True)
+            with open(gecici, "w", encoding="utf-8") as f:
+                os.chmod(gecici, 0o600)   # eşleşme anahtarları da burada
+                json.dump(a, f, ensure_ascii=False, indent=2)
+            os.replace(gecici, AYAR_DOSYASI)
+        except OSError:
+            pass
 
 
 def dil():
@@ -121,9 +128,10 @@ def anahtar(host):
 
 
 def anahtar_kaydet(host, deger):
-    e = ayar_oku().get("eslesme") or {}
-    e[host] = deger
-    ayar_yaz(eslesme=e)
+    with AYAR_KILIDI:
+        e = ayar_oku().get("eslesme") or {}
+        e[host] = deger
+        ayar_yaz(eslesme=e)
 
 
 def cihaz_istegi(host, yol, govde=None):
@@ -349,6 +357,12 @@ class PanelVekili:
                 host = vekil.hedef
                 if not host:
                     self.send_error(503)
+                    return
+                # Başka bir web sitesi bu vekil üzerinden cihaza komut gönderemesin
+                kaynak = self.headers.get("Origin")
+                if kaynak and self.command not in ("GET", "HEAD") and kaynak != "http://127.0.0.1:%d" % vekil.port:
+                    self.close_connection = True
+                    self.send_error(403)
                     return
                 n = int(self.headers.get("Content-Length") or 0)
                 govde = self.rfile.read(n) if n else None
@@ -645,7 +659,7 @@ function kodIste(){if(!kodHost)return;kmsg(T('kodIsteniyor'));post('/api/kod-ist
  if(r.kod===200)kmsg(T('kodEkranda'));else if(r.kod===429){cal('hata');kmsg(T('kilit1')+((r.yanit||{}).wait||60)+T('kilit2'),'err')}else{cal('hata');kmsg(T('ulasilamadi'),'err')}})}
 function kodDogrula(){var k=$('kodIn').value.replace(/\D/g,'');if(k.length!==6){cal('hata');kmsg(T('kod6'),'err');return}
  if($('kodBtn').disabled)return;$('kodBtn').disabled=true;kmsg(T('dogrulaniyor'));
- post('/api/kod-dogrula',{host:kodHost,kod:k}).then(function(r){$('kodBtn').disabled=false;var j=r.yanit;
+ post('/api/kod-dogrula',{host:kodHost,kod:k}).then(function(r){$('kodBtn').disabled=false;if(!kodHost)return;var j=r.yanit;
   if(!j){cal('hata');kmsg(T('ulasilamadi'),'err');return}
   if(j.ok){cal('basari');kmsg(T('eslesti'),'okm');var h=kodHost;setTimeout(function(){kodKapat();baglan(h)},700);return}
   cal('hata');$('kodIn').value='';

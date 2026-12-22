@@ -243,7 +243,7 @@ function onPairCheck(host,durum){
   if(durum==='need'){kodAc(host);return}
   msg(T('ulasilamadi')+' ('+host+')',true);ses('hata');
 }
-function kodAc(host){kodHost=host;$('kodCihaz').textContent=host;$('kodIn').value='';kmsg('');$('kodEkrani').classList.remove('hidden');kodIste();setTimeout(function(){$('kodIn').focus()},250)}
+function kodAc(host){kodHost=host;$('kodCihaz').textContent=host;$('kodIn').value='';$('kodBtn').disabled=false;kmsg('');$('kodEkrani').classList.remove('hidden');kodIste();setTimeout(function(){$('kodIn').focus()},250)}
 function kodKapat(){kodHost=null;$('kodEkrani').classList.add('hidden');msg(T('hazir'))}
 function kmsg(t,c){var m=$('kodMsg');m.textContent=t;m.className='kmsg'+(c?' '+c:'')}
 function kodIste(){if(!kodHost)return;kmsg(T('kodIsteniyor'));Hava.pairStart(kodHost)}

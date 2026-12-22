@@ -823,6 +823,7 @@ void ekranOtaHata(const String& msg) {
   if (!tftLock()) return;
   tft.fillRoundRect(26, 180, 268, 34, 7, TC_BAD);
   tftTextCenteredFit(30, 182, 260, 30, "HATA: " + msg, TC_WHITE, F_XS);
+  ekrMod = EKR_OTA;   // sonraki yenileme ekranı baştan çizsin, kırmızı kutu kalmasın
   tftUnlock();
 }
 
