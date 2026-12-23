@@ -23,7 +23,7 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 
 ## Özellikler
 
-- **Sensörler:** MQ-2 gaz, DHT22 sıcaklık/nem, IR ve LDR ışık sensörleri; birleşik **tehlike endeksi** (0–100)
+- **Sensörler:** MQ-2 gaz, DHT11 sıcaklık/nem, IR ve LDR ışık sensörleri; birleşik **tehlike endeksi** (0–100)
 - **Uyarı:** Cihazda 320x240 ILI9341 SPI TFT ekran, trafik ışığı LED'leri ve buzzer var. **Uygulamalar da uyarır:** hava kirlendiğinde veya gaz algılandığında yanıp sönen şerit gösterir, sesli alarm çalar ve ne yapılacağını söyleyen bir bildirim gönderir.
 - **Yerel web paneli:** canlı grafikler (canlı, 10 dk – 1 yıl), ayarlar, ekran düzenleyici, kalibrasyon
 - **İnternetten erişim:** Firebase üzerinden şifreli giriş; yerel panelin birebir aynısı
@@ -37,7 +37,7 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 | Kutu içi | Deneyap Kart | 63,50 × 25,40 mm |
 | Kutu içi | 2 × breadboard (birbirine bağlı) | 93,50 × 39,50 mm |
 | Kutu dışı | MQ-2 gaz ve duman sensörü | Ø 20 mm |
-| Kutu dışı | DHT22 sıcaklık ve nem sensörü | 15,00 × 12,50 mm |
+| Kutu dışı | DHT11 sıcaklık ve nem sensörü | 15,00 × 12,50 mm |
 | Kutu dışı | 2,8" TFT LCD ekran (ILI9341, 320×240) | 68,50 × 50,00 mm |
 | Kutu dışı | Kırmızı, sarı ve yeşil LED | Ø 5 mm (her biri) |
 | Kutu dışı | IR alıcı/verici LED (alev algılama) | Ø 5 mm |
@@ -121,7 +121,7 @@ bash 5_Linux_Kaynak_Kod/build-appimage.sh
 | Adafruit GFX Library | Ekran çizimi | [adafruit/Adafruit-GFX-Library](https://github.com/adafruit/Adafruit-GFX-Library) |
 | Adafruit ILI9341 | 2,8" TFT ekran | [adafruit/Adafruit_ILI9341](https://github.com/adafruit/Adafruit_ILI9341) |
 | Adafruit BusIO | Ekran haberleşmesi (SPI) | [adafruit/Adafruit_BusIO](https://github.com/adafruit/Adafruit_BusIO) |
-| DHT sensor library | DHT22 sıcaklık-nem | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
+| DHT sensor library | DHT11 sıcaklık-nem | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
 | Adafruit Unified Sensor | DHT kütüphanesinin gerektirdiği | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) |
 | ArduinoJson (v7) | Uygulama ve bulutla veri alışverişi | [bblanchon/ArduinoJson](https://github.com/bblanchon/ArduinoJson) |
 | CiftPulsarOTA | Wi-Fi + Bluetooth ile kablosuz güncelleme | [bcan77.github.io/ciftpulsar-ota](https://bcan77.github.io/ciftpulsar-ota/) |

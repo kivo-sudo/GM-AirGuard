@@ -693,7 +693,7 @@ void ekranKalibrasyonOzet() {
 
   if (dhtOK) tftDrawCheckIcon(24, 84, 8, TC_OK);
   else tftDrawCrossIcon(24, 84, 8, TC_WARN);
-  tftTextFit(38, 77, dhtOK ? "DHT22 Tamam" : "DHT22 Hata", dhtOK ? TC_TEXT : TC_WARN, F_XS, 142);
+  tftTextFit(38, 77, dhtOK ? "DHT11 Tamam" : "DHT11 Hata", dhtOK ? TC_TEXT : TC_WARN, F_XS, 142);
 
   tft.drawFastHLine(16, 102, 162, TC_PANEL3);
   tftTextFit(16, 112, "Baz AO : " + String(MQ2_BASELINE), TC_ACCENT, F_SM, 162);
