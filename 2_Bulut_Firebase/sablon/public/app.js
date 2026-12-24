@@ -121,6 +121,7 @@ onAuthStateChanged(auth, (u) => {
   if (!u) {
     if (listUnsub) { listUnsub(); listUnsub = null; }
     devices = {};
+    hazir.clear();
     tehlikeKontrol(devices);   // çıkış yapıldı: uyarı şeridi ve sesi sussun
     closePanel();
     $('barTitle').textContent = 'Hava Monitörü';
@@ -211,8 +212,9 @@ function tunnel(id, m, p, b, ct, timeoutMs) {
       done = true;
       clearTimeout(timer);
       unsub();
-      if (ok) { stats.ok++; stats.lastMs = performance.now() - t0; remove(rref).catch(() => {}); resolve(val); }
-      else { stats.fail++; remove(qref).catch(() => {}); reject(val); }
+      const say = id === curId;   // başka cihazın ön isteği açık panelin durumunu değiştirmesin
+      if (ok) { if (say) { stats.ok++; stats.lastMs = performance.now() - t0; } remove(rref).catch(() => {}); resolve(val); }
+      else { if (say) stats.fail++; remove(qref).catch(() => {}); reject(val); }
       updateConn();
     };
     const timer = setTimeout(() => finish(false, new Error('Cihaz yanıt vermedi')), timeoutMs || 20000);
@@ -245,6 +247,7 @@ function updateConn() {
 const HAZIR_MS = 30000;          // önceden alınan ayarlar bu süre geçerli
 const HAZIR_EN_COK = 12;         // liste açık unutulursa cihazı sürekli meşgul etme
 const hazir = new Map();         // cihaz kimliği -> { t, pr }
+let ilkDurum = null;             // panel açılırken ayarlarla birlikte istenen ilk /api/status
 let hazirSayisi = 0;
 
 function ayarIste(id) {
@@ -257,6 +260,12 @@ function ayarIste(id) {
 function ayarAl(id) {
   const h = hazir.get(id);
   return h && performance.now() - h.t < HAZIR_MS ? h.pr : ayarIste(id);
+}
+function ilkDurumIste(id) {
+  const i = { id, bitti: 0, pr: tunnel(id, 'GET', '/api/status', '', '') };
+  const son = () => { i.bitti = performance.now(); };
+  i.pr.then(son, son);
+  ilkDurum = i;
 }
 function onHazirla() {
   if (document.hidden || curId || $('vList').classList.contains('hidden') || hazirSayisi >= HAZIR_EN_COK) return;
@@ -273,7 +282,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ha
 // iframe içindeki panel (shim.js) bu fonksiyonları kullanır
 window.HAVA_TUNNEL = (m, p, b, ct) => {
   if (!curId) return Promise.reject(new Error('cihaz seçili değil'));
-  if (String(m).toUpperCase() !== 'GET') hazir.delete(curId);   // ayar değişti: eski kopyayı kullanma
+  if (String(m).toUpperCase() !== 'GET') { hazir.delete(curId); ilkDurum = null; }   // ayar değişti: eski kopyayı kullanma
+  else if (p === '/api/status' && ilkDurum) {   // açılışta önceden istenen durum (bir kez kullanılır)
+    const i = ilkDurum;
+    ilkDurum = null;
+    if (i.id === curId && (!i.bitti || performance.now() - i.bitti < 3000)) return i.pr;
+  }
   return tunnel(curId, m, p, b, ct);
 };
 window.HAVA_NOTICE = (msg, isErr) => note(msg, isErr);
@@ -300,6 +314,16 @@ function note(msg, isErr) {
 }
 
 // ------------------------------------------------------------------ cihaz paneli
+// Her açılış/kapanışta yeni çerçeve: aynı çerçeveyi yeniden doldurmak tarayıcı geçmişine
+// kayıt ekliyor, "‹ Cihazlar" ve telefonun geri tuşu ikinci kullanımda çalışmıyordu.
+function yeniCerceve(html) {
+  const eski = $('frame');
+  const f = eski.cloneNode(false);
+  f.removeAttribute('srcdoc');
+  f.classList.toggle('hidden', html == null);
+  if (html != null) f.srcdoc = html;
+  eski.replaceWith(f);
+}
 let tplCache = null;
 async function template() {
   if (tplCache) return tplCache;
@@ -317,8 +341,7 @@ async function openDevice(id, fromPop) {
   const d = devices[id] || {};
   show('vPanel');
   $('note').classList.add('hidden');
-  $('frame').classList.add('hidden');
-  $('frame').removeAttribute('srcdoc');
+  yeniCerceve(null);
   $('panelLoad').classList.remove('hidden');
   $('backBtn').classList.remove('hidden');
   $('barTitle').textContent = d.ad || id;
@@ -333,14 +356,14 @@ async function openDevice(id, fromPop) {
     'Cihaz şu an çevrim dışı görünüyor (son görülme: ' + (d.son ? ago(now() - d.son) : '-') + '). Yine de bağlanmaya çalışılıyor…';
   updateConn();
   try {
+    ilkDurumIste(id);
     const [tpl, r] = await Promise.all([template(), ayarAl(id)]);
     if (curId !== id) return;
     if (r.c !== 200) throw new Error('Cihaz ayarları okunamadı (' + r.c + ')');
     const vals = JSON.parse(r.b);
     let html = tpl.h.replace(/\{\{([A-Z0-9]+)\}\}/g, (m, k) => (k === 'CSS' ? tpl.c : (k in vals ? esc(vals[k]) : '')));
     html = html.replace('<head>', '<head><script src="' + location.origin + '/shim.js"><\/script>');
-    $('frame').srcdoc = html;
-    $('frame').classList.remove('hidden');
+    yeniCerceve(html);
     $('panelLoad').classList.add('hidden');
   } catch (err) {
     if (curId !== id) return;
@@ -352,9 +375,9 @@ async function openDevice(id, fromPop) {
 
 function closePanel() {
   curId = null;
+  ilkDurum = null;
   hazirSayisi = 0;
-  $('frame').removeAttribute('srcdoc');
-  $('frame').classList.add('hidden');
+  yeniCerceve(null);
   $('conn').classList.add('hidden');
 }
 

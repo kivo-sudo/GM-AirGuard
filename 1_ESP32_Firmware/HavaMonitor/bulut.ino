@@ -161,7 +161,9 @@ bool bulutGiris() {
 // Realtime Database REST isteği (bağlantı açık tutulur)
 int bulutDbTek(const char* method, const String& path, const String& body, String* resp) {
   if (!bSec) { bSec = new WiFiClientSecure(); bulutTlsHazirla(*bSec); }
-  String url = bulutDbUrl + path + ".json?auth=" + bToken;
+  bool yama = !strcmp(method, "PATCH");
+  // print=silent: sunucu yazdığımız veriyi (geçmişte 30 KB'a kadar) geri göndermesin
+  String url = bulutDbUrl + path + ".json?" + (yama ? "print=silent&" : "") + "auth=" + bToken;
   bHttp.setReuse(true);
   bHttp.setTimeout(15000);
   if (!bHttp.begin(*bSec, url)) return -1;
@@ -169,28 +171,37 @@ int bulutDbTek(const char* method, const String& path, const String& body, Strin
   if (body.length()) bHttp.addHeader("Content-Type", "application/json");
   if (!strcmp(method, "GET")) code = bHttp.GET();
   else code = bHttp.sendRequest(method, (uint8_t*)body.c_str(), body.length());
-  if (resp) *resp = (code > 0) ? bHttp.getString() : "";
-  else if (code > 0) bHttp.getString();   // yanıtı tüket ki bağlantı yeniden kullanılsın
+  if (resp) *resp = "";
+  if (code > 0 && code != 204) {   // 204: gövde yok (getString bağlantı kapanana dek beklerdi)
+    String g = bHttp.getString();  // yanıtı tüket ki bağlantı yeniden kullanılsın
+    if (resp) *resp = g;
+  }
   if (code <= 0) bulutDbKapat();
-  return code;
+  // ŞART: begin() eski başlıkları silmez. end() çağrılmazsa bu isteğin Content-Length'i
+  // sonraki GET'e sızar; Firebase olmayan gövdeyi bekler ve istek 15 sn'de zaman aşımına
+  // uğrar. setReuse(true) olduğu için end() bağlantıyı kapatmaz.
+  else bHttp.end();
+  return code == 204 ? 200 : code;
 }
 
 // Açık tutulan bağlantıyı sunucu ya da modem kapatmış olabilir: o zaman beklemeden
-// yeni bağlantıyla bir kez daha dene. Zaman aşımında tekrar yok (15 sn daha beklenmesin).
+// yeni bağlantıyla bir kez daha dene. Zaman aşımında ve yeni bağlantı zaten kurulamadıysa
+// tekrar yok (boşuna 15 sn daha beklenmesin).
 int bulutDb(const char* method, const String& path, const String& body, String* resp) {
   bool acikti = bSec && bSec->connected();
   int code = bulutDbTek(method, path, body, resp);
-  if (code <= 0 && acikti && code != HTTPC_ERROR_READ_TIMEOUT) code = bulutDbTek(method, path, body, resp);
+  if (code <= 0 && acikti && code != HTTPC_ERROR_READ_TIMEOUT && code != HTTPC_ERROR_CONNECTION_REFUSED)
+    code = bulutDbTek(method, path, body, resp);
   return code;
 }
 
-// Üst üste hatada bekleme: 1, 2, 4, 8, en çok 20 sn. Kısa kesintide çabuk toparlanır,
-// uzun kesintide sunucuyu yormaz.
+// Üst üste hatada bekleme: 1, 2, 4, en çok 8 sn. Kısa kesintide çabuk toparlanır; uzun
+// kesintiden sonra da tehlike bildirimi gecikmesin diye üst sınır düşük.
 static uint8_t bHata = 0;
 void bulutHataBekle() {
-  uint32_t ms = 1000UL << min((int)bHata, 5);
-  if (bHata < 10) bHata++;
-  vTaskDelay(pdMS_TO_TICKS(min(ms, (uint32_t)20000)));
+  uint32_t ms = 1000UL << bHata;
+  if (bHata < 3) bHata++;
+  vTaskDelay(pdMS_TO_TICKS(ms));
 }
 
 // ---------------------------------------------------------------- yerel istek tekrarı
@@ -233,16 +244,28 @@ void bulutYerel(const String& m, const String& p, const String& b, const String&
   h.end();
 }
 
-bool bulutYanitYaz(const String& key, int code, const String& tip, const String& govde) {
-  JsonDocument o;
-  JsonObject r = o["r/" + key].to<JsonObject>();
+// Aynı turdaki küçük yanıtlar tek yazmada gönderilir: panel açılırken gelen 3-4 istek
+// için 3-4 ayrı gidiş-dönüş beklenmez. Büyük yanıtlar (geçmiş) belleği şişirmesin diye
+// toplam bu sınırı geçince hemen yollanır.
+static const size_t BULUT_TOPLU_EN_COK = 8000;
+static JsonDocument bYanit;
+static size_t bYanitBoy = 0;
+
+bool bulutYanitGonder() {
+  if (bYanit.isNull()) return true;
+  String body; serializeJson(bYanit, body);
+  bYanit.clear(); bYanitBoy = 0;   // gönderirken bellekte iki kopya durmasın
+  return bulutDb("PATCH", "/tunel/" + bulutId, body, nullptr) == 200;
+}
+
+void bulutYanitEkle(const String& key, int code, const String& tip, const String& govde) {
+  if (bYanitBoy && bYanitBoy + govde.length() > BULUT_TOPLU_EN_COK) bulutYanitGonder();
+  JsonObject r = bYanit["r/" + key].to<JsonObject>();
   r["c"] = code;
   r["t"] = tip.length() ? tip : String("text/plain");
   r["b"] = govde;
-  o["q/" + key] = nullptr;
-  String body; serializeJson(o, body);
-  int c = bulutDb("PATCH", "/tunel/" + bulutId, body, nullptr);
-  return c == 200;
+  bYanit["q/" + key] = nullptr;
+  bYanitBoy += govde.length() + 80;
 }
 
 // ---------------------------------------------------------------- ana görev
@@ -325,24 +348,31 @@ void bulutTask(void*) {
           String ct = kv.value()["ct"] | "";
           m.toUpperCase();
           if (!p.startsWith("/")) p = "/" + p;
-          if (!bulutIzinli(m, p)) { bulutYanitYaz(key, 403, "text/plain", "Bu işlem yalnızca yerel ağda yapılabilir."); continue; }
+          if (!bulutIzinli(m, p)) { bulutYanitEkle(key, 403, "text/plain", "Bu işlem yalnızca yerel ağda yapılabilir."); continue; }
           String yol = p; int qi = yol.indexOf('?'); if (qi >= 0) yol = yol.substring(0, qi);
           if (yol == "/save" || yol == "/reboot") {
             // Cihaz yeniden başlayacağı için yanıtı ÖNCE yaz
-            bulutYanitYaz(key, 200, "text/plain", "Cihaz yeniden başlatılıyor");
+            bulutYanitEkle(key, 200, "text/plain", "Cihaz yeniden başlatılıyor");
+            bulutYanitGonder();
             int k; String t, g;
             bulutYerel(m, p, b, ct, k, t, g);
             continue;
           }
           int k; String t, g;
           bulutYerel(m, p, b, ct, k, t, g);
-          bulutYanitYaz(key, k, t, g);
+          bulutYanitEkle(key, k, t, g);
         }
+        bulutYanitGonder();
         sonIstek = millis();
       }
     }
     // Panel açıkken hızlı, kapalıyken saniyede bir kontrol (ayda yaklaşık 0,9 GB; ücretsiz sınır 10 GB)
     bool aktif = sonIstek && millis() - sonIstek < 60000UL;
+    if (sonIstek && !aktif) {
+      // Panel kapatılırken yolda olan yanıtlar sahipsiz kalır: kullanım bitince temizle
+      sonIstek = 0;
+      bulutDb("DELETE", "/tunel/" + bulutId + "/r", "", nullptr);
+    }
     vTaskDelay(pdMS_TO_TICKS(aktif ? 150 : 1000));
   }
 }

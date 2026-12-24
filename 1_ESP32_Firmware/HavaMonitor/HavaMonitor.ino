@@ -141,7 +141,7 @@ DHT dht(D4, DHTTYPE);
 #define LED_OFF LOW
 
 // ---------- Firmware / constants ----------
-#define FIRMWARE_VERSION "1.7.1"
+#define FIRMWARE_VERSION "1.7.2"
 static const char* DEFAULT_UPDATE_URL = "https://mth.tc/havaguncel";
 static const char* OTA_PORTAL_URL = "https://bcan77.github.io/ciftpulsar-ota/";
 static const char* AP_SSID = "GasMon-Setup";
