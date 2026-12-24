@@ -10,7 +10,7 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 *Developed by the student group "Geleceğin Mühendisleri" (Engineers of the Future).*
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.6.1-2DD4BF)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Cloud](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28) ![Version](https://img.shields.io/badge/firmware-v1.7.2-2DD4BF)
 
 ## ⬇️ Download the app
 
@@ -84,7 +84,7 @@ Home routers block incoming connections, so the device **connects out** to Fireb
 - **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. The firmware is about 1.4 MB, so the default partition is too small. If another setting is selected, the Arduino IDE stops with a message that names the correct setting.
 - **Libraries:** Adafruit GFX Library · Adafruit ILI9341 · Adafruit BusIO · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
 
-> **Note:** On the generic ESP32 package, CiftPulsarOTA requires a 3.x core older than 3.3 (`collectHeaders` signature changed). On the **Deneyap Gelistirme Kartlari** (`2.0.1`) core it compiles as-is.
+> **Note:** On the generic ESP32 package, CiftPulsarOTA requires a 3.x core older than 3.3 (`collectHeaders` signature changed). On the **Deneyap Gelistirme Kartlari** (`2.1.1`) core it compiles as-is.
 
 ### 2. Cloud (Firebase)
 
@@ -131,7 +131,7 @@ Build outputs are written directly to `0_Windows_Indir`, `0_Android_Indir` and `
 | ArduinoJson (v7) | Data exchange with the apps and the cloud | [bblanchon/ArduinoJson](https://github.com/bblanchon/ArduinoJson) |
 | CiftPulsarOTA | Wireless updates over Wi-Fi and Bluetooth | [bcan77.github.io/ciftpulsar-ota](https://bcan77.github.io/ciftpulsar-ota/) |
 
-Board package: **Deneyap Geliştirme Kartları 2.0.1**. Wi-Fi, the web server, mDNS, LittleFS and Preferences come with this package and need no separate install.
+Board package: **Deneyap Geliştirme Kartları 2.1.1**. Wi-Fi, the web server, mDNS, LittleFS and Preferences come with this package and need no separate install.
 
 **Included in the repository (no install needed):** the QR code generator [nayuki/QR-Code-generator](https://github.com/nayuki/QR-Code-generator) (MIT) and the [Montserrat](https://github.com/JulietaUla/Montserrat) font (SIL Open Font License 1.1).
 

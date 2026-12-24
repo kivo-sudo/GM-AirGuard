@@ -10,7 +10,7 @@ ESP32 tabanlı hava kalitesi, sıcaklık, nem ve ışık izleme cihazı. Cihazı
 
 *Geleceğin Mühendisleri adlı öğrenci grubu tarafından yapılmıştır.*
 
-![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.6.1-2DD4BF)
+![Platform](https://img.shields.io/badge/ESP32-Arduino-00979D) ![Bulut](https://img.shields.io/badge/Firebase-Spark%20(ücretsiz)-FFCA28) ![Sürüm](https://img.shields.io/badge/firmware-v1.7.2-2DD4BF)
 
 ## ⬇️ Uygulamayı indir
 
@@ -79,7 +79,7 @@ Ev modemi dışarıdan bağlantıya izin vermediği için cihaz Firebase'e **ken
 - **Partition Scheme:** `Minimal SPIFFS (1.9MB APP with OTA)`. Firmware yaklaşık 1,4 MB; varsayılan bölüm yetmez. Başka bir ayar seçilirse Arduino IDE doğru ayarı söyleyen bir mesajla durur.
 - **Kütüphaneler:** Adafruit GFX Library · Adafruit ILI9341 · Adafruit BusIO · DHT sensor library · Adafruit Unified Sensor · CiftPulsarOTA · ArduinoJson (v7)
 
-> **Not:** Genel ESP32 çekirdeğinde CiftPulsarOTA için 3.3 öncesi bir 3.x sürümü gerekir (`collectHeaders` imzası değişti). **Deneyap Geliştirme Kartları (`2.0.1`)** paketinde doğrudan derlenir.
+> **Not:** Genel ESP32 çekirdeğinde CiftPulsarOTA için 3.3 öncesi bir 3.x sürümü gerekir (`collectHeaders` imzası değişti). **Deneyap Geliştirme Kartları (`2.1.1`)** paketinde doğrudan derlenir.
 
 ### 2. Bulut (Firebase)
 
@@ -126,7 +126,7 @@ bash 5_Linux_Kaynak_Kod/build-appimage.sh
 | ArduinoJson (v7) | Uygulama ve bulutla veri alışverişi | [bblanchon/ArduinoJson](https://github.com/bblanchon/ArduinoJson) |
 | CiftPulsarOTA | Wi-Fi + Bluetooth ile kablosuz güncelleme | [bcan77.github.io/ciftpulsar-ota](https://bcan77.github.io/ciftpulsar-ota/) |
 
-Kart paketi: **Deneyap Geliştirme Kartları 2.0.1**. Wi-Fi, web sunucusu, mDNS, LittleFS ve Preferences bu paketle gelir, ayrıca kurulmaz.
+Kart paketi: **Deneyap Geliştirme Kartları 2.1.1**. Wi-Fi, web sunucusu, mDNS, LittleFS ve Preferences bu paketle gelir, ayrıca kurulmaz.
 
 **Projenin içinde hazır gelenler (kurulum gerekmez):** QR kod üretici [nayuki/QR-Code-generator](https://github.com/nayuki/QR-Code-generator) (MIT) ve [Montserrat](https://github.com/JulietaUla/Montserrat) yazı tipi (SIL Open Font License 1.1).
 
