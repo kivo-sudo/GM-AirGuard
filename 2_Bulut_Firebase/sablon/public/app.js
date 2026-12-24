@@ -146,6 +146,7 @@ function showList(autoOpen, skipHistory) {
     devices = s.val() || {};
     renderList();
     tehlikeKontrol(devices);
+    if (!autoOpen) onHazirla();
     if (autoOpen && devices[autoOpen]) { const id = autoOpen; autoOpen = null; openDevice(id); }
   }, (err) => {
     listUnsub = null;
@@ -238,9 +239,41 @@ function updateConn() {
   if (stats.ok + stats.fail > 20) { stats.ok = Math.round(stats.ok / 2); stats.fail = Math.round(stats.fail / 2); }
 }
 
+// ------------------------------------------------------------------ ön hazırlık
+// Cihaz boştayken kuyruğa seyrek bakar. Liste açıkken cihaz ayarlarını önceden isteyip
+// cihazı uyandırırız; karta dokunulunca panel beklemeden açılır.
+const HAZIR_MS = 30000;          // önceden alınan ayarlar bu süre geçerli
+const HAZIR_EN_COK = 12;         // liste açık unutulursa cihazı sürekli meşgul etme
+const hazir = new Map();         // cihaz kimliği -> { t, pr }
+let hazirSayisi = 0;
+
+function ayarIste(id) {
+  const h = { t: performance.now(), pr: tunnel(id, 'GET', '/api/bulut-cfg', '', '', 30000) };
+  hazir.set(id, h);
+  h.pr.then((r) => { if (r.c !== 200 && hazir.get(id) === h) hazir.delete(id); },
+    () => { if (hazir.get(id) === h) hazir.delete(id); });
+  return h.pr;
+}
+function ayarAl(id) {
+  const h = hazir.get(id);
+  return h && performance.now() - h.t < HAZIR_MS ? h.pr : ayarIste(id);
+}
+function onHazirla() {
+  if (document.hidden || curId || $('vList').classList.contains('hidden') || hazirSayisi >= HAZIR_EN_COK) return;
+  const ids = Object.keys(devices).filter((id) => devices[id].son && now() - devices[id].son < ONLINE_MS).slice(0, 3)
+    .filter((id) => !hazir.has(id) || performance.now() - hazir.get(id).t > HAZIR_MS - 5000);
+  if (!ids.length) return;
+  hazirSayisi++;
+  template().catch(() => {});
+  ids.forEach((id) => ayarIste(id).catch(() => {}));
+}
+setInterval(onHazirla, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { hazirSayisi = 0; onHazirla(); } });
+
 // iframe içindeki panel (shim.js) bu fonksiyonları kullanır
 window.HAVA_TUNNEL = (m, p, b, ct) => {
   if (!curId) return Promise.reject(new Error('cihaz seçili değil'));
+  if (String(m).toUpperCase() !== 'GET') hazir.delete(curId);   // ayar değişti: eski kopyayı kullanma
   return tunnel(curId, m, p, b, ct);
 };
 window.HAVA_NOTICE = (msg, isErr) => note(msg, isErr);
@@ -300,7 +333,7 @@ async function openDevice(id, fromPop) {
     'Cihaz şu an çevrim dışı görünüyor (son görülme: ' + (d.son ? ago(now() - d.son) : '-') + '). Yine de bağlanmaya çalışılıyor…';
   updateConn();
   try {
-    const [tpl, r] = await Promise.all([template(), tunnel(id, 'GET', '/api/bulut-cfg', '', '', 30000)]);
+    const [tpl, r] = await Promise.all([template(), ayarAl(id)]);
     if (curId !== id) return;
     if (r.c !== 200) throw new Error('Cihaz ayarları okunamadı (' + r.c + ')');
     const vals = JSON.parse(r.b);
@@ -319,6 +352,7 @@ async function openDevice(id, fromPop) {
 
 function closePanel() {
   curId = null;
+  hazirSayisi = 0;
   $('frame').removeAttribute('srcdoc');
   $('frame').classList.add('hidden');
   $('conn').classList.add('hidden');

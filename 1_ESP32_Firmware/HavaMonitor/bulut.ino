@@ -109,8 +109,11 @@ bool bulutAuthPost(const String& url, const String& body, const char* ctype, Str
   return code == 200;
 }
 
+static bool bGirisRed = false;   // sunucu bilgileri reddetti (şifre/anahtar): sık deneme
+
 bool bulutGiris() {
   String resp; int code;
+  bGirisRed = false;
   JsonDocument d;
   // 1) Yenileme anahtarı varsa onu kullan
   if (bRefresh.length()) {
@@ -142,6 +145,7 @@ bool bulutGiris() {
       why = "API anahtarı geçersiz";
     else if (code < 0)
       why = "internete çıkılamadı";
+    bGirisRed = code >= 400 && code < 500;
     bulutDurum(why);
     return false;
   }
@@ -155,7 +159,7 @@ bool bulutGiris() {
 }
 
 // Realtime Database REST isteği (bağlantı açık tutulur)
-int bulutDb(const char* method, const String& path, const String& body, String* resp) {
+int bulutDbTek(const char* method, const String& path, const String& body, String* resp) {
   if (!bSec) { bSec = new WiFiClientSecure(); bulutTlsHazirla(*bSec); }
   String url = bulutDbUrl + path + ".json?auth=" + bToken;
   bHttp.setReuse(true);
@@ -169,6 +173,24 @@ int bulutDb(const char* method, const String& path, const String& body, String* 
   else if (code > 0) bHttp.getString();   // yanıtı tüket ki bağlantı yeniden kullanılsın
   if (code <= 0) bulutDbKapat();
   return code;
+}
+
+// Açık tutulan bağlantıyı sunucu ya da modem kapatmış olabilir: o zaman beklemeden
+// yeni bağlantıyla bir kez daha dene. Zaman aşımında tekrar yok (15 sn daha beklenmesin).
+int bulutDb(const char* method, const String& path, const String& body, String* resp) {
+  bool acikti = bSec && bSec->connected();
+  int code = bulutDbTek(method, path, body, resp);
+  if (code <= 0 && acikti && code != HTTPC_ERROR_READ_TIMEOUT) code = bulutDbTek(method, path, body, resp);
+  return code;
+}
+
+// Üst üste hatada bekleme: 1, 2, 4, 8, en çok 20 sn. Kısa kesintide çabuk toparlanır,
+// uzun kesintide sunucuyu yormaz.
+static uint8_t bHata = 0;
+void bulutHataBekle() {
+  uint32_t ms = 1000UL << min((int)bHata, 5);
+  if (bHata < 10) bHata++;
+  vTaskDelay(pdMS_TO_TICKS(min(ms, (uint32_t)20000)));
 }
 
 // ---------------------------------------------------------------- yerel istek tekrarı
@@ -257,7 +279,11 @@ void bulutTask(void*) {
     // Oturum (1 saatlik anahtar, 5 dk kala yenilenir)
     if (!bToken.length() || millis() - bTokenAt > (bTokenLife - 300) * 1000UL) {
       bulutDurum("bağlanıyor...");
-      if (!bulutGiris()) { vTaskDelay(pdMS_TO_TICKS(20000)); continue; }
+      if (!bulutGiris()) {
+        if (bGirisRed) vTaskDelay(pdMS_TO_TICKS(20000));
+        else bulutHataBekle();
+        continue;
+      }
     }
     if (!temizlendi) {   // açılışta eski istek/yanıtları temizle
       if (bulutDb("DELETE", "/tunel/" + bulutId, "", nullptr) == 200) temizlendi = true;
@@ -279,9 +305,10 @@ void bulutTask(void*) {
     if (c == 401) { bToken = ""; bulutDurum("yetki yok (401)"); vTaskDelay(pdMS_TO_TICKS(5000)); continue; }
     if (c != 200) {
       bulutDurum("veritabanı hatası (" + String(c) + ")");
-      vTaskDelay(pdMS_TO_TICKS(5000));
+      bulutHataBekle();
       continue;
     }
+    bHata = 0;
     bulutSonBasari = millis();
     bulutDurum("bağlı");
     resp.trim();
@@ -314,9 +341,9 @@ void bulutTask(void*) {
         sonIstek = millis();
       }
     }
-    // Panel açıkken hızlı, kapalıyken seyrek kontrol
-    bool aktif = sonIstek && millis() - sonIstek < 30000UL;
-    vTaskDelay(pdMS_TO_TICKS(aktif ? 300 : 3000));
+    // Panel açıkken hızlı, kapalıyken saniyede bir kontrol (ayda yaklaşık 0,9 GB; ücretsiz sınır 10 GB)
+    bool aktif = sonIstek && millis() - sonIstek < 60000UL;
+    vTaskDelay(pdMS_TO_TICKS(aktif ? 150 : 1000));
   }
 }
 

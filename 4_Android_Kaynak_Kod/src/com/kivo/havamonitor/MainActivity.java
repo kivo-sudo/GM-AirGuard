@@ -783,6 +783,8 @@ public class MainActivity extends Activity {
                 @Override public void run() {
                     deviceHost = Uri.parse(BULUT).getHost();
                     izlemeyiDurdur();   // bulutta uyarıyı panel (app.js) bildirir
+                    // Bulut dosyaları telefonda saklansın (değişmişse sunucu yenisini verir)
+                    web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
                     web.loadUrl(BULUT + "/?" + panelParametre());
                 }
             });
@@ -797,6 +799,7 @@ public class MainActivity extends Activity {
                     deviceHost = host;
                     String url = "http://" + host + "/?" + panelParametre();
                     if (tok.length() == 32) url += "&gmauth=" + tok;
+                    web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);   // yerel panel hep cihazdan
                     web.loadUrl(url);
                     izlemeyiBaslat(host);
                     takibiGuncelle();

@@ -154,7 +154,7 @@ A template for `bulut_ayar.h` is provided: [`bulut_ayar.ornek.h`](1_ESP32_Firmwa
 
 The free Firebase **Spark** plan is enough:
 
-- With the dashboard closed, the device uses about 0.3 GB per month.
+- With the dashboard closed, the device uses about 0.9 GB per month.
 - With the dashboard open, it uses about 20 MB per hour.
 - The free limit is 10 GB per month.
 
