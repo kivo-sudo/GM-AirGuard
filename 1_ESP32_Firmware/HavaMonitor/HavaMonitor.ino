@@ -39,7 +39,7 @@
 //     IR photodiode -> A1 (GPIO 39), LDR -> A2 (GPIO 34)
 //     RED LED -> D15 (GPIO 27), YELLOW LED -> D14 (GPIO 14), GREEN LED -> D13 (GPIO 12)
 //     BUZZER -> D12 (GPIO 13)
-//     DHT11 VCC -> 3V3, GND -> GND, DATA -> D4 (GPIO 21)
+//     DHT22 VCC -> 3V3, GND -> GND, DATA -> D4 (GPIO 21)
 //
 //   WARNING: MQ-2 AO can output up to 5V. ESP32 ADC max is 3.3V!
 //   Use a voltage divider (e.g. 10k + 20k) on AO, or you WILL damage the ESP32.
@@ -117,7 +117,7 @@
 #define D14 D14 // sarı LED
 #define D15 D15  // kırmızı LED
 #define D12 D12  // buzzer (defined as-is per wiring)
-#define D4 D4    // DHT11 DATA (defined as-is per wiring)
+#define D4 D4    // DHT22 DATA (defined as-is per wiring)
 #define IR_PIN A1   // generic IR photodiode (analog level) -> A1
 #define LDR_PIN A2  // LDR module (bright = HIGH ADC on this wiring) -> A2
 
@@ -132,7 +132,7 @@ static const uint8_t D15 = 15;
 static const uint8_t A1 = 37;
 static const uint8_t A2 = 38;
 #endif
-#define DHTTYPE DHT11
+#define DHTTYPE DHT22
 DHT dht(D4, DHTTYPE);
 
 
@@ -1616,7 +1616,7 @@ void sensorTaskFn(void* arg) {
   for (;;) {
     unsigned long now = millis();
 
-    // DHT11 every ~2s
+    // DHT22 every ~2s
     if (++stDhtTick >= 4) {
       stDhtTick = 0;
       float h = dht.readHumidity();
@@ -1720,7 +1720,7 @@ void setup() {
   bootMs = millis();
   Serial.begin(115200);
   delay(500);
-  Serial.println("\nESP32 Gas Monitor (ILI9341 320x240 TFT + MQ-2 + DHT11 + IR + LDR + web panel)");
+  Serial.println("\nESP32 Gas Monitor (ILI9341 320x240 TFT + MQ-2 + DHT22 + IR + LDR + web panel)");
   Serial.printf("Pins: AO=A0=%d D0=%d IR=A1=%d LDR=A2=%d RED=D15=%d YEL=D14=%d GRN=D13=%d BZ=D12=%d DHT=D4=%d\n",
     (int)AO, (int)D0, (int)IR_PIN, (int)LDR_PIN, (int)D15, (int)D14, (int)D13, (int)D12, (int)D4);
   Serial.printf("TFT: SCK=%d MOSI=%d MISO=%d CS=%d DC=%d RST=%d\n",

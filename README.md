@@ -25,7 +25,7 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 
 ## Features
 
-- **Sensors:** MQ-2 gas, DHT11 temperature/humidity, IR and LDR light sensors, combined into a single **danger index** (0–100).
+- **Sensors:** MQ-2 gas, DHT22 temperature/humidity, IR and LDR light sensors, combined into a single **danger index** (0–100).
 - **Alerts:** 320x240 ILI9341 SPI TFT display, traffic-light LEDs and a buzzer on the device. **The apps warn you too:** when the air gets polluted or gas is detected, they show a flashing banner, play an alarm and send a notification that says what to do.
 - **Local web dashboard:** live charts (live, 10 min – 1 year), settings, TFT layout editor and calibration.
 - **Internet access:** password-protected login through Firebase. The cloud dashboard is identical to the local one.
@@ -39,7 +39,7 @@ An ESP32-based device that monitors air quality, temperature, humidity and light
 | Inside the case | Deneyap Kart | 63.50 × 25.40 mm |
 | Inside the case | 2 × breadboard (joined) | 93.50 × 39.50 mm |
 | Mounted on the outside of the case | MQ-2 gas and smoke sensor | Ø 20 mm |
-| Mounted on the outside of the case | DHT11 temperature and humidity sensor | 15.00 × 12.50 mm |
+| Mounted on the outside of the case | DHT22 temperature and humidity sensor | 25.00 × 15.00 mm |
 | Mounted on the outside of the case | 2.8" TFT LCD (ILI9341, 320×240) | 68.50 × 50.00 mm |
 | Mounted on the outside of the case | Red, yellow and green LEDs | Ø 5 mm each |
 | Mounted on the outside of the case | IR receiver/emitter LED (flame detection) | Ø 5 mm |
@@ -126,7 +126,7 @@ Build outputs are written directly to `0_Windows_Indir`, `0_Android_Indir` and `
 | Adafruit GFX Library | Drawing on the display | [adafruit/Adafruit-GFX-Library](https://github.com/adafruit/Adafruit-GFX-Library) |
 | Adafruit ILI9341 | 2.8" TFT display | [adafruit/Adafruit_ILI9341](https://github.com/adafruit/Adafruit_ILI9341) |
 | Adafruit BusIO | Display communication (SPI) | [adafruit/Adafruit_BusIO](https://github.com/adafruit/Adafruit_BusIO) |
-| DHT sensor library | DHT11 temperature and humidity | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
+| DHT sensor library | DHT22 temperature and humidity | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
 | Adafruit Unified Sensor | Required by the DHT library | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) |
 | ArduinoJson (v7) | Data exchange with the apps and the cloud | [bblanchon/ArduinoJson](https://github.com/bblanchon/ArduinoJson) |
 | CiftPulsarOTA | Wireless updates over Wi-Fi and Bluetooth | [bcan77.github.io/ciftpulsar-ota](https://bcan77.github.io/ciftpulsar-ota/) |
